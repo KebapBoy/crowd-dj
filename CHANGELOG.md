@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-28
+
 ### Added
 
 - Back to the session: on the start page and on **My profile**, a participant who is in an open session gets a button that leads straight back to it, so they no longer need the join link or the browser's back button.
