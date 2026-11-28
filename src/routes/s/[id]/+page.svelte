@@ -1,9 +1,10 @@
 <script lang="ts">
+    import InboxIcon from '@lucide/svelte/icons/inbox'
     import LogOutIcon from '@lucide/svelte/icons/log-out'
-    import QrCodeIcon from '@lucide/svelte/icons/qr-code'
     import SettingsIcon from '@lucide/svelte/icons/settings'
     import SpeakerIcon from '@lucide/svelte/icons/speaker'
     import SquareIcon from '@lucide/svelte/icons/square'
+    import UserPlusIcon from '@lucide/svelte/icons/user-plus'
     import UsersIcon from '@lucide/svelte/icons/users'
     import { toast } from '#lib/components/ui/toast/index.js'
     import { enhance } from '$app/forms'
@@ -144,83 +145,6 @@
             </p>
         </div>
         <div class="flex flex-wrap gap-2 sm:shrink-0 sm:justify-end">
-            {#if data.member}
-                <Popover.Root bind:open={membersOpen}>
-                    <Popover.Trigger
-                        variant="outline"
-                        aria-label={m.session_members({ count: data.members.length })}
-                        class="h-11 sm:h-8"
-                    >
-                        <UsersIcon data-icon="inline-start" />
-                        {data.members.length}
-                    </Popover.Trigger>
-                    <Popover.Content align="start">
-                        <Popover.Title>
-                            {m.session_members({ count: data.members.length })}
-                        </Popover.Title>
-                        {#if data.members.length === 0}
-                            <p class="text-sm text-muted-foreground">
-                                {m.session_members_none()}
-                            </p>
-                        {:else}
-                            <ul class="flex max-h-64 flex-col gap-2 overflow-y-auto">
-                                {#each data.members as member (member.id)}
-                                    <li class="flex items-center gap-3">
-                                        <Avatar.Root>
-                                            <Avatar.Fallback>
-                                                {initial(member.name)}
-                                            </Avatar.Fallback>
-                                        </Avatar.Root>
-                                        <span class="truncate">{member.name}</span>
-                                        {#if member.id === data.profile?.id}
-                                            <StatusBadge status="neutral" label={m.you()} />
-                                        {/if}
-                                    </li>
-                                {/each}
-                            </ul>
-                        {/if}
-                        <Button
-                            variant="outline"
-                            class="h-11 w-full sm:h-8"
-                            onclick={() => {
-                                membersOpen = false
-                                leaveOpen = true
-                            }}
-                        >
-                            <LogOutIcon data-icon="inline-start" />
-                            {m.session_leave()}
-                        </Button>
-                    </Popover.Content>
-                </Popover.Root>
-            {/if}
-            {#if data.isHost}
-                <Button
-                    variant="outline"
-                    href={resolve('/s/[id]/settings', { id: data.session.id })}
-                    aria-label={m.session_settings()}
-                    class="size-11 sm:h-8 sm:w-auto"
-                >
-                    <SettingsIcon data-icon="inline-start" />
-                    <span class="hidden sm:inline">{m.session_settings()}</span>
-                </Button>
-            {/if}
-            <Dialog.Root>
-                <Dialog.Trigger
-                    variant="outline"
-                    aria-label={m.session_invite()}
-                    class="size-11 sm:h-8 sm:w-auto"
-                >
-                    <QrCodeIcon data-icon="inline-start" />
-                    <span class="hidden sm:inline">{m.session_invite()}</span>
-                </Dialog.Trigger>
-                <Dialog.Content>
-                    <Dialog.Header>
-                        <Dialog.Title>{title}</Dialog.Title>
-                        <Dialog.Description>{m.session_invite_intro()}</Dialog.Description>
-                    </Dialog.Header>
-                    <ShareLink url={data.session.joinUrl} {title} />
-                </Dialog.Content>
-            </Dialog.Root>
             {#if data.isHost}
                 <AlertDialog.Root bind:open={endOpen}>
                     <AlertDialog.Trigger
@@ -229,7 +153,7 @@
                         class="size-11 sm:h-8 sm:w-auto"
                     >
                         <SquareIcon data-icon="inline-start" />
-                        <span class="hidden sm:inline">{m.session_end()}</span>
+                        <span class="hidden sm:inline">{m.session_end_short()}</span>
                     </AlertDialog.Trigger>
                     <AlertDialog.Content>
                         <AlertDialog.Header>
@@ -270,6 +194,135 @@
                     </AlertDialog.Content>
                 </AlertDialog.Root>
             {/if}
+            {#if data.hostInbox}
+                {#if data.hostInbox.exists}
+                    <Button
+                        variant="outline"
+                        href="{resolve('/s/[id]/settings', { id: data.session.id })}#inbox"
+                        aria-label={m.inbox_session_heading()}
+                        class="size-11 sm:h-8 sm:w-auto"
+                    >
+                        <InboxIcon data-icon="inline-start" />
+                        <span class="hidden sm:inline">{m.inbox()}</span>
+                    </Button>
+                {:else if data.hostInbox.allowed}
+                    <form
+                        method="POST"
+                        action="{resolve('/s/[id]/settings', { id: data.session.id })}?/createInbox"
+                        use:enhance={() => {
+                            busy = true
+                            return async ({ result, update }) => {
+                                busy = false
+                                if (result.type === 'success') toast.success(m.inbox_created())
+                                else if (result.type === 'error')
+                                    toast.error(result.error?.message ?? m.action_failed())
+                                else toast.error(m.action_failed())
+                                await update()
+                            }
+                        }}
+                    >
+                        <Button
+                            type="submit"
+                            variant="outline"
+                            aria-label={m.inbox_session_heading()}
+                            class="size-11 sm:h-8 sm:w-auto"
+                            disabled={busy}
+                        >
+                            <InboxIcon data-icon="inline-start" />
+                            <span class="hidden sm:inline">{m.inbox()}</span>
+                        </Button>
+                    </form>
+                {:else}
+                    <Button
+                        variant="outline"
+                        href="{resolve('/auth/allow-inbox')}?session={encodeURIComponent(
+                            data.session.id
+                        )}"
+                        aria-label={m.inbox_session_heading()}
+                        class="size-11 sm:h-8 sm:w-auto"
+                    >
+                        <InboxIcon data-icon="inline-start" />
+                        <span class="hidden sm:inline">{m.inbox()}</span>
+                    </Button>
+                {/if}
+            {/if}
+            {#if data.isHost}
+                <Button
+                    variant="outline"
+                    href={resolve('/s/[id]/settings', { id: data.session.id })}
+                    aria-label={m.session_settings()}
+                    class="size-11 sm:h-8 sm:w-auto"
+                >
+                    <SettingsIcon data-icon="inline-start" />
+                    <span class="hidden sm:inline">{m.session_settings()}</span>
+                </Button>
+            {/if}
+            {#if data.member}
+                <Popover.Root bind:open={membersOpen}>
+                    <Popover.Trigger
+                        variant="outline"
+                        aria-label={m.session_members({ count: data.members.length })}
+                        class="h-11 sm:h-8"
+                    >
+                        <UsersIcon data-icon="inline-start" />
+                        {data.members.length}
+                    </Popover.Trigger>
+                    <Popover.Content align="end">
+                        <Popover.Title>
+                            {m.session_members({ count: data.members.length })}
+                        </Popover.Title>
+                        {#if data.members.length === 0}
+                            <p class="text-sm text-muted-foreground">
+                                {m.session_members_none()}
+                            </p>
+                        {:else}
+                            <ul class="flex max-h-64 flex-col gap-2 overflow-y-auto">
+                                {#each data.members as member (member.id)}
+                                    <li class="flex items-center gap-3">
+                                        <Avatar.Root>
+                                            <Avatar.Fallback>
+                                                {initial(member.name)}
+                                            </Avatar.Fallback>
+                                        </Avatar.Root>
+                                        <span class="truncate">{member.name}</span>
+                                        {#if member.id === data.profile?.id}
+                                            <StatusBadge status="neutral" label={m.you()} />
+                                        {/if}
+                                    </li>
+                                {/each}
+                            </ul>
+                        {/if}
+                        <Button
+                            variant="outline"
+                            class="h-11 w-full sm:h-8"
+                            onclick={() => {
+                                membersOpen = false
+                                leaveOpen = true
+                            }}
+                        >
+                            <LogOutIcon data-icon="inline-start" />
+                            {m.session_leave()}
+                        </Button>
+                    </Popover.Content>
+                </Popover.Root>
+            {/if}
+            <Dialog.Root>
+                <Dialog.Trigger
+                    variant="default"
+                    aria-label={m.session_invite()}
+                    class="h-11 sm:h-8"
+                >
+                    <UserPlusIcon data-icon="inline-start" />
+                    {m.session_invite()}
+                </Dialog.Trigger>
+                <Dialog.Content>
+                    <Dialog.Header>
+                        <Dialog.Title>{title}</Dialog.Title>
+                        <Dialog.Description>{m.session_invite_intro()}</Dialog.Description>
+                    </Dialog.Header>
+                    <ShareLink url={data.session.joinUrl} {title} />
+                </Dialog.Content>
+            </Dialog.Root>
         </div>
     </div>
 

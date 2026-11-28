@@ -60,6 +60,13 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
             maxPoolSize: session.maxPoolSize
         },
         isHost,
+        /** For the host: whether the session has its own inbox and whether the account may create one. */
+        hostInbox: isHost
+            ? {
+                  exists: !!(await inboxes.forSession(session.id)),
+                  allowed: locals.account?.allowsInbox ?? false
+              }
+            : null,
         profile,
         /** Whether the profile is in the session; false after it left. */
         member,

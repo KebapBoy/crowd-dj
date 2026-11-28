@@ -60,7 +60,7 @@
         </Card.Content>
     </Card.Root>
 
-    <Card.Root>
+    <Card.Root id="inbox">
         <Card.Header>
             <Card.Title><h2>{m.inbox_session_heading()}</h2></Card.Title>
             <Card.Description>{m.inbox_session_intro()}</Card.Description>
