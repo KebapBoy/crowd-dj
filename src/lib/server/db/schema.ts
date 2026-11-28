@@ -155,6 +155,9 @@ export const track = sqliteTable('track', {
     title: text('title').notNull(),
     artists: text('artists', { mode: 'json' }).$type<string[]>().notNull(),
     album: text('album').notNull(),
+    /** Null for tracks cached before the album and artist IDs were kept. */
+    albumId: text('album_id'),
+    artistIds: text('artist_ids', { mode: 'json' }).$type<string[]>(),
     coverUrl: text('cover_url'),
     durationMs: integer('duration_ms').notNull(),
     fetchedAt: integer('fetched_at', { mode: 'timestamp_ms' }).notNull()

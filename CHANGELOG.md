@@ -11,11 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Back to the session: on the start page and on **My profile**, a participant who is in an open session gets a button that leads straight back to it, so they no longer need the join link or the browser's back button.
 - When the host leaves a session, crowd-dj asks whether to end it too. If the host was the last one in it, leaving ends the session.
+- Artist page: an artist shows their ten most popular tracks, which you can wish or add to your pool right there, and their ten newest albums and EPs.
+- Under every track in search results, links and artist pages, the artists and the album are links: they open the artist's page or the album, and "Back" returns to the search.
 
 ### Changed
 
 - Every track has two buttons, **Wish** and **Add to pool**, instead of a menu; the one the host's mode favors is filled and on the right. Tabs and buttons a session does not use (wishes in a pool-only session, pools in a wishes-only one) are greyed out and say why, on hover and focus and as a message when you tap them.
 - Participants, settings and ending a session moved into the buttons at the top of a session (the list of participants opens from a button, with **Leave session** in it), and the settings have a page of their own.
+- Search results are shown in tabs for tracks, artists and albums. A search looks up only tracks; artists and albums are looked up when you open their tab, so a search costs less of the instance's Spotify limit.
 
 ## [0.3.0] - 2026-11-28
 

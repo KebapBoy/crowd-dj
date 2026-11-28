@@ -64,6 +64,13 @@
       "when": 1795737784603,
       "tag": "0008_verified_until",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1795890145681,
+      "tag": "0009_track_album_artist_ids",
+      "breakpoints": true
     }
   ]
 }

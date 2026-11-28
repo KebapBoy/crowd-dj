@@ -17,6 +17,8 @@ const spotifyTrack = (n: number): SpotifyTrack => ({
     title: `Track ${n}`,
     artists: ['Band'],
     album: 'Album',
+    albumId: null,
+    artistIds: [],
     coverUrl: null,
     durationMs: 1000
 })

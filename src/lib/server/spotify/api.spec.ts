@@ -46,7 +46,7 @@ beforeEach(() => {
 })
 
 describe('spotify api', () => {
-    it('searches tracks, albums and artists in one request and leaves out local files', async () => {
+    it('searches one type per request and leaves out local files', async () => {
         fetchMock.mockResolvedValue(
             json({
                 tracks: { items: [trackJson(1), { ...trackJson(2), is_local: true }, null] },
@@ -54,10 +54,11 @@ describe('spotify api', () => {
                 artists: { items: [{ id: ID(8), name: 'Band', images: [] }] }
             })
         )
-        const result = await api.search('host', 'band & co')
+        const result = await api.search('host', 'band & co', 'track')
         const url = new URL(fetchMock.mock.calls[0][0])
         expect(url.pathname).toBe('/v1/search')
         expect(url.searchParams.get('q')).toBe('band & co')
+        expect(url.searchParams.get('type')).toBe('track')
         expect(url.searchParams.get('limit')).toBe('10')
         expect(fetchMock.mock.calls[0][1].headers.authorization).toBe('Bearer token')
         expect(result.tracks).toEqual([
@@ -66,6 +67,8 @@ describe('spotify api', () => {
                 title: 'Track 1',
                 artists: ['Band'],
                 album: 'Album',
+                albumId: ID(9),
+                artistIds: [ID(8)],
                 coverUrl: 'medium',
                 durationMs: 200_000
             }
@@ -105,7 +108,12 @@ describe('spotify api', () => {
             )
         const found = await api.album('host', album.id)
         expect(found?.tracks).toHaveLength(51)
-        expect(found?.tracks[0]).toMatchObject({ album: 'Album', coverUrl: 'medium' })
+        expect(found?.tracks[0]).toMatchObject({
+            album: 'Album',
+            albumId: ID(9),
+            artistIds: [ID(8)],
+            coverUrl: 'medium'
+        })
         expect(new URL(fetchMock.mock.calls[1][0]).searchParams.get('offset')).toBe('50')
     })
 
@@ -116,7 +124,7 @@ describe('spotify api', () => {
                 new Response('{}', { status: 429, headers: { 'retry-after': '5' } })
             )
             await expect(api.track('host', ID(1))).rejects.toMatchObject({ status: 429 })
-            await expect(api.search('other', 'x')).rejects.toMatchObject({ status: 429 })
+            await expect(api.search('other', 'x', 'track')).rejects.toMatchObject({ status: 429 })
             expect(fetchMock).toHaveBeenCalledTimes(1)
             vi.advanceTimersByTime(5000)
             fetchMock.mockResolvedValueOnce(json(trackJson(1)))
@@ -136,10 +144,51 @@ describe('spotify api', () => {
         expect(fetchMock).toHaveBeenCalledTimes(2)
     })
 
-    it('pages through an artist`s albums', async () => {
-        fetchMock.mockResolvedValueOnce(json({ items: [album], next: 'more' }))
-        expect(await api.artistAlbums('host', ID(8), 10)).toMatchObject({ next: 20 })
-        expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get('offset')).toBe('10')
+    it('merges an artist`s albums and EPs, newest first, at most 10 and without compilations', async () => {
+        const release = (n: number, date: string, type: string) => ({
+            ...album,
+            id: ID(n),
+            release_date: date,
+            album_type: type
+        })
+        fetchMock
+            .mockResolvedValueOnce(
+                json({
+                    items: [
+                        release(1, '2001-01-01', 'album'),
+                        release(2, '2020', 'album'),
+                        release(3, '2010-05-05', 'compilation')
+                    ]
+                })
+            )
+            .mockResolvedValueOnce(
+                json({
+                    items: [
+                        release(4, '2023-03-03', 'single'),
+                        release(2, '2020', 'album'),
+                        ...Array.from({ length: 8 }, (_, i) =>
+                            release(10 + i, `2015-0${i + 1}-01`, 'single')
+                        )
+                    ]
+                })
+            )
+        const found = await api.artistAlbums('host', ID(8))
+        const groups = fetchMock.mock.calls.map((call) =>
+            new URL(call[0]).searchParams.get('include_groups')
+        )
+        expect(groups.sort()).toEqual(['album', 'single'])
+        expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get('limit')).toBe('10')
+        expect(found).toHaveLength(10)
+        expect(found?.slice(0, 3).map((item) => item.id)).toEqual([ID(4), ID(2), ID(17)])
+        expect(found?.some((item) => item.type === 'compilation')).toBe(false)
+        expect(found?.[0]).toMatchObject({ releaseDate: '2023-03-03', type: 'single' })
+        expect(found?.[1]).toMatchObject({ releaseDate: '2020', year: '2020', type: 'album' })
+    })
+
+    it('knows no albums for an unknown artist', async () => {
+        fetchMock.mockResolvedValue(json({}, 404))
+        expect(await api.artistAlbums('host', ID(8))).toBeNull()
+        expect(await api.artistAlbums('host', '../me')).toBeNull()
     })
 
     it('reads the player and knows when nothing is active', async () => {

@@ -5,11 +5,12 @@ import {
     SPOTIFY_ID,
     type SpotifyAlbum,
     type SpotifyApi,
+    type SearchType,
     type SpotifyArtist,
     type SpotifyTrack
 } from './spotify/api'
 
-/** How long search results, albums and pages of an artist's albums are reused. */
+/** How long search results, albums and artists are reused. */
 const BROWSE_CACHE_MS = 10 * 60 * 1000
 const SEARCH_CACHE_SIZE = 500
 /** Albums hold up to 100 tracks each, so fewer of them are kept. */
@@ -18,6 +19,8 @@ const ARTIST_CACHE_SIZE = 500
 /** How long an ID Spotify did not know is not looked up again. */
 const UNKNOWN_CACHE_MS = 60 * 60 * 1000
 const UNKNOWN_CACHE_SIZE = 5000
+/** An artist's popular tracks. */
+const POPULAR_TRACKS = 10
 /** Tracks looked up at the same time when links are pasted. */
 const LOOKUP_CONCURRENCY = 3
 
@@ -27,6 +30,10 @@ export interface TrackView {
     title: string
     artists: string[]
     album: string
+    /** Null for tracks cached before the album ID was kept. */
+    albumId: string | null
+    /** In the order of `artists`; empty for tracks cached before the IDs were kept. */
+    artistIds: string[]
     coverUrl: string | null
     spotifyUrl: string
 }
@@ -34,6 +41,7 @@ export interface TrackView {
 export type AlbumView = SpotifyAlbum & { spotifyUrl: string }
 export type ArtistView = SpotifyArtist & { spotifyUrl: string }
 
+/** The result of a search for one type; the lists of the other types are empty. */
 export interface SearchResult {
     tracks: TrackView[]
     albums: AlbumView[]
@@ -45,9 +53,10 @@ export interface AlbumWithTracks {
     tracks: TrackView[]
 }
 
-export interface ArtistAlbumsPage {
+/** An artist's popular tracks and newest albums and EPs. */
+export interface ArtistPage {
+    tracks: TrackView[]
     albums: AlbumView[]
-    next: number | null
 }
 
 const spotifyUrl = (kind: 'track' | 'album' | 'artist', id: string) =>
@@ -58,12 +67,14 @@ const albumView = (album: SpotifyAlbum): AlbumView => ({
     spotifyUrl: spotifyUrl('album', album.id)
 })
 
-export function trackView(row: Pick<Track, keyof SpotifyTrack>): TrackView {
+export function trackView(row: Omit<Track, 'fetchedAt'>): TrackView {
     return {
         id: row.id,
         title: row.title,
         artists: row.artists,
         album: row.album,
+        albumId: row.albumId,
+        artistIds: row.artistIds ?? [],
         coverUrl: row.coverUrl,
         spotifyUrl: spotifyUrl('track', row.id)
     }
@@ -123,7 +134,9 @@ export function createCatalog({
 
     const searches = recent<SearchResult>(SEARCH_CACHE_SIZE)
     const albums = recent<AlbumWithTracks | null>(ALBUM_CACHE_SIZE)
-    const artistPages = recent<ArtistAlbumsPage | null>(ARTIST_CACHE_SIZE)
+    /** An artist's releases by artist, the popular tracks by the name they were searched for. */
+    const releases = recent<AlbumView[] | null>(ARTIST_CACHE_SIZE)
+    const popular = recent<TrackView[]>(ARTIST_CACHE_SIZE)
 
     async function save(tracks: SpotifyTrack[]) {
         // One row per track, or the upsert would change the same row twice
@@ -139,6 +152,8 @@ export function createCatalog({
                     title: sql`excluded.title`,
                     artists: sql`excluded.artists`,
                     album: sql`excluded.album`,
+                    albumId: sql`excluded.album_id`,
+                    artistIds: sql`excluded.artist_ids`,
                     coverUrl: sql`excluded.cover_url`,
                     durationMs: sql`excluded.duration_ms`,
                     fetchedAt: sql`excluded.fetched_at`
@@ -167,7 +182,7 @@ export function createCatalog({
                 (id) => !known.has(id) && !fresh(unknown.get(id), UNKNOWN_CACHE_MS)
             )
             charge(missing.length)
-            const all = new Map<string, Pick<Track, keyof SpotifyTrack>>(known)
+            const all = new Map<string, Omit<Track, 'fetchedAt'>>(known)
             for (let i = 0; i < missing.length; i += LOOKUP_CONCURRENCY) {
                 const batch = missing.slice(i, i + LOOKUP_CONCURRENCY)
                 const results = await Promise.all(batch.map((id) => api.track(accountId, id)))
@@ -184,20 +199,33 @@ export function createCatalog({
             })
         },
 
-        /** Search results, reused for a while; their tracks go into the cache. */
-        search(accountId: string, query: string, charge = free): Promise<SearchResult> {
-            return searches(`${accountId}\n${query.toLowerCase()}`, 1, charge, async () => {
-                const found = await api.search(accountId, query)
-                await save(found.tracks)
-                return {
-                    tracks: found.tracks.map(trackView),
-                    albums: found.albums.map(albumView),
-                    artists: found.artists.map((artist) => ({
-                        ...artist,
-                        spotifyUrl: spotifyUrl('artist', artist.id)
-                    }))
+        /**
+         * Search results of one type, reused for a while (the other lists are empty); found tracks go
+         * into the cache.
+         */
+        search(
+            accountId: string,
+            query: string,
+            type: SearchType,
+            charge = free
+        ): Promise<SearchResult> {
+            return searches(
+                `${accountId}\n${type}\n${query.toLowerCase()}`,
+                1,
+                charge,
+                async () => {
+                    const found = await api.search(accountId, query, type)
+                    await save(found.tracks)
+                    return {
+                        tracks: found.tracks.map(trackView),
+                        albums: found.albums.map(albumView),
+                        artists: found.artists.map((artist) => ({
+                            ...artist,
+                            spotifyUrl: spotifyUrl('artist', artist.id)
+                        }))
+                    }
                 }
-            })
+            )
         },
 
         /**
@@ -218,19 +246,37 @@ export function createCatalog({
             })
         },
 
-        /** A page of an artist's albums, reused for a while. */
-        async artistAlbums(
+        /**
+         * An artist's popular tracks and newest albums and EPs, reused for a while; null when Spotify
+         * does not know the artist. There is no top-tracks endpoint any more: the popular tracks are
+         * the first results of a track search for the artist's name (Spotify sorts by relevance, which
+         * follows popularity), kept when the artist is one of the track's artists. Three calls: the
+         * two groups of albums, cached per artist, and the search, cached per name (case ignored), so
+         * a name that varies costs only the search.
+         */
+        async artist(
             accountId: string,
             artistId: string,
-            offset: number,
+            name: string,
             charge = free
-        ): Promise<ArtistAlbumsPage | null> {
+        ): Promise<ArtistPage | null> {
             if (!isSpotifyId(artistId)) return null
-            return artistPages(`${accountId}\n${artistId}\n${offset}`, 1, charge, async () => {
-                const found = await api.artistAlbums(accountId, artistId, offset)
-                if (!found) return null
-                return { albums: found.albums.map(albumView), next: found.next }
-            })
+            const key = `${accountId}\n${artistId}`
+            const [albums, tracks] = await Promise.all([
+                releases(key, 2, charge, async () => {
+                    const found = await api.artistAlbums(accountId, artistId)
+                    return found && found.map(albumView)
+                }),
+                popular(`${key}\n${name.toLowerCase()}`, 1, charge, async () => {
+                    const query = `artist:"${name.replaceAll('"', '')}"`
+                    const found = (await api.search(accountId, query, 'track')).tracks
+                        .filter((item) => item.artistIds.includes(artistId))
+                        .slice(0, POPULAR_TRACKS)
+                    await save(found)
+                    return found.map(trackView)
+                })
+            ])
+            return albums && { tracks, albums }
         }
     }
 }

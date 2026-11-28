@@ -10,6 +10,9 @@ const API = 'https://api.spotify.com/v1'
 export const SEARCH_LIMIT = 10
 /** An artist's albums come in pages of at most 10. */
 export const ARTIST_ALBUMS_LIMIT = 10
+/** What to search for: one type per request. */
+export type SearchType = 'track' | 'album' | 'artist'
+export const SEARCH_TYPES: readonly SearchType[] = ['track', 'album', 'artist']
 /** An album's tracks come in pages of at most 50. */
 const ALBUM_TRACKS_LIMIT = 50
 /** Albums with more tracks than this are cut off (box sets); as many as can be added at once. */
@@ -23,6 +26,10 @@ export interface SpotifyTrack {
     title: string
     artists: string[]
     album: string
+    /** Null when Spotify names no album. */
+    albumId: string | null
+    /** In the order of `artists`. */
+    artistIds: string[]
     coverUrl: string | null
     durationMs: number
 }
@@ -34,6 +41,9 @@ export interface SpotifyAlbum {
     coverUrl: string | null
     /** Year of release, if Spotify knows it. */
     year: string | null
+    /** The full release date (`2026`, `2026-05` or `2026-05-01`), if Spotify knows it. */
+    releaseDate: string | null
+    type: 'album' | 'single' | 'compilation'
 }
 
 export interface SpotifyArtist {
@@ -84,6 +94,7 @@ interface AlbumJson {
     artists?: ArtistJson[]
     images?: ImageJson[]
     release_date?: string
+    album_type?: string
 }
 interface TrackJson {
     id: string | null
@@ -149,7 +160,12 @@ function toAlbum(json: AlbumJson): SpotifyAlbum {
         name: json.name,
         artists: names(json.artists),
         coverUrl: pickImage(json.images),
-        year: json.release_date?.slice(0, 4) || null
+        year: json.release_date?.slice(0, 4) || null,
+        releaseDate: json.release_date || null,
+        type:
+            json.album_type === 'single' || json.album_type === 'compilation'
+                ? json.album_type
+                : 'album'
     }
 }
 
@@ -162,6 +178,8 @@ function toTrack(json: TrackJson | null, album?: AlbumJson): SpotifyTrack | null
         title: json.name,
         artists: names(json.artists),
         album: from?.name ?? '',
+        albumId: from?.id ?? null,
+        artistIds: (json.artists ?? []).map((artist) => artist.id),
         coverUrl: pickImage(from?.images),
         durationMs: json.duration_ms
     }
@@ -251,11 +269,11 @@ export function createSpotifyApi({
         deviceId ? `device_id=${encodeURIComponent(deviceId)}` : ''
 
     return {
-        /** Up to 10 tracks, albums and artists for a query, in one request. */
-        async search(accountId: string, query: string) {
+        /** Up to 10 tracks, albums or artists for a query; the lists of the other types are empty. */
+        async search(accountId: string, query: string, type: SearchType) {
             const params = new URLSearchParams({
                 q: query,
-                type: 'track,album,artist',
+                type,
                 limit: String(SEARCH_LIMIT)
             })
             const json = await get<{
@@ -314,25 +332,32 @@ export function createSpotifyApi({
             }
         },
 
-        /** A page of an artist's albums, singles and compilations, newest first as Spotify sorts them. */
-        async artistAlbums(
-            accountId: string,
-            artistId: string,
-            offset = 0
-        ): Promise<{ albums: SpotifyAlbum[]; next: number | null } | null> {
+        /**
+         * An artist's newest albums and EPs: up to 10 of each group (EPs are singles at Spotify),
+         * merged and sorted by release date, newest first, at most 10 in all. Compilations are left out.
+         */
+        async artistAlbums(accountId: string, artistId: string): Promise<SpotifyAlbum[] | null> {
             if (!SPOTIFY_ID.test(artistId)) return null
-            const params = new URLSearchParams({
-                include_groups: 'album,single,compilation',
-                limit: String(ARTIST_ALBUMS_LIMIT),
-                offset: String(offset)
-            })
-            const json = await get<Page<AlbumJson>>(
-                accountId,
-                `/artists/${artistId}/albums?${params}`
+            const groups = await Promise.all(
+                (['album', 'single'] as const).map((group) => {
+                    const params = new URLSearchParams({
+                        include_groups: group,
+                        limit: String(ARTIST_ALBUMS_LIMIT)
+                    })
+                    return get<Page<AlbumJson>>(accountId, `/artists/${artistId}/albums?${params}`)
+                })
             )
-            if (!json) return null
-            const albums = json.items.filter(present).map(toAlbum)
-            return { albums, next: json.next ? offset + ARTIST_ALBUMS_LIMIT : null }
+            if (groups.some((page) => page === null)) return null
+            const merged = new Map<string, SpotifyAlbum>()
+            for (const page of groups)
+                for (const item of page?.items ?? []) {
+                    if (!item) continue
+                    const found = toAlbum(item)
+                    if (found.type !== 'compilation') merged.set(found.id, found)
+                }
+            return [...merged.values()]
+                .sort((a, b) => (b.releaseDate ?? '').localeCompare(a.releaseDate ?? ''))
+                .slice(0, ARTIST_ALBUMS_LIMIT)
         },
 
         /** What the account plays; null when it has no active device. */

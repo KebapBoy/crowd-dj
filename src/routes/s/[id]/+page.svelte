@@ -438,7 +438,7 @@
                         )}
                     </Tabs.List>
                     <Tabs.Panel value="search">
-                        <CatalogSearch sessionId={data.session.id} {trackActions} />
+                        <CatalogSearch sessionId={data.session.id} {trackActions} {canPool} />
                     </Tabs.Panel>
                     <Tabs.Panel value="wishes" class="flex flex-col gap-4">
                         {@render note(m.wishes_intro())}

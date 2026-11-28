@@ -13,28 +13,41 @@
     import { Button } from '#lib/components/ui/button/index.js'
     import { Input } from '#lib/components/ui/input/index.js'
     import { Skeleton } from '#lib/components/ui/skeleton/index.js'
+    import * as Tabs from '#lib/components/ui/tabs/index.js'
+    import * as Tooltip from '#lib/components/ui/tooltip/index.js'
     import { QUERY_MAX_LENGTH } from '#lib/limits.ts'
     import { m } from '#lib/paraglide/messages.js'
     import { getLocale } from '#lib/paraglide/runtime.js'
-    import type { AlbumView, SearchResult, TrackView } from '#lib/server/catalog.ts'
+    import type { AlbumView, ArtistView, SearchResult, TrackView } from '#lib/server/catalog.ts'
     import { LINKS_MAX, parseAlbumId, parseTrackIds } from '#lib/spotify-links.ts'
     import { cn } from '#lib/utils.ts'
 
     /** Search, pasted links and browsing artists and albums, for a session's participants. */
     let {
         sessionId,
-        trackActions
+        trackActions,
+        canPool
     }: {
         sessionId: string
         /** The buttons for each track found. */
         trackActions: Snippet<[TrackView]>
+        /** Whether pools play in this session; else adding a whole list is greyed out. */
+        canPool: boolean
     } = $props()
 
+    type SearchType = 'track' | 'artist' | 'album'
+    /** What a search found so far: a type is loaded when its tab is opened the first time. */
+    interface Found {
+        track?: TrackView[]
+        artist?: ArtistView[]
+        album?: AlbumView[]
+    }
+
     type View =
-        | { kind: 'search'; result: SearchResult }
+        | { kind: 'search'; query: string; tab: SearchType; found: Found }
         | { kind: 'links'; tracks: TrackView[]; dropped: number }
         | { kind: 'album'; album: AlbumView; tracks: TrackView[] }
-        | { kind: 'artist'; name: string; id: string; albums: AlbumView[]; next: number | null }
+        | { kind: 'artist'; name: string; id: string; tracks: TrackView[]; albums: AlbumView[] }
 
     let query = $state('')
     /** What was opened, the last one is shown; going back returns to the one before. */
@@ -85,8 +98,21 @@
             toast.error(m.search_too_long({ max: QUERY_MAX_LENGTH }))
             return
         }
-        const result = await get<SearchResult>(`search?q=${encodeURIComponent(text)}`)
-        if (result) views = [{ kind: 'search', result }]
+        const result = await get<SearchResult>(`search?q=${encodeURIComponent(text)}&type=track`)
+        if (result)
+            views = [{ kind: 'search', query: text, tab: 'track', found: { track: result.tracks } }]
+    }
+
+    const LISTS = { track: 'tracks', artist: 'artists', album: 'albums' } as const
+
+    /** Shows a tab of the search; its results are fetched the first time it is opened. */
+    async function openTab(current: Extract<View, { kind: 'search' }>, tab: SearchType) {
+        current.tab = tab
+        if (current.found[tab]) return
+        const result = await get<SearchResult>(
+            `search?q=${encodeURIComponent(current.query)}&type=${tab}`
+        )
+        if (result) current.found = { ...current.found, [tab]: result[LISTS[tab]] }
     }
 
     /** Opens an album on top of what is shown, or instead of it (`replace`, for a pasted link). */
@@ -96,23 +122,10 @@
     }
 
     async function openArtist(id: string, name: string) {
-        const page = await get<{ albums: AlbumView[]; next: number | null }>(`artists/${id}`)
-        if (page) views = [...views, { kind: 'artist', id, name, ...page }]
-    }
-
-    async function moreAlbums(current: Extract<View, { kind: 'artist' }>) {
-        const page = await get<{ albums: AlbumView[]; next: number | null }>(
-            `artists/${current.id}?offset=${current.next}`
+        const page = await get<{ tracks: TrackView[]; albums: AlbumView[] }>(
+            `artists/${id}?name=${encodeURIComponent(name)}`
         )
-        if (page) {
-            // Spotify's order may shift between pages; each album once
-            const seen = new Set(current.albums.map((album) => album.id))
-            current.albums = [
-                ...current.albums,
-                ...page.albums.filter((album) => !seen.has(album.id))
-            ]
-            current.next = page.next
-        }
+        if (page) views = [...views, { kind: 'artist', id, name, ...page }]
     }
 
     async function addAll(tracks: TrackView[]) {
@@ -129,11 +142,16 @@
         'flex min-h-14 w-full items-center gap-3 rounded-lg p-1 text-left hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50'
 </script>
 
-{#snippet tracks(items: TrackView[])}
+{#snippet tracks(items: TrackView[], onlyArtist = false)}
     <ul class="flex flex-col gap-2">
         {#each items as track (track.id)}
             <li>
-                <TrackCard {track}>
+                <TrackCard
+                    {track}
+                    showAlbum={!onlyArtist}
+                    onArtist={openArtist}
+                    onAlbum={onlyArtist ? undefined : (id) => openAlbum(id)}
+                >
                     {#snippet actions()}
                         {@render trackActions(track)}
                     {/snippet}
@@ -143,7 +161,7 @@
     </ul>
 {/snippet}
 
-{#snippet albums(items: AlbumView[], showArtists: boolean)}
+{#snippet albums(items: AlbumView[], showArtists: boolean, showType = false)}
     <ul class="flex flex-col gap-1">
         {#each items as album (album.id)}
             <li>
@@ -170,11 +188,80 @@
                     <span class="grid min-w-0 flex-1 gap-0.5">
                         <span class="truncate font-medium">{album.name}</span>
                         <span class="truncate text-sm text-muted-foreground">
-                            {[showArtists ? list(album.artists) : '', album.year ?? '']
+                            {[
+                                showArtists ? list(album.artists) : '',
+                                album.year ?? '',
+                                showType
+                                    ? album.type === 'single'
+                                        ? m.album_type_single()
+                                        : m.album_type_album()
+                                    : ''
+                            ]
                                 .filter(Boolean)
                                 .join(' · ')}
                         </span>
                     </span>
+                    <ChevronRightIcon class="size-4 shrink-0 text-muted-foreground" />
+                </button>
+            </li>
+        {/each}
+    </ul>
+{/snippet}
+
+{#snippet addAllButton(items: TrackView[])}
+    <Tooltip.Root disabled={canPool}>
+        <Tooltip.Trigger
+            variant="outline"
+            class="h-11 sm:h-8"
+            disabled={adding || !canPool}
+            focusableWhenDisabled={!canPool}
+            ondisabledpress={() => toast.info(m.pool_unavailable())}
+            onclick={() => addAll(items)}
+        >
+            <ListPlusIcon data-icon="inline-start" />
+            {m.pool_add_all({ count: items.length })}
+        </Tooltip.Trigger>
+        <Tooltip.Content>{m.pool_unavailable()}</Tooltip.Content>
+    </Tooltip.Root>
+{/snippet}
+
+{#snippet skeleton()}
+    {#each { length: 4 }, i (i)}
+        <div class="flex items-center gap-3">
+            <Skeleton class="size-12" />
+            <div class="grid flex-1 gap-1.5">
+                <Skeleton class="h-4 w-2/3" />
+                <Skeleton class="h-3 w-1/3" />
+            </div>
+        </div>
+    {/each}
+{/snippet}
+
+{#snippet artistRows(items: ArtistView[])}
+    <ul class="flex flex-col gap-1">
+        {#each items as artist (artist.id)}
+            <li>
+                <button
+                    type="button"
+                    class={row}
+                    disabled={loading}
+                    onclick={() => openArtist(artist.id, artist.name)}
+                >
+                    <span
+                        class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-muted-foreground"
+                    >
+                        {#if artist.imageUrl}
+                            <img
+                                src={artist.imageUrl}
+                                alt=""
+                                class="size-full object-cover"
+                                loading="lazy"
+                            />
+                        {:else}
+                            <MicVocalIcon class="size-5" />
+                        {/if}
+                    </span>
+                    <span class="min-w-0 flex-1 truncate font-medium">{artist.name}</span>
                     <ChevronRightIcon class="size-4 shrink-0 text-muted-foreground" />
                 </button>
             </li>
@@ -225,84 +312,45 @@
 
     <div class={cn('flex flex-col gap-5', loading && 'opacity-60')} aria-busy={loading}>
         {#if loading && !view}
-            {#each { length: 4 }, i (i)}
-                <div class="flex items-center gap-3">
-                    <Skeleton class="size-12" />
-                    <div class="grid flex-1 gap-1.5">
-                        <Skeleton class="h-4 w-2/3" />
-                        <Skeleton class="h-3 w-1/3" />
-                    </div>
-                </div>
-            {/each}
+            {@render skeleton()}
         {:else if view?.kind === 'search'}
-            {@const { result } = view}
-            {#if result.tracks.length + result.albums.length + result.artists.length === 0}
-                <p class="text-sm text-muted-foreground">{m.search_nothing()}</p>
-            {/if}
-            {#if result.tracks.length > 0}
-                <section class="flex flex-col gap-2">
-                    {@render heading(m.search_tracks())}
-                    {@render tracks(result.tracks)}
-                </section>
-            {/if}
-            {#if result.artists.length > 0}
-                <section class="flex flex-col gap-2">
-                    {@render heading(m.search_artists())}
-                    <ul class="flex flex-col gap-1">
-                        {#each result.artists as artist (artist.id)}
-                            <li>
-                                <button
-                                    type="button"
-                                    class={row}
-                                    disabled={loading}
-                                    onclick={() => openArtist(artist.id, artist.name)}
-                                >
-                                    <span
-                                        class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-muted-foreground"
-                                    >
-                                        {#if artist.imageUrl}
-                                            <img
-                                                src={artist.imageUrl}
-                                                alt=""
-                                                class="size-full object-cover"
-                                                loading="lazy"
-                                            />
-                                        {:else}
-                                            <MicVocalIcon class="size-5" />
-                                        {/if}
-                                    </span>
-                                    <span class="min-w-0 flex-1 truncate font-medium">
-                                        {artist.name}
-                                    </span>
-                                    <ChevronRightIcon
-                                        class="size-4 shrink-0 text-muted-foreground"
-                                    />
-                                </button>
-                            </li>
-                        {/each}
-                    </ul>
-                </section>
-            {/if}
-            {#if result.albums.length > 0}
-                <section class="flex flex-col gap-2">
-                    {@render heading(m.search_albums())}
-                    {@render albums(result.albums, true)}
-                </section>
-            {/if}
+            {@const search = view}
+            <Tabs.Root
+                value={search.tab}
+                onValueChange={(next) => next && openTab(search, next as SearchType)}
+                class="gap-4"
+            >
+                <Tabs.List
+                    aria-label={m.search_results_label()}
+                    class="w-full group-data-horizontal/tabs:h-11 sm:group-data-horizontal/tabs:h-8"
+                >
+                    <Tabs.Tab value="track">{m.search_tracks()}</Tabs.Tab>
+                    <Tabs.Tab value="artist">{m.search_artists()}</Tabs.Tab>
+                    <Tabs.Tab value="album">{m.search_albums()}</Tabs.Tab>
+                </Tabs.List>
+                {#each ['track', 'artist', 'album'] as const as type (type)}
+                    <Tabs.Panel value={type} class="flex flex-col gap-2">
+                        {@const items = search.found[type]}
+                        {#if !items}
+                            {@render skeleton()}
+                        {:else if items.length === 0}
+                            <p class="text-sm text-muted-foreground">{m.search_nothing()}</p>
+                        {:else if type === 'track'}
+                            {@render tracks(search.found.track ?? [])}
+                        {:else if type === 'artist'}
+                            {@render artistRows(search.found.artist ?? [])}
+                        {:else}
+                            {@render albums(search.found.album ?? [], true)}
+                        {/if}
+                    </Tabs.Panel>
+                {/each}
+            </Tabs.Root>
         {:else if view?.kind === 'links'}
             <section class="flex flex-col gap-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     {@render heading(m.links_found({ count: view.tracks.length }))}
                     {#if view.tracks.length > 1}
-                        <Button
-                            variant="outline"
-                            class="h-11 sm:h-8"
-                            disabled={adding}
-                            onclick={() => view.kind === 'links' && addAll(view.tracks)}
-                        >
-                            <ListPlusIcon data-icon="inline-start" />
-                            {m.pool_add_all({ count: view.tracks.length })}
-                        </Button>
+                        {@render addAllButton(view.tracks)}
                     {/if}
                 </div>
                 {#if view.dropped > 0}
@@ -327,37 +375,29 @@
                         </p>
                     </div>
                     {#if view.tracks.length > 1}
-                        <Button
-                            variant="outline"
-                            class="h-11 sm:h-8"
-                            disabled={adding}
-                            onclick={() => view.kind === 'album' && addAll(view.tracks)}
-                        >
-                            <ListPlusIcon data-icon="inline-start" />
-                            {m.pool_add_all({ count: view.tracks.length })}
-                        </Button>
+                        {@render addAllButton(view.tracks)}
                     {/if}
                 </div>
-                {@render tracks(view.tracks)}
+                {@render tracks(view.tracks, true)}
             </section>
         {:else if view?.kind === 'artist'}
             {@const artist = view}
             <section class="flex flex-col gap-3">
                 <h3 class="truncate font-semibold">{artist.name}</h3>
-                {#if artist.albums.length === 0}
-                    <p class="text-sm text-muted-foreground">{m.search_nothing()}</p>
-                {/if}
-                {@render albums(artist.albums, false)}
-                {#if artist.next !== null}
-                    <Button
-                        variant="outline"
-                        class="h-11 self-start sm:h-8"
-                        disabled={loading}
-                        onclick={() => moreAlbums(artist)}
-                    >
-                        {m.search_more()}
-                    </Button>
-                {/if}
+                <div class="flex flex-col gap-2">
+                    {@render heading(m.artist_popular())}
+                    {#if artist.tracks.length === 0}
+                        <p class="text-sm text-muted-foreground">{m.search_nothing()}</p>
+                    {/if}
+                    {@render tracks(artist.tracks)}
+                </div>
+                <div class="flex flex-col gap-2">
+                    {@render heading(m.artist_albums())}
+                    {#if artist.albums.length === 0}
+                        <p class="text-sm text-muted-foreground">{m.search_nothing()}</p>
+                    {/if}
+                    {@render albums(artist.albums, false, true)}
+                </div>
             </section>
         {/if}
     </div>

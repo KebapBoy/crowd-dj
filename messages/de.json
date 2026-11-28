@@ -151,7 +151,11 @@
     "search_tracks": "Titel",
     "search_artists": "Interpreten",
     "search_albums": "Alben",
-    "search_more": "Weitere Alben",
+    "search_results_label": "Suchergebnisse",
+    "artist_popular": "Beliebte Titel",
+    "artist_albums": "Alben und EPs",
+    "album_type_album": "Album",
+    "album_type_single": "Single oder EP",
     "links_found": [
         {
             "declarations": ["input count", "local countPlural = count: plural"],

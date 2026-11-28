@@ -15,6 +15,8 @@ const spotifyTrack = (n: number): SpotifyTrack => ({
     title: `Track ${n}`,
     artists: ['Band'],
     album: 'Album',
+    albumId: null,
+    artistIds: [],
     coverUrl: null,
     durationMs: 1000
 })
@@ -74,39 +76,109 @@ describe('catalog', () => {
 
     it('reuses search results for a while and caches their tracks', async () => {
         api.search.mockResolvedValue({ tracks: [spotifyTrack(5)], albums: [], artists: [] })
-        await catalog.search('host', 'Band')
-        await catalog.search('host', 'band')
+        await catalog.search('host', 'Band', 'track')
+        await catalog.search('host', 'band', 'track')
         expect(api.search).toHaveBeenCalledTimes(1)
+        expect(api.search).toHaveBeenCalledWith('host', 'Band', 'track')
+        // Another type is another request
+        await catalog.search('host', 'band', 'album')
+        expect(api.search).toHaveBeenCalledTimes(2)
         expect(await catalog.tracks('host', [ID(5)])).toHaveLength(1)
         expect(api.track).not.toHaveBeenCalled()
         now = new Date(now.getTime() + 11 * 60 * 1000)
-        await catalog.search('host', 'band')
-        expect(api.search).toHaveBeenCalledTimes(2)
+        await catalog.search('host', 'band', 'track')
+        expect(api.search).toHaveBeenCalledTimes(3)
     })
 
-    it('reuses albums and pages of an artist`s albums for a while and charges only real calls', async () => {
-        const album = { id: ID(50), name: 'Album', artists: ['Band'], coverUrl: null, year: null }
+    it('reuses albums and artists for a while and charges only real calls', async () => {
+        const album = {
+            id: ID(50),
+            name: 'Album',
+            artists: ['Band'],
+            coverUrl: null,
+            year: null,
+            releaseDate: null,
+            type: 'album' as const
+        }
         api.album.mockResolvedValue({ album, tracks: [spotifyTrack(6)] })
-        api.artistAlbums.mockResolvedValue({ albums: [album], next: null })
+        api.search.mockResolvedValue({ tracks: [], albums: [], artists: [] })
+        api.artistAlbums.mockResolvedValue([album])
         const charge = vi.fn()
 
         const first = await catalog.album('host', ID(50), charge)
         expect(await catalog.album('host', ID(50), charge)).toEqual(first)
         expect(first?.tracks.map((track) => track.title)).toEqual(['Track 6'])
         expect(api.album).toHaveBeenCalledTimes(1)
-        await catalog.artistAlbums('host', ID(51), 0, charge)
-        await catalog.artistAlbums('host', ID(51), 0, charge)
-        await catalog.artistAlbums('host', ID(51), 10, charge)
-        expect(api.artistAlbums).toHaveBeenCalledTimes(2)
-        expect(charge.mock.calls).toEqual([[2], [1], [1]])
+        await catalog.artist('host', ID(51), 'Band', charge)
+        await catalog.artist('host', ID(51), 'Band', charge)
+        // Another spelling of the name searches again, the releases stay cached
+        await catalog.artist('host', ID(51), 'BAND', charge)
+        await catalog.artist('host', ID(51), 'Other', charge)
+        expect(api.artistAlbums).toHaveBeenCalledTimes(1)
+        expect(api.search).toHaveBeenCalledTimes(2)
+        expect(charge.mock.calls).toEqual([[2], [2], [1], [1]])
 
         // Malformed IDs cost nothing
         expect(await catalog.album('host', '../me', charge)).toBeNull()
-        expect(charge).toHaveBeenCalledTimes(3)
+        expect(charge).toHaveBeenCalledTimes(4)
+        expect(await catalog.artist('host', '../me', 'Band', charge)).toBeNull()
+        expect(charge).toHaveBeenCalledTimes(4)
 
         now = new Date(now.getTime() + 11 * 60 * 1000)
         await catalog.album('host', ID(50), charge)
         expect(api.album).toHaveBeenCalledTimes(2)
+    })
+})
+
+describe('artist page', () => {
+    const ARTIST = ID(60)
+    const by = (n: number, artistIds: string[]): SpotifyTrack => ({
+        ...spotifyTrack(n),
+        albumId: ID(70),
+        artistIds
+    })
+    const release = (n: number, releaseDate: string) => ({
+        id: ID(n),
+        name: `Release ${n}`,
+        artists: ['Band'],
+        coverUrl: null,
+        year: releaseDate.slice(0, 4),
+        releaseDate,
+        type: 'album' as const
+    })
+
+    it('keeps the first 10 tracks of the search that are by the artist, in order', async () => {
+        // 12 by the artist, with two by others in between
+        const found = [
+            ...Array.from({ length: 5 }, (_, i) => by(i + 1, [ARTIST])),
+            by(30, [ID(61)]),
+            by(31, [ID(61), ARTIST]),
+            ...Array.from({ length: 7 }, (_, i) => by(i + 6, [ARTIST]))
+        ]
+        api.search.mockResolvedValue({ tracks: found, albums: [], artists: [] })
+        api.artistAlbums.mockResolvedValue([release(50, '2024-01-01')])
+        const charge = vi.fn()
+        const page = await catalog.artist('host', ARTIST, 'The "Band"', charge)
+        expect(api.search).toHaveBeenCalledWith('host', 'artist:"The Band"', 'track')
+        expect(page?.tracks.map((track) => track.id)).toEqual(
+            [1, 2, 3, 4, 5, 31, 6, 7, 8, 9].map(ID)
+        )
+        expect(page?.tracks[0]).toMatchObject({ albumId: ID(70), artistIds: [ARTIST] })
+        expect(page?.albums.map((item) => item.id)).toEqual([ID(50)])
+        expect(charge.mock.calls).toEqual([[2], [1]])
+        // The tracks were cached
+        expect(await catalog.tracks('host', [ID(1)])).toHaveLength(1)
+        expect(api.track).not.toHaveBeenCalled()
+        // Cached answers are free
+        await catalog.artist('host', ARTIST, 'The "Band"', charge)
+        expect(api.search).toHaveBeenCalledTimes(1)
+        expect(charge).toHaveBeenCalledTimes(2)
+    })
+
+    it('knows no artist when Spotify does not', async () => {
+        api.search.mockResolvedValue({ tracks: [], albums: [], artists: [] })
+        api.artistAlbums.mockResolvedValue(null)
+        expect(await catalog.artist('host', ARTIST, 'Nobody')).toBeNull()
     })
 })
 

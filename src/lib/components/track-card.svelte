@@ -4,6 +4,10 @@
         title: string
         artists: string[]
         album: string
+        /** Spotify's ID of the album, when known; makes the album name clickable. */
+        albumId?: string | null
+        /** Spotify's IDs of the artists in the order of `artists`, when known. */
+        artistIds?: string[]
         /** Cover art from Spotify; a placeholder stands in while it is missing. */
         coverUrl: string | null
         /** Link back to the track in Spotify. */
@@ -24,19 +28,38 @@
         track,
         size = 'default',
         class: className,
+        showAlbum = false,
+        onArtist,
+        onAlbum,
         actions
     }: {
         track: TrackInfo
         /** `lg` for the track that is playing, `default` for lists. */
         size?: 'default' | 'lg'
         class?: string
+        /** Shows the album after the artists. */
+        showAlbum?: boolean
+        /** Makes each artist whose ID is known a button that calls this. */
+        onArtist?: (id: string, name: string) => void
+        /** Makes the album a button that calls this, when its ID is known. */
+        onAlbum?: (id: string, name: string) => void
         /** Buttons for the track, shown after the link to Spotify. */
         actions?: Snippet
     } = $props()
 
-    const artists = $derived(
-        new Intl.ListFormat(getLocale(), { type: 'conjunction' }).format(track.artists)
-    )
+    /** The artists joined as the language does it ("A, B and C"); `index` is set for the names. */
+    const artistParts = $derived.by(() => {
+        let index = 0
+        return new Intl.ListFormat(getLocale(), { type: 'conjunction' })
+            .formatToParts(track.artists)
+            .map((part) => ({
+                text: part.value,
+                index: part.type === 'element' ? index++ : -1
+            }))
+    })
+
+    const link =
+        'inline rounded-sm py-1.5 underline-offset-2 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none'
 </script>
 
 <div class={cn('flex min-w-0 items-center gap-3', size === 'lg' && 'gap-4', className)}>
@@ -59,8 +82,34 @@
     </div>
     <div class="grid min-w-0 flex-1 gap-0.5">
         <p class={cn('truncate font-medium', size === 'lg' && 'text-lg')}>{track.title}</p>
-        <p class="truncate text-sm text-muted-foreground">{artists}</p>
-        {#if size === 'lg'}
+        <p class="truncate text-sm text-muted-foreground">
+            {#each artistParts as part, i (i)}
+                {@const id = part.index >= 0 ? track.artistIds?.[part.index] : undefined}
+                {#if onArtist && id}
+                    <button type="button" class={link} onclick={() => onArtist(id, part.text)}>
+                        {part.text}
+                    </button>
+                {:else}
+                    {part.text}
+                {/if}
+            {/each}
+            {#if showAlbum && track.album}
+                ·
+                {#if onAlbum && track.albumId}
+                    {@const albumId = track.albumId}
+                    <button
+                        type="button"
+                        class={link}
+                        onclick={() => onAlbum(albumId, track.album)}
+                    >
+                        {track.album}
+                    </button>
+                {:else}
+                    {track.album}
+                {/if}
+            {/if}
+        </p>
+        {#if size === 'lg' && !showAlbum}
             <p class="truncate text-sm text-muted-foreground">{track.album}</p>
         {/if}
     </div>
