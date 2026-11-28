@@ -3,6 +3,7 @@ import type { Catalog } from './catalog'
 import type { Database } from './db/open'
 import { inbox, inboxItem, session, spotifyAccount, type Inbox } from './db/schema'
 import { errorSummary } from './errors'
+import { limitsOf } from './sessions'
 import { PLAYLIST_REMOVE_LIMIT, type PlaylistEntry, type SpotifyApi } from './spotify/api'
 import { allowsInbox } from './spotify/oauth'
 
@@ -291,7 +292,7 @@ export function createInboxes({
             // Without the scopes, "My account" asks the host to allow them again
             if (!allowsInbox(row.scope)) continue
             try {
-                const changed = await sync(row.inbox, row.session.maxPoolSize)
+                const changed = await sync(row.inbox, limitsOf(row.session).maxPoolSize)
                 failures.delete(row.inbox.id)
                 if (changed === null) {
                     if (row.inbox.sessionId) result.sessions.add(row.inbox.sessionId)

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { and, asc, desc, eq, isNull } from 'drizzle-orm'
 import type { Database } from './db/open'
 import { play, poolItem, sessionMember, wish, type Session } from './db/schema'
+import { limitsOf } from './sessions'
 
 /** The track that plays next, and for whom. */
 export interface NextTrack {
@@ -80,7 +81,7 @@ export function createPicker({ db }: { db: Database }) {
                     .from(poolItem)
                     .where(eq(poolItem.profileId, profileId))
                     .orderBy(desc(poolItem.addedAt))
-                    .limit(session.maxPoolSize ?? -1)
+                    .limit(limitsOf(session).maxPoolSize ?? -1)
                 const candidates = pool
                     .map((row) => row.trackId)
                     .filter((trackId) => !played.has(trackId) && !wished.has(trackId))

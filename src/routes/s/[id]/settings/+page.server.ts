@@ -17,6 +17,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
         settings: {
             mode: session.mode,
             anonymous: session.anonymous,
+            limits: session.limits,
             maxOpenWishes: session.maxOpenWishes,
             maxSessionWishes: session.maxSessionWishes,
             maxPoolSize: session.maxPoolSize,

@@ -26,6 +26,7 @@ import {
 } from '#lib/server/guards.ts'
 import type { PlayerProblem, SkipResult } from '#lib/server/engine.ts'
 import { normalizeName } from '#lib/server/profiles.ts'
+import { limitsOf } from '#lib/server/sessions.ts'
 import type { WishProblem } from '#lib/server/wishes.ts'
 import { accountName, problemMessage } from '#lib/playing-messages.ts'
 import { LINKS_MAX } from '#lib/spotify-links.ts'
@@ -55,9 +56,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
             playingName: accountName(player ?? host),
             joinUrl: `${url.origin}/s/${session.id}`,
             mode: session.mode,
-            maxOpenWishes: session.maxOpenWishes,
-            maxSessionWishes: session.maxSessionWishes,
-            maxPoolSize: session.maxPoolSize
+            ...limitsOf(session)
         },
         isHost,
         /** For the host: whether the session has its own inbox and whether the account may create one. */
@@ -197,7 +196,10 @@ export const actions: Actions = {
         const profile = isHost ? locals.profile : (await memberSession(params.id, locals)).profile
         const current = await skips.current(session.id, id)
         if (!current) return fail(409, { error: m.skip_gone() })
-        if (!isHost && !(session.skipOwn && current.profileId === profile?.id))
+        if (
+            !isHost &&
+            !(session.skipVoting && session.skipOwn && current.profileId === profile?.id)
+        )
             return fail(403, { error: m.error_request() })
         if (!mayChange(profile?.id ?? session.hostId))
             return fail(429, { error: m.session_too_many() })

@@ -3,6 +3,7 @@ import { trackView, type TrackView } from './catalog'
 import { randomId } from './crypto'
 import type { Database } from './db/open'
 import { play, track, wish, type Session } from './db/schema'
+import { limitsOf } from './sessions'
 
 /** Why a wish was not taken. */
 export type WishProblem = 'mode' | 'openLimit' | 'sessionLimit' | 'taken' | 'played'
@@ -48,6 +49,7 @@ export function createWishes({ db, now = () => new Date() }: { db: Database; now
             trackId: string
         ): Promise<WishProblem | null> {
             if (session.mode === 'pool_only') return 'mode'
+            const { maxOpenWishes, maxSessionWishes } = limitsOf(session)
             const mine = sql`session_id = ${session.id} and profile_id = ${profileId}`
             // Counting and inserting in one statement, so two quick wishes cannot both slip under a
             // limit (a transaction would hold the database's only connection across awaits)
@@ -56,18 +58,17 @@ export function createWishes({ db, now = () => new Date() }: { db: Database; now
                 select ${randomId()}, ${session.id}, ${profileId}, ${trackId}, ${now().getTime()}
                 where not exists (select 1 from play
                         where session_id = ${session.id} and track_id = ${trackId})
-                    and (${session.maxOpenWishes} is null
+                    and (${maxOpenWishes} is null
                         or (select count(*) from wish where ${mine} and played_at is null)
-                            < ${session.maxOpenWishes})
-                    and (${session.maxSessionWishes} is null
-                        or (select count(*) from wish where ${mine}) < ${session.maxSessionWishes})
+                            < ${maxOpenWishes})
+                    and (${maxSessionWishes} is null
+                        or (select count(*) from wish where ${mine}) < ${maxSessionWishes})
                 on conflict do nothing`)
             if (result.rowsAffected > 0) return null
             // Not inserted: a limit was reached, or the track has been wished or played already
             const { open, total } = await counts(session.id, profileId)
-            if (session.maxOpenWishes !== null && open >= session.maxOpenWishes) return 'openLimit'
-            if (session.maxSessionWishes !== null && total >= session.maxSessionWishes)
-                return 'sessionLimit'
+            if (maxOpenWishes !== null && open >= maxOpenWishes) return 'openLimit'
+            if (maxSessionWishes !== null && total >= maxSessionWishes) return 'sessionLimit'
             const played = await db.query.play.findFirst({
                 columns: { id: true },
                 where: and(eq(play.sessionId, session.id), eq(play.trackId, trackId))

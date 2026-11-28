@@ -91,6 +91,8 @@ export const session = sqliteTable(
             .notNull()
             .default('wishes_first'),
         anonymous: integer('anonymous', { mode: 'boolean' }).notNull().default(false),
+        /** Whether the limits per person count; they stay stored while it is off. */
+        limits: integer('limits', { mode: 'boolean' }).notNull().default(false),
         /** Limits per person; null means no limit. */
         maxOpenWishes: integer('max_open_wishes'),
         maxSessionWishes: integer('max_session_wishes'),

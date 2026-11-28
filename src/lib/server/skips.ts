@@ -78,7 +78,8 @@ export function createSkips({
         return new Map(
             members.map((member) => {
                 let block: VoteBlock | null = null
-                if (session.skipOwn && row.profileId === member.id) block = 'own'
+                if (session.skipVoting && session.skipOwn && row.profileId === member.id)
+                    block = 'own'
                 else if (row.startedAt && member.joinedAt > row.startedAt) block = 'late'
                 else if (!member.contributed) block = 'contribute'
                 return [member.id, block]

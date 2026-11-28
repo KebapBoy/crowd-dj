@@ -226,6 +226,7 @@ describe('pools and wishes', () => {
         const session = await sessions.start('host')
         await sessions.updateSettings(session.id, {
             ...session,
+            limits: true,
             maxOpenWishes: 2,
             maxSessionWishes: 3
         })
@@ -251,7 +252,7 @@ describe('pools and wishes', () => {
 
     it('does not let concurrent wishes slip under a limit', async () => {
         const session = await sessions.start('host')
-        const limited = { ...session, maxOpenWishes: 1 }
+        const limited = { ...session, limits: true, maxOpenWishes: 1 }
         const results = await Promise.all([1, 2, 3, 4].map((n) => wishes.add(limited, alex, ID(n))))
         expect(results.filter((result) => result === null)).toHaveLength(1)
     })

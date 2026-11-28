@@ -248,7 +248,7 @@ describe('inboxes', () => {
         await inboxes.syncOpen()
         expect(api.removeFromPlaylist).not.toHaveBeenCalled()
 
-        await sessions.updateSettings(session.id, { ...session, maxPoolSize: 1 })
+        await sessions.updateSettings(session.id, { ...session, limits: true, maxPoolSize: 1 })
         await inboxes.syncOpen()
         expect(api.removeFromPlaylist).toHaveBeenCalledWith('host', PLAYLIST, [ID(2)])
         expect(playlist!.items.map((item) => item.track.id)).toEqual([
@@ -274,7 +274,7 @@ describe('inboxes', () => {
         const ana = await member('Ana', 'ana')
         setItems([entry(1, 'ana', 1), entry(2, 'ana', 2), entry(3, 'ana', 3)])
         await inboxes.syncOpen()
-        await sessions.updateSettings(session.id, { ...session, maxPoolSize: 2 })
+        await sessions.updateSettings(session.id, { ...session, limits: true, maxPoolSize: 2 })
 
         // Taken out of the pool: stays in the playlist
         await pools.remove(ana.id, ID(1))
@@ -295,7 +295,7 @@ describe('inboxes', () => {
         await member('Ana', 'ana')
         setItems([entry(1, 'ana', 1), entry(2, 'ana', 2)])
         await inboxes.syncOpen()
-        await sessions.updateSettings(session.id, { ...session, maxPoolSize: 1 })
+        await sessions.updateSettings(session.id, { ...session, limits: true, maxPoolSize: 1 })
         // Someone adds a copy of track 1 between the look and the removal
         const snapshot = playlist!.snapshot
         api.playlistSnapshot.mockResolvedValueOnce(snapshot).mockResolvedValueOnce('moved')
@@ -310,7 +310,7 @@ describe('inboxes', () => {
         await inboxes.create('host', null, playlistInfo)
         const session = await sessions.start('host')
         await member('Ana', 'ana')
-        await sessions.updateSettings(session.id, { ...session, maxPoolSize: 1 })
+        await sessions.updateSettings(session.id, { ...session, limits: true, maxPoolSize: 1 })
         setItems(
             Array.from({ length: 30 }, (_, i) => entry(i + 1, 'ana', i)).concat(
                 Array.from({ length: 600 }, () => entry(99, 'ana', 0))

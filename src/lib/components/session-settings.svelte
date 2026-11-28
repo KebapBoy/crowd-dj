@@ -21,7 +21,8 @@
         busy = $bindable(false)
     }: { settings: SessionSettings; id: string; busy?: boolean } = $props()
 
-    // The vote thresholds are disabled (and so not sent) while voting is off
+    // The limits and the vote settings are disabled (and so not sent) while their switch is off
+    let limitsOn = $state(untrack(() => settings.limits))
     let skipVoting = $state(untrack(() => settings.skipVoting))
 
     const modes = [
@@ -98,8 +99,13 @@
     <Separator />
 
     <fieldset class="flex flex-col gap-3">
-        <legend class="font-medium">{m.session_limits()}</legend>
-        <p class="text-sm text-muted-foreground">{m.session_limits_hint()}</p>
+        <Label class="flex cursor-pointer items-start justify-between gap-4 font-normal">
+            <span class="grid gap-0.5">
+                <span class="font-medium">{m.session_limits()}</span>
+                <span class="text-muted-foreground">{m.session_limits_hint()}</span>
+            </span>
+            <Switch name="limits" bind:checked={limitsOn} class="mt-0.5" />
+        </Label>
         {#each limits as limit (limit.name)}
             <div class="flex items-center justify-between gap-4">
                 <Label for={limit.name} class="font-normal">{limit.label()}</Label>
@@ -110,6 +116,7 @@
                     inputmode="numeric"
                     min={1}
                     max={999}
+                    disabled={!limitsOn}
                     value={String(settings[limit.name] ?? '')}
                     class={number}
                 />
@@ -118,11 +125,6 @@
     </fieldset>
 
     <Separator />
-
-    <Label class="flex cursor-pointer items-center justify-between gap-4 font-normal">
-        <span class="font-medium">{m.session_skip_own()}</span>
-        <Switch name="skipOwn" checked={settings.skipOwn} />
-    </Label>
 
     <fieldset class="flex flex-col gap-3">
         <Label class="flex cursor-pointer items-start justify-between gap-4 font-normal">
@@ -162,6 +164,18 @@
                 class={number}
             />
         </div>
+        <Label class="flex cursor-pointer items-start justify-between gap-4 font-normal">
+            <span class="grid gap-0.5">
+                <span class="font-medium">{m.session_skip_own()}</span>
+                <span class="text-muted-foreground">{m.session_skip_own_hint()}</span>
+            </span>
+            <Switch
+                name="skipOwn"
+                checked={settings.skipOwn}
+                disabled={!skipVoting}
+                class="mt-0.5"
+            />
+        </Label>
     </fieldset>
 
     <Button

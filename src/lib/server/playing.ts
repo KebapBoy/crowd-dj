@@ -118,7 +118,10 @@ export function createPlayingView({
                 const canSkip =
                     skippable &&
                     (viewer.isHost ||
-                        (viewer.member && session.skipOwn && described?.mine === true))
+                        (viewer.member &&
+                            session.skipVoting &&
+                            session.skipOwn &&
+                            described?.mine === true))
                 const canVote = skippable && !canSkip && viewer.member && session.skipVoting
                 if (described)
                     current = {

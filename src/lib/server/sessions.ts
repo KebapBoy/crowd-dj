@@ -22,6 +22,7 @@ export type SessionSettings = Pick<
     Session,
     | 'mode'
     | 'anonymous'
+    | 'limits'
     | 'maxOpenWishes'
     | 'maxSessionWishes'
     | 'maxPoolSize'
@@ -31,9 +32,28 @@ export type SessionSettings = Pick<
     | 'skipPercent'
 >
 
-/** Settings as the form sends them: the vote thresholds only while skip voting is on. */
-export type SettingsUpdate = Omit<SessionSettings, 'skipVotes' | 'skipPercent'> &
-    Partial<Pick<SessionSettings, 'skipVotes' | 'skipPercent'>>
+/** The limits per person, each with its value or null. */
+type Limits = Pick<Session, 'maxOpenWishes' | 'maxSessionWishes' | 'maxPoolSize'>
+
+/** What a switch keeps stored while it is off. */
+type Kept = keyof Limits | 'skipOwn' | 'skipVotes' | 'skipPercent'
+
+/**
+ * Settings as the form sends them: the limits only while their switch is on, the vote settings only
+ * while skip voting is on; the others keep their stored values.
+ */
+export type SettingsUpdate = Omit<SessionSettings, Kept> & Partial<Pick<SessionSettings, Kept>>
+
+/** The limits per person that count: none while their switch is off (the values stay stored). */
+export function limitsOf(session: Pick<Session, 'limits'> & Limits): Limits {
+    return session.limits
+        ? {
+              maxOpenWishes: session.maxOpenWishes,
+              maxSessionWishes: session.maxSessionWishes,
+              maxPoolSize: session.maxPoolSize
+          }
+        : { maxOpenWishes: null, maxSessionWishes: null, maxPoolSize: null }
+}
 
 /** A setting the form sent with a value that is not allowed. */
 export type SettingsProblem = 'mode' | 'limit' | 'skipVotes' | 'skipPercent'
@@ -59,29 +79,38 @@ export function parseSettings(
 ): { settings: SettingsUpdate } | { problem: SettingsProblem } {
     const mode = form.get('mode')
     if (!SESSION_MODES.includes(mode as SessionMode)) return { problem: 'mode' }
-    const limits = [
-        form.get('maxOpenWishes'),
-        form.get('maxSessionWishes'),
-        form.get('maxPoolSize')
-    ]
-    const [maxOpenWishes, maxSessionWishes, maxPoolSize] = limits.map(limit)
-    if (maxOpenWishes === undefined || maxSessionWishes === undefined || maxPoolSize === undefined)
-        return { problem: 'limit' }
+    // The limits only count while their switch is on (the inputs are not sent otherwise); the
+    // stored ones are kept while it is off
+    const limits = form.has('limits')
+    let values: Partial<Limits> = {}
+    if (limits) {
+        const [maxOpenWishes, maxSessionWishes, maxPoolSize] = [
+            form.get('maxOpenWishes'),
+            form.get('maxSessionWishes'),
+            form.get('maxPoolSize')
+        ].map(limit)
+        if (
+            maxOpenWishes === undefined ||
+            maxSessionWishes === undefined ||
+            maxPoolSize === undefined
+        )
+            return { problem: 'limit' }
+        values = { maxOpenWishes, maxSessionWishes, maxPoolSize }
+    }
     const skipVoting = form.has('skipVoting')
     const skipVotes = integerIn(form.get('skipVotes'), 1, LIMIT_MAX)
     const skipPercent = integerIn(form.get('skipPercent'), 1, 100)
-    // The vote thresholds only count while voting is on; keep the stored ones otherwise
+    // The vote settings only count while voting is on; keep the stored ones otherwise
     if (skipVoting && skipVotes === null) return { problem: 'skipVotes' }
     if (skipVoting && skipPercent === null) return { problem: 'skipPercent' }
     return {
         settings: {
             mode: mode as SessionMode,
             anonymous: form.has('anonymous'),
-            maxOpenWishes,
-            maxSessionWishes,
-            maxPoolSize,
-            skipOwn: form.has('skipOwn'),
+            limits,
+            ...values,
             skipVoting,
+            ...(skipVoting && { skipOwn: form.has('skipOwn') }),
             ...(skipVotes !== null && { skipVotes }),
             ...(skipPercent !== null && { skipPercent })
         }

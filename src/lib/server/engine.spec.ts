@@ -107,7 +107,7 @@ describe('picker', () => {
     })
 
     it('takes a stable random track from the newest of each pool in turns', async () => {
-        await db.update(sessionTable).set({ mode: 'pool_only', maxPoolSize: 2 })
+        await db.update(sessionTable).set({ mode: 'pool_only', limits: true, maxPoolSize: 2 })
         await pools.add(alex, [ID(1), ID(2), ID(3)])
         later(1000)
         await pools.add(alex, [ID(4)])

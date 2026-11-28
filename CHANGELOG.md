@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Limits per person have a switch on the settings page: while it is off, no limits apply, and the numbers stay stored for when you switch them on again.
+- Skipping one's own track is now part of skip voting: its switch sits under the vote settings and only counts while skip voting is on.
 - Every track has two buttons, **Wish** and **Add to pool**, instead of a menu; the one the host's mode favors is filled and on the right. Tabs and buttons a session does not use (wishes in a pool-only session, pools in a wishes-only one) are greyed out and say why, on hover and focus and as a message when you tap them.
 - Participants, settings, the session's inbox and ending a session (**End**) moved into the buttons at the top of a session (the list of participants opens from a button, with **Leave session** in it), and the settings have a page of their own. **Invite** is the main button, filled and on the right. **Inbox** creates the session's inbox in one press when there is none, and otherwise leads to it.
 - Search results are shown in tabs for tracks, artists and albums. A search looks up only tracks; artists and albums are looked up when you open their tab, so a search costs less of the instance's Spotify limit.

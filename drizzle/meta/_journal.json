@@ -71,6 +71,13 @@
       "when": 1795890145681,
       "tag": "0009_track_album_artist_ids",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1795893606561,
+      "tag": "0010_session_limits",
+      "breakpoints": true
     }
   ]
 }
