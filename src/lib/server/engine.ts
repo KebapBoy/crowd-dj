@@ -265,14 +265,16 @@ export function createEngine({
             id: randomId(),
             sessionId: session.id,
             ...next,
+            anonymous: next.anonymous || session.anonymous,
             queuedAt: at,
             startedAt: null,
             endedAt: null
         }
-        // Checked and inserted in one statement, with the session's setting as it is now
+        // Checked and inserted in one statement, with the session's settings as they are now
         const inserted = await db.run(sql`
-            insert into play (id, session_id, track_id, profile_id, wish_id, queued_at)
+            insert into play (id, session_id, track_id, profile_id, wish_id, anonymous, queued_at)
             select ${row.id}, ${row.sessionId}, ${row.trackId}, ${row.profileId}, ${row.wishId},
+                ${next.anonymous ? 1 : 0} or (select anonymous from session where id = ${session.id}),
                 ${at.getTime()}
             where (select repeats from session where id = ${session.id})
                 or not exists (select 1 from play

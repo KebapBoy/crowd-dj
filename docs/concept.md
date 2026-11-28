@@ -80,7 +80,7 @@ An example in "wishes before pools", with Ana, Ben and Cem joined in that order:
 ## In a session
 
 - **Joining:** the session's random id is its join link. A visitor picks a name and is in. **Leaving** ends the person's turns (their pool stays); opening the session again does not rejoin by itself.
-- **Anonymous sessions:** nobody sees whom a track plays for; everyone sees their own tracks marked.
+- **Anonymous sessions:** nobody sees whom a track plays for; everyone sees their own tracks marked. What was wished or played while the session was anonymous stays so when the host switches it off.
 - **Settings:** mode, anonymity, repeating tracks, limits and skipping can be changed by the host at any time; the next pick uses them.
 - **Starting:** the music starts only when the host presses play (on a chosen device); the same resumes a paused session.
 - **Skipping:** only while a track of the session plays. The host can always skip. With **skip voting** on, the others vote, and the person a track plays for may skip it directly if the host allows it. It takes `max(X, ⌈Y·n/100⌉)` votes, capped at _n_, where _n_ counts the voters who are present (session page open, or voted). Only members who were there when the track started and have added something vote, so profiles made during a track to vote it away do not count. Votes trust the join link like everything else in a session.

@@ -90,7 +90,8 @@ describe('picker', () => {
         expect(await picker.next(await session())).toEqual({
             profileId: alex,
             trackId: ID(2),
-            wishId: expect.any(String)
+            wishId: expect.any(String),
+            anonymous: false
         })
         await played(ID(2), alex)
         expect((await picker.next(await session()))?.trackId).toBe(ID(1))
@@ -101,7 +102,8 @@ describe('picker', () => {
         expect(await picker.next(await session())).toEqual({
             profileId: sam,
             trackId: ID(5),
-            wishId: null
+            wishId: null,
+            anonymous: false
         })
         expect(await wishes.add(await session(), alex, ID(2))).toBe('played')
     })
@@ -170,7 +172,8 @@ describe('picker where tracks may repeat', () => {
         expect(await picker.next(await session())).toEqual({
             profileId: alex,
             trackId: ID(2),
-            wishId: null
+            wishId: null,
+            anonymous: false
         })
         await played(ID(2), alex)
         expect(await picker.next(await session())).toMatchObject({ profileId: sam, trackId: ID(1) })
@@ -331,6 +334,32 @@ describe('engine', () => {
         expect(await rows()).toHaveLength(0)
         expect(await wishes.list(sessionId, alex)).toEqual([])
         expect((await wishes.list(sessionId, sam))[0].playedAt).toBeNull()
+    })
+
+    it('keeps hidden whose tracks came while the session was anonymous', async () => {
+        const view = async () =>
+            createPlayingView({ db, picker, skips, live: engine.live, now: () => now }).view(
+                await session(),
+                { profileId: null, isHost: true, member: false }
+            )
+        await db.update(sessionTable).set({ anonymous: true })
+        await wishes.add(await session(), sam, ID(3))
+        await pools.add(alex, [ID(1)])
+        await engine.play(sessionId)
+        await engine.tick(sessionId)
+        await db.update(sessionTable).set({ anonymous: false })
+        // Sam's wish played while anonymous, Alex's pool track comes after it
+        expect((await view()).current).toMatchObject({ by: null })
+        expect((await view()).next).toMatchObject({ by: 'Alex' })
+
+        await db.update(sessionTable).set({ anonymous: true })
+        await wishes.add(await session(), alex, ID(4))
+        await db.update(sessionTable).set({ anonymous: false })
+        expect((await view()).next).toMatchObject({ by: null, track: { id: ID(4) } })
+        const [wish] = await wishes.list(sessionId, alex)
+        await wishes.withdraw(sessionId, alex, wish.id)
+        await wishes.add(await session(), alex, ID(5))
+        expect((await view()).next).toMatchObject({ by: 'Alex', track: { id: ID(5) } })
     })
 
     it('pauses the session when someone plays something else', async () => {

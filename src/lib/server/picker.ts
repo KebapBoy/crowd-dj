@@ -10,6 +10,8 @@ export interface NextTrack {
     trackId: string
     /** The wish it fulfils; null for a track from the pool. */
     wishId: string | null
+    /** Whether the wish was made while the session was anonymous (false for a pool track). */
+    anonymous: boolean
 }
 
 /**
@@ -73,7 +75,8 @@ export function createPicker({ db }: { db: Database }) {
                     id: wish.id,
                     profileId: wish.profileId,
                     trackId: wish.trackId,
-                    playedAt: wish.playedAt
+                    playedAt: wish.playedAt,
+                    anonymous: wish.anonymous
                 })
                 .from(wish)
                 .where(eq(wish.sessionId, session.id))
@@ -84,7 +87,13 @@ export function createPicker({ db }: { db: Database }) {
                         (row) =>
                             row.profileId === profileId && !row.playedAt && !blocked(row.trackId)
                     )
-                    if (open) return { profileId, trackId: open.trackId, wishId: open.id }
+                    if (open)
+                        return {
+                            profileId,
+                            trackId: open.trackId,
+                            wishId: open.id,
+                            anonymous: open.anonymous
+                        }
                 }
                 if (session.mode === 'wishes_only') return null
             }
@@ -111,7 +120,7 @@ export function createPicker({ db }: { db: Database }) {
                     rank: rank(seed, trackId)
                 }))
                 ranked.sort((a, b) => a.times - b.times || (a.rank < b.rank ? -1 : 1))
-                return { profileId, trackId: ranked[0].trackId, wishId: null }
+                return { profileId, trackId: ranked[0].trackId, wishId: null, anonymous: false }
             }
             return null
         }

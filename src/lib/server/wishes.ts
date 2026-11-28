@@ -56,8 +56,9 @@ export function createWishes({ db, now = () => new Date() }: { db: Database; now
             // tracks play once, a wish played before counts too: the engine marks it a moment
             // before it records the play
             const result = await db.run(sql`
-                insert into wish (id, session_id, profile_id, track_id, created_at)
-                select ${randomId()}, ${session.id}, ${profileId}, ${trackId}, ${now().getTime()}
+                insert into wish (id, session_id, profile_id, track_id, anonymous, created_at)
+                select ${randomId()}, ${session.id}, ${profileId}, ${trackId},
+                    (select anonymous from session where id = ${session.id}), ${now().getTime()}
                 where (${session.repeats ? 1 : 0} or (
                         not exists (select 1 from play
                             where session_id = ${session.id} and track_id = ${trackId})

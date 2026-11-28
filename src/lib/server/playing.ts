@@ -9,7 +9,10 @@ import type { Skips, VoteTally } from './skips'
 /** A track of the session, with whose turn it is. */
 export interface SessionTrack {
     track: TrackView
-    /** The name of whoever it plays for; null in an anonymous session (or when it is one's own). */
+    /**
+     * The name of whoever it plays for; null in an anonymous session, for a track that came while
+     * the session was anonymous, or when it is one's own.
+     */
     by: string | null
     /** Whether it plays for the one looking. */
     mine: boolean
@@ -66,6 +69,7 @@ export function createPlayingView({
         session: Session,
         trackId: string,
         profileId: string | null,
+        anonymous: boolean,
         viewerId: string | null
     ): Promise<SessionTrack | null> {
         const [row] = await db
@@ -78,7 +82,8 @@ export function createPlayingView({
         const mine = profileId !== null && profileId === viewerId
         return {
             track: trackView(row.track),
-            by: session.anonymous || mine ? null : (row.name ?? null),
+            // Switching anonymity off shows nothing that came while it was on
+            by: session.anonymous || anonymous || mine ? null : (row.name ?? null),
             mine
         }
     }
@@ -101,6 +106,7 @@ export function createPlayingView({
                     session,
                     currentPlay.trackId,
                     currentPlay.profileId,
+                    currentPlay.anonymous,
                     viewerId
                 )
                 const known = state?.trackId === currentPlay.trackId
@@ -142,6 +148,7 @@ export function createPlayingView({
                     session,
                     upcoming.trackId,
                     upcoming.profileId,
+                    upcoming.anonymous,
                     viewerId
                 )
                 if (described) next = { ...described, queued: queuedPlay !== undefined }

@@ -210,7 +210,9 @@ export const wish = sqliteTable(
             .references(() => track.id),
         createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
         /** Set when the track was played; until then the wish is open. */
-        playedAt: integer('played_at', { mode: 'timestamp_ms' })
+        playedAt: integer('played_at', { mode: 'timestamp_ms' }),
+        /** Wished while the session was anonymous: whose it is stays hidden after that too. */
+        anonymous: integer('anonymous', { mode: 'boolean' }).notNull().default(false)
     },
     (table) => [
         uniqueIndex('wish_open_once')
@@ -239,6 +241,11 @@ export const play = sqliteTable(
         profileId: text('profile_id').references(() => profile.id, { onDelete: 'set null' }),
         /** The wish it fulfils; null for a track from a pool. */
         wishId: text('wish_id').references(() => wish.id, { onDelete: 'set null' }),
+        /**
+         * Handed over while the session was anonymous, or for an anonymous wish: whose turn it was
+         * stays hidden after that too.
+         */
+        anonymous: integer('anonymous', { mode: 'boolean' }).notNull().default(false),
         queuedAt: integer('queued_at', { mode: 'timestamp_ms' }).notNull(),
         startedAt: integer('started_at', { mode: 'timestamp_ms' }),
         endedAt: integer('ended_at', { mode: 'timestamp_ms' })
