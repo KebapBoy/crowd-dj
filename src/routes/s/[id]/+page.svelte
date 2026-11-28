@@ -267,7 +267,7 @@
                             </ul>
                         {/if}
                         <Button
-                            variant="outline"
+                            variant="destructive"
                             class="h-11 w-full sm:h-8"
                             onclick={() => {
                                 membersOpen = false
@@ -338,6 +338,7 @@
                         {#if !data.isHost}
                             <Button
                                 type="submit"
+                                variant="destructive"
                                 data-agent-confirm={m.agent_confirm_session_leave()}
                                 class="h-11 sm:h-8"
                                 disabled={busy}
