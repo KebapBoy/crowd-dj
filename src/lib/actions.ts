@@ -4,21 +4,22 @@ import { invalidateAll } from '$app/navigation'
 import { m } from '#lib/paraglide/messages.js'
 
 /**
- * Posts to a form action of the current page from outside a form (a menu item, say), reloads the
- * page's data when it worked and says how it went in a toast (`success` may depend on what the
- * action returned). Returns whether it worked.
+ * Posts to a form action of the current page (or of the page at `path`) from outside a form (a
+ * button, say), reloads the page's data when it worked and says how it went in a toast (`success`
+ * may depend on what the action returned). Returns whether it worked.
  */
 export async function runAction(
     action: string,
     fields: Record<string, string | string[]>,
-    success: string | ((data: Record<string, unknown> | undefined) => string)
+    success: string | ((data: Record<string, unknown> | undefined) => string),
+    { path = '' }: { path?: string } = {}
 ): Promise<boolean> {
     const body = new FormData()
     for (const [key, value] of Object.entries(fields))
         for (const item of [value].flat()) body.append(key, item)
     let message: string | undefined
     try {
-        const response = await fetch(`?/${action}`, {
+        const response = await fetch(`${path}?/${action}`, {
             method: 'POST',
             body,
             headers: { 'x-sveltekit-action': 'true' }

@@ -144,7 +144,11 @@
     "session_ended_toast": "Session ended",
     "back": "Back",
     "music_heading": "Music",
+    "music_find": "Find music",
+    "music_back": "Back to the session",
+    "wish_take_back": "Take back the wish",
     "search": "Search",
+    "music_add": "Add",
     "search_label": "Search tracks, albums and artists",
     "search_placeholder": "Track, album, artist or links",
     "search_hint": "Search, or paste links to tracks or an album. In the Spotify desktop app, select tracks (Ctrl+A for a whole playlist) and copy them (Ctrl+C).",
@@ -188,7 +192,6 @@
     "pool_add_track": "Add to pool: {title}",
     "wish_unavailable": "Wishes are not taken in this session.",
     "pool_unavailable": "Pools do not play in this session.",
-    "wish_already": "Already wished",
     "wishes_tab": "Wishes ({count})",
     "wishes_intro": "Tracks you want to hear soon, in this session. They play in turns with the others.",
     "wishes_open_of": "Open wishes: {count} of {max}",
@@ -196,7 +199,7 @@
     "wish_add": "Wish",
     "wish_done": "Wished",
     "wish_added": "Wished",
-    "wish_none": "No wishes yet. Search for a track and wish it.",
+    "wish_none": "No wishes yet. Find music and wish a track.",
     "wish_played": "played",
     "wish_withdraw": "Take back the wish: {title}",
     "wish_withdrawn": "Wish taken back",
@@ -226,7 +229,7 @@
             }
         }
     ],
-    "pool_empty": "Your pool is empty. Search for tracks or paste links and add them.",
+    "pool_empty": "Your pool is empty. Find music or paste links and add them.",
     "pool_add": "Add to pool",
     "pool_add_all": [
         {

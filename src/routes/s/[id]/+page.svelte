@@ -1,6 +1,7 @@
 <script lang="ts">
     import InboxIcon from '@lucide/svelte/icons/inbox'
     import LogOutIcon from '@lucide/svelte/icons/log-out'
+    import PlusIcon from '@lucide/svelte/icons/plus'
     import SettingsIcon from '@lucide/svelte/icons/settings'
     import SpeakerIcon from '@lucide/svelte/icons/speaker'
     import SquareIcon from '@lucide/svelte/icons/square'
@@ -8,16 +9,14 @@
     import UsersIcon from '@lucide/svelte/icons/users'
     import { toast } from '#lib/components/ui/toast/index.js'
     import { enhance } from '$app/forms'
-    import { invalidateAll } from '$app/navigation'
     import { resolve } from '$app/paths'
-    import CatalogSearch from '#lib/components/catalog-search.svelte'
     import InboxLinks from '#lib/components/inbox-links.svelte'
     import NameForm from '#lib/components/name-form.svelte'
     import NowPlaying from '#lib/components/now-playing.svelte'
     import PoolList from '#lib/components/pool-list.svelte'
     import ShareLink from '#lib/components/share-link.svelte'
     import StatusBadge from '#lib/components/status-badge.svelte'
-    import TrackActions from '#lib/components/track-actions.svelte'
+    import SessionTrackActions from '#lib/components/session-track-actions.svelte'
     import WishList from '#lib/components/wish-list.svelte'
     import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js'
     import * as Avatar from '#lib/components/ui/avatar/index.js'
@@ -28,34 +27,35 @@
     import * as Dialog from '#lib/components/ui/dialog/index.js'
     import * as Tabs from '#lib/components/ui/tabs/index.js'
     import * as Tooltip from '#lib/components/ui/tooltip/index.js'
+    import { keepLive, trackStates } from '#lib/live.svelte.ts'
     import { m } from '#lib/paraglide/messages.js'
     import type { TrackView } from '#lib/server/catalog.ts'
     import type { PageProps } from './$types'
 
     let { data, form }: PageProps = $props()
 
-    /** Changes close together reload the data once; spread, so not every page asks at once. */
-    const RELOAD_DELAY_MS = 300
-    const RELOAD_SPREAD_MS = 700
-
     let endOpen = $state(false)
     let leaveOpen = $state(false)
     let membersOpen = $state(false)
-    let tab = $state('search')
+    let tab = $state('wishes')
     let busy = $state(false)
 
     const title = $derived(m.session_title({ host: data.session.hostName }))
-    const poolIds = $derived(new Set(data.pool.map((entry) => entry.track.id)))
-    const wishedIds = $derived(new Set(data.wishes.map((wish) => wish.track.id)))
+    const states = trackStates(() => ({
+        mode: data.session.mode,
+        wishes: data.wishes,
+        pool: data.pool
+    }))
     const openWishes = $derived(data.wishes.filter((wish) => !wish.playedAt).length)
     /** The host is the only one in the session: leaving ends it. */
     const hostAlone = $derived(data.members.length <= 1)
-    const canWish = $derived(data.session.mode !== 'pool_only')
-    const canPool = $derived(data.session.mode !== 'wishes_only')
+    const canWish = $derived(states.canWish)
+    const canPool = $derived(states.canPool)
 
     // A tab the session's mode does not take cannot stay selected (after a live change of the mode)
     $effect(() => {
-        if ((tab === 'wishes' && !canWish) || (tab === 'pool' && !canPool)) tab = 'search'
+        if (tab === 'wishes' && !canWish) tab = 'pool'
+        else if (tab === 'pool' && !canPool) tab = 'wishes'
     })
 
     /** First character, whole even when it is an emoji. */
@@ -63,41 +63,14 @@
 
     const live = $derived(data.member || data.isHost)
 
-    // Live updates: the server says when something changed, and the page reloads its data. An open
-    // page also keeps the session from ending as idle. Starts once the visitor has joined.
-    $effect(() => {
-        if (!live) return
-        let timer: ReturnType<typeof setTimeout> | undefined
-        const source = new EventSource(`/s/${data.session.id}/events`)
-        source.addEventListener('change', () => {
-            clearTimeout(timer)
-            timer = setTimeout(
-                () => invalidateAll(),
-                RELOAD_DELAY_MS + Math.random() * RELOAD_SPREAD_MS
-            )
-        })
-        // After the phone slept, the connection may have missed changes
-        const visible = () => {
-            if (document.visibilityState === 'visible') invalidateAll()
-        }
-        document.addEventListener('visibilitychange', visible)
-        return () => {
-            clearTimeout(timer)
-            source.close()
-            document.removeEventListener('visibilitychange', visible)
-        }
-    })
+    keepLive(
+        () => data.session.id,
+        () => live
+    )
 </script>
 
 {#snippet trackActions(track: TrackView)}
-    <TrackActions
-        id={track.id}
-        title={track.title}
-        inPool={poolIds.has(track.id)}
-        wished={wishedIds.has(track.id)}
-        {canWish}
-        {canPool}
-    />
+    <SessionTrackActions {track} sessionId={data.session.id} {states} />
 {/snippet}
 
 {#snippet modeTab(value: string, label: string, reason: string | null)}
@@ -471,14 +444,23 @@
         <Card.Root>
             <Card.Header>
                 <Card.Title><h2>{m.music_heading()}</h2></Card.Title>
+                <Card.Action>
+                    <Button
+                        href={resolve('/s/[id]/music', { id: data.session.id })}
+                        aria-label={m.music_find()}
+                        class="h-11 sm:h-8"
+                    >
+                        <PlusIcon data-icon="inline-start" />
+                        {m.music_add()}
+                    </Button>
+                </Card.Action>
             </Card.Header>
-            <Card.Content>
+            <Card.Content class="flex flex-col gap-4">
                 <Tabs.Root bind:value={tab} class="gap-4">
                     <Tabs.List
                         aria-label={m.music_heading()}
                         class="w-full group-data-horizontal/tabs:h-11 sm:group-data-horizontal/tabs:h-8"
                     >
-                        <Tabs.Tab value="search">{m.search()}</Tabs.Tab>
                         {@render modeTab(
                             'wishes',
                             m.wishes_tab({ count: openWishes }),
@@ -490,9 +472,6 @@
                             canPool ? null : m.pool_unavailable()
                         )}
                     </Tabs.List>
-                    <Tabs.Panel value="search">
-                        <CatalogSearch sessionId={data.session.id} {trackActions} {canPool} />
-                    </Tabs.Panel>
                     <Tabs.Panel value="wishes" class="flex flex-col gap-4">
                         {@render note(m.wishes_intro())}
                         {#if data.session.maxOpenWishes !== null}

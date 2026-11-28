@@ -144,7 +144,11 @@
     "session_ended_toast": "Session beendet",
     "back": "Zurück",
     "music_heading": "Musik",
+    "music_find": "Musik finden",
+    "music_back": "Zurück zur Session",
+    "wish_take_back": "Wunsch zurückziehen",
     "search": "Suchen",
+    "music_add": "Hinzufügen",
     "search_label": "Titel, Alben und Interpreten suchen",
     "search_placeholder": "Titel, Album, Interpret oder Links",
     "search_hint": "Suchen oder Links zu Titeln oder einem Album einfügen. In der Spotify-Desktop-App Titel markieren (Strg+A für eine ganze Playlist) und kopieren (Strg+C).",
@@ -188,7 +192,6 @@
     "pool_add_track": "In den Pool: {title}",
     "wish_unavailable": "In dieser Session werden keine Wünsche angenommen.",
     "pool_unavailable": "In dieser Session laufen keine Pools.",
-    "wish_already": "Schon gewünscht",
     "wishes_tab": "Wünsche ({count})",
     "wishes_intro": "Titel, die du bald hören möchtest, in dieser Session. Sie laufen reihum mit denen der anderen.",
     "wishes_open_of": "Offene Wünsche: {count} von {max}",
@@ -196,7 +199,7 @@
     "wish_add": "Wünschen",
     "wish_done": "Gewünscht",
     "wish_added": "Gewünscht",
-    "wish_none": "Noch keine Wünsche. Such einen Titel und wünsch ihn dir.",
+    "wish_none": "Noch keine Wünsche. Finde Musik und wünsch dir einen Titel.",
     "wish_played": "gespielt",
     "wish_withdraw": "Wunsch zurückziehen: {title}",
     "wish_withdrawn": "Wunsch zurückgezogen",
@@ -226,7 +229,7 @@
             }
         }
     ],
-    "pool_empty": "Dein Pool ist leer. Such Titel oder füg Links ein und nimm sie auf.",
+    "pool_empty": "Dein Pool ist leer. Finde Musik oder füg Links ein und nimm sie auf.",
     "pool_add": "In den Pool",
     "pool_add_all": [
         {

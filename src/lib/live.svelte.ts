@@ -1,0 +1,77 @@
+import { invalidateAll } from '$app/navigation'
+import type { PoolEntry } from '#lib/server/pools.ts'
+import type { WishView } from '#lib/server/wishes.ts'
+
+/** Changes close together reload the data once; spread, so not every page asks at once. */
+const RELOAD_DELAY_MS = 300
+const RELOAD_SPREAD_MS = 700
+
+/**
+ * Live updates of a session page: the server says when something changed, and the page reloads its
+ * data. An open page also keeps the session from ending as idle. Call it while a component is
+ * initialized; it runs while `enabled()` is true (once the visitor has joined).
+ */
+export function keepLive(sessionId: () => string, enabled: () => boolean) {
+    $effect(() => {
+        if (!enabled()) return
+        let timer: ReturnType<typeof setTimeout> | undefined
+        const source = new EventSource(`/s/${sessionId()}/events`)
+        source.addEventListener('change', () => {
+            clearTimeout(timer)
+            timer = setTimeout(
+                () => invalidateAll(),
+                RELOAD_DELAY_MS + Math.random() * RELOAD_SPREAD_MS
+            )
+        })
+        // After the phone slept, the connection may have missed changes
+        const visible = () => {
+            if (document.visibilityState === 'visible') invalidateAll()
+        }
+        document.addEventListener('visibilitychange', visible)
+        return () => {
+            clearTimeout(timer)
+            source.close()
+            document.removeEventListener('visibilitychange', visible)
+        }
+    })
+}
+
+/** What the buttons under a track need to know about the person in the session. */
+export interface TrackStates {
+    readonly poolIds: Set<string>
+    /** The person's wish for each track: open until it has played. */
+    readonly wishes: Map<string, { id: string; played: boolean }>
+    readonly canWish: boolean
+    readonly canPool: boolean
+}
+
+/** Derives the states of tracks from a session page's data (`mode`, `wishes`, `pool`). */
+export function trackStates(
+    get: () => { mode: string; wishes: WishView[]; pool: Pick<PoolEntry, 'track'>[] }
+): TrackStates {
+    // Rebuilt from the data at every change, never mutated: plain collections are enough
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity
+    const poolIds = $derived(new Set(get().pool.map((entry) => entry.track.id)))
+    const wishes = $derived(
+        // eslint-disable-next-line svelte/prefer-svelte-reactivity
+        new Map(
+            get().wishes.map((wish) => [wish.track.id, { id: wish.id, played: !!wish.playedAt }])
+        )
+    )
+    const canWish = $derived(get().mode !== 'pool_only')
+    const canPool = $derived(get().mode !== 'wishes_only')
+    return {
+        get poolIds() {
+            return poolIds
+        },
+        get wishes() {
+            return wishes
+        },
+        get canWish() {
+            return canWish
+        },
+        get canPool() {
+            return canPool
+        }
+    }
+}

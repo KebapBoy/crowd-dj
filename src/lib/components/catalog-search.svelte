@@ -133,7 +133,8 @@
         await runAction(
             'pool',
             { track: tracks.map((track) => track.id) },
-            m.pool_added({ count: tracks.length })
+            m.pool_added({ count: tracks.length }),
+            { path: base }
         )
         adding = false
     }
