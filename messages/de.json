@@ -307,6 +307,7 @@
     "loading": "Lädt",
     "agent_confirm_session_leave": "Verlässt die Session: Die Person ist nicht mehr an der Reihe, ihre offenen Wünsche spielen nicht mehr.",
     "agent_confirm_session_end": "Beendet die Session für alle; der Beitritts-Link funktioniert dann nicht mehr.",
+    "agent_confirm_session_settings": "Ändert für alle in der Session, wie sie spielt: Modus, Grenzen und Überspringen.",
     "agent_confirm_player_remove": "Trennt den Player und löscht seine gespeicherten Spotify-Tokens.",
     "agent_confirm_account_delete": "Löscht die gespeicherten Spotify-Tokens und meldet den Host überall ab.",
     "agent_confirm_profile_link": "Stellt dieses Gerät auf ein anderes Profil um.",
@@ -368,5 +369,12 @@
     "profile_spotify_steps": "Öffne in der Spotify-App dein Profil, wähle „Teilen“ und „Link zum Profil kopieren“ und füge ihn hier ein.",
     "profile_spotify_invalid": "Füge den Link zu deinem Profil aus der Spotify-App ein (https://open.spotify.com/user/…).",
     "profile_spotify_taken": "Ein anderes Profil ist schon mit diesem Spotify-Profil verknüpft. Wenn es deins ist, löse die Verknüpfung dort zuerst.",
-    "profile_spotify_other_device": "Dein Spotify-Account ist mit dem Profil des Geräts verknüpft, mit dem du dich zuerst angemeldet hast, deshalb landet, was du in Inboxen legst, in diesem Pool. Melde dich dort ab, um ihn hier zu verknüpfen."
+    "profile_spotify_other_device": "Dein Spotify-Account ist mit dem Profil des Geräts verknüpft, mit dem du dich zuerst angemeldet hast, deshalb landet, was du in Inboxen legst, in diesem Pool. Melde dich dort ab, um ihn hier zu verknüpfen.",
+    "session_settings_heading": "Session-Einstellungen",
+    "session_settings_back": "Zurück zur Session",
+    "session_leave_host_hint": "Du bist der Host. Wenn du nur gehst, läuft die Session für die anderen weiter, und die Musik spielt weiter.",
+    "session_leave_host_alone_hint": "Du bist allein in der Session. Wenn du gehst, endet sie für alle, und der Beitritts-Link funktioniert nicht mehr. Pools bleiben erhalten.",
+    "session_leave_only": "Nur verlassen",
+    "session_leave_and_end": "Verlassen und beenden",
+    "agent_confirm_session_leave_end": "Verlässt die Session und beendet sie für alle; der Beitritts-Link funktioniert nicht mehr."
 }

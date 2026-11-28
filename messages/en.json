@@ -307,6 +307,7 @@
     "loading": "Loading",
     "agent_confirm_session_leave": "Leaves the session: the person’s turns end and their open wishes no longer play.",
     "agent_confirm_session_end": "Ends the session for everyone; the join link stops working.",
+    "agent_confirm_session_settings": "Changes how the session plays for everyone in it: mode, limits and skipping.",
     "agent_confirm_player_remove": "Disconnects the player and deletes its stored Spotify tokens.",
     "agent_confirm_account_delete": "Deletes the stored Spotify tokens and signs the host out everywhere.",
     "agent_confirm_profile_link": "Switches this device to another profile.",
@@ -368,5 +369,12 @@
     "profile_spotify_steps": "In the Spotify app, open your profile, choose “Share” and “Copy link to profile”, and paste it here.",
     "profile_spotify_invalid": "Paste the link to your profile from the Spotify app (https://open.spotify.com/user/…).",
     "profile_spotify_taken": "Another profile is linked to this Spotify profile already. If it is yours, unlink it there first.",
-    "profile_spotify_other_device": "Your Spotify account is linked to the profile of the device you signed in with first, so what you add to inboxes lands in that pool. Sign out there to link it here."
+    "profile_spotify_other_device": "Your Spotify account is linked to the profile of the device you signed in with first, so what you add to inboxes lands in that pool. Sign out there to link it here.",
+    "session_settings_heading": "Session settings",
+    "session_settings_back": "Back to the session",
+    "session_leave_host_hint": "You are the host. Leaving without ending keeps the session going for the others; the music keeps playing.",
+    "session_leave_host_alone_hint": "You are the only one in the session, so leaving ends it for everyone and the join link stops working. Pools are kept.",
+    "session_leave_only": "Just leave",
+    "session_leave_and_end": "Leave and end",
+    "agent_confirm_session_leave_end": "Leaves the session and ends it for everyone; the join link stops working."
 }

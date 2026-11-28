@@ -51,7 +51,7 @@ Spotify's own [Jam](https://support.spotify.com/article/jam/) also lets a group 
 
 - Open the join link or scan the QR code, pick a name, done. Everyone in a session can show the link and QR code to others (**Invite**).
 - Your name is kept in your browser (**My profile**). Signed in with Spotify (as a host), you do not pick a name: your profile takes your first name from Spotify, or your Spotify username if there is none. The personal link and QR code there let you use the same profile on another device, for example your laptop. Anyone with that link can act as you, so only use it for your own devices. While you are in an open session, the start page and **My profile** have a button that leads back to it.
-- **Leave** (under **Participants**) takes you out of the turns; your open wishes no longer play, your pool stays. **Join again** brings you back.
+- The buttons at the top of a session: **Participants** (who is in; the number is how many) with **Leave session** at the bottom, and **Invite**. **Leave** takes you out of the turns; your open wishes no longer play, your pool stays. **Join again** brings you back.
 
 ### Music
 
@@ -83,8 +83,8 @@ The session page shows **Now playing** (cover, title, artists, for whom it plays
 ### For hosts
 
 - **Start:** on the start page. You have at most one open session; starting again opens it.
-- **Settings** (any time): how the next track is picked, anonymous, limits per person, skipping (own tracks without a vote; skip voting with the votes and the share of participants it takes).
-- **End:** ends the session for everyone; its link then shows "This session has ended".
+- **Settings** (any time, the **Settings** button at the top of the session opens their own page): how the next track is picked, anonymous, limits per person, skipping (own tracks without a vote; skip voting with the votes and the share of participants it takes).
+- **End** (the **End session** button at the top): ends the session for everyone; its link then shows "This session has ended". When you leave the session as its host, crowd-dj asks whether to end it too; if you are the only one in it, leaving ends it.
 - **My account:** let your own account play your sessions (**Play through my account**), or connect, swap or disconnect a player account (Spotify shows its account dialog: pick "Not you?" and sign in with the player). Signing in only lets crowd-dj read your Spotify profile; only the account that plays allows it to read and control playback, and only an account with an inbox allows it to create playlists, read them and remove tracks from them. Nothing else: no library, no listening history.
 - **Inbox** (on **My account**): **Set up inbox** creates a collaborative playlist in your Spotify account (Spotify asks you once for the playlist permission). Open it in the Spotify app, choose **Invite collaborators** and paste that link into crowd-dj: your sessions then show it to everyone. **Remove inbox** makes crowd-dj forget it; the playlist stays in your library.
 - **Session inbox** (on the session page): a playlist of its own for one session, with its own invitation, for guests who should not get your lasting inbox. That session then shows only this invitation. It works like your inbox while the session is open and stays in your Spotify library afterwards. See until when your sign-in and your player's are valid: Spotify requires signing in again every 6 months, and crowd-dj warns two weeks before. **Delete my account** removes your stored tokens and your player's and signs you out everywhere.

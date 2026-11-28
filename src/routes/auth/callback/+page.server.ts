@@ -51,7 +51,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
         if (purpose === 'inbox' && sessionId) {
             const session = await hostSession(sessionId, locals)
             await createInbox(host.id, session.id)
-            redirect(303, `/s/${session.id}`)
+            redirect(303, `/s/${session.id}/settings`)
         }
         if (purpose === 'inbox') await createInbox(host.id, null)
         redirect(303, '/account')

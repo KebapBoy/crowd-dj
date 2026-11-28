@@ -18,7 +18,6 @@ import {
 import { isSpotifyId } from '#lib/server/catalog.ts'
 import {
     catalogCall,
-    createInbox,
     hostSession,
     mayChange,
     mayCreateProfile,
@@ -27,7 +26,6 @@ import {
 } from '#lib/server/guards.ts'
 import type { PlayerProblem, SkipResult } from '#lib/server/engine.ts'
 import { normalizeName } from '#lib/server/profiles.ts'
-import { parseSettings, type SettingsProblem } from '#lib/server/sessions.ts'
 import type { WishProblem } from '#lib/server/wishes.ts'
 import { accountName, problemMessage } from '#lib/playing-messages.ts'
 import { LINKS_MAX } from '#lib/spotify-links.ts'
@@ -84,35 +82,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
                   }))
             : [],
         /** Whether tracks the visitor adds to an inbox reach their pool. */
-        spotifyLinked: !!profile?.spotifyUserId,
-        /** The session's own inbox, for the host. */
-        sessionInbox: isHost
-            ? {
-                  inbox: await inboxes.forSession(session.id),
-                  allowed: locals.account?.allowsInbox ?? false
-              }
-            : null,
-        settings: isHost
-            ? {
-                  mode: session.mode,
-                  anonymous: session.anonymous,
-                  maxOpenWishes: session.maxOpenWishes,
-                  maxSessionWishes: session.maxSessionWishes,
-                  maxPoolSize: session.maxPoolSize,
-                  skipOwn: session.skipOwn,
-                  skipVoting: session.skipVoting,
-                  skipVotes: session.skipVotes,
-                  skipPercent: session.skipPercent
-              }
-            : null
+        spotifyLinked: !!profile?.spotifyUserId
     }
-}
-
-const settingsMessages: Record<SettingsProblem, () => string> = {
-    mode: m.error_request,
-    limit: m.session_settings_limit,
-    skipVotes: m.session_settings_votes,
-    skipPercent: m.session_settings_percent
 }
 
 const wishMessages: Record<WishProblem, () => string> = {
@@ -171,21 +142,24 @@ export const actions: Actions = {
         await sessions.join(session.id, profile.id)
         sessionChanged(session.id)
     },
-    /** A participant leaves: no more turns until they open the session again. */
-    leave: async ({ params, locals }) => {
+    /**
+     * A participant leaves: no more turns until they open the session again. The host's leaving
+     * ends the session when they say so (`end=true`) or when nobody is left.
+     */
+    leave: async ({ params, request, locals }) => {
         const { session, profile } = await memberSession(params.id, locals)
         if (!mayChange(profile.id)) return fail(429, { error: m.session_too_many() })
+        const wantsEnd = (await request.formData()).get('end') === 'true'
         await sessions.leave(session.id, profile.id)
-        sessionChanged(session.id)
+        if (
+            session.hostId === locals.account?.id &&
+            (wantsEnd || (await sessions.members(session.id)).length === 0)
+        ) {
+            await sessions.end(session.id)
+            engine.stop(session.id)
+            events.publish(session.id)
+        } else sessionChanged(session.id)
         redirect(303, '/')
-    },
-    settings: async ({ params, request, locals }) => {
-        const session = await hostSession(params.id, locals)
-        const parsed = parseSettings(await request.formData())
-        if ('problem' in parsed)
-            return fail(400, { settingsError: settingsMessages[parsed.problem]() })
-        await sessions.updateSettings(session.id, parsed.settings)
-        sessionChanged(session.id)
     },
     end: async ({ params, locals }) => {
         const session = await hostSession(params.id, locals)
@@ -288,30 +262,6 @@ export const actions: Actions = {
         )
         sessionChanged(session.id)
         return { added: tracks.length }
-    },
-    /** The host creates the session's own inbox (their account allows it, else `/auth/allow-inbox`). */
-    createInbox: async ({ params, locals }) => {
-        const session = await hostSession(params.id, locals)
-        if (!locals.account?.allowsInbox) return fail(409, { error: m.error_request() })
-        await createInbox(session.hostId, session.id)
-        events.publish(session.id)
-    },
-    inboxInvite: async ({ params, request, locals }) => {
-        const session = await hostSession(params.id, locals)
-        const form = await request.formData()
-        const inbox = await inboxes.forSession(session.id)
-        if (!inbox || form.get('inbox') !== inbox.id) return fail(409, { error: m.error_request() })
-        if (!(await inboxes.setInvite(session.hostId, inbox.id, form.get('invite'))))
-            return fail(400, { inviteInvalid: true })
-        events.publish(session.id)
-    },
-    inboxForget: async ({ params, request, locals }) => {
-        const session = await hostSession(params.id, locals)
-        const inbox = await inboxes.forSession(session.id)
-        if (!inbox || (await request.formData()).get('inbox') !== inbox.id)
-            return fail(409, { error: m.error_request() })
-        await inboxes.forget(session.hostId, inbox.id)
-        events.publish(session.id)
     },
     unpool: async ({ params, request, locals }) => {
         const { session, profile } = await memberSession(params.id, locals)

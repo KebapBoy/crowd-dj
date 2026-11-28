@@ -10,10 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Back to the session: on the start page and on **My profile**, a participant who is in an open session gets a button that leads straight back to it, so they no longer need the join link or the browser's back button.
+- When the host leaves a session, crowd-dj asks whether to end it too. If the host was the last one in it, leaving ends the session.
 
 ### Changed
 
 - Every track has two buttons, **Wish** and **Add to pool**, instead of a menu; the one the host's mode favors is filled and on the right. Tabs and buttons a session does not use (wishes in a pool-only session, pools in a wishes-only one) are greyed out and say why, on hover and focus and as a message when you tap them.
+- Participants, settings and ending a session moved into the buttons at the top of a session (the list of participants opens from a button, with **Leave session** in it), and the settings have a page of their own.
 
 ## [0.3.0] - 2026-11-28
 

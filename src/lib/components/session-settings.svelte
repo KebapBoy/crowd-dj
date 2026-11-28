@@ -11,12 +11,18 @@
     import { m } from '#lib/paraglide/messages.js'
     import type { SessionSettings } from '#lib/server/sessions.ts'
 
-    /** The host's form for a session's settings. */
-    let { settings }: { settings: SessionSettings } = $props()
+    /**
+     * The host's form for a session's settings. `id` lets a button elsewhere submit it
+     * (`form={id}`); `busy` tells while it saves.
+     */
+    let {
+        settings,
+        id,
+        busy = $bindable(false)
+    }: { settings: SessionSettings; id: string; busy?: boolean } = $props()
 
     // The vote thresholds are disabled (and so not sent) while voting is off
     let skipVoting = $state(untrack(() => settings.skipVoting))
-    let busy = $state(false)
 
     const modes = [
         {
@@ -46,6 +52,7 @@
 </script>
 
 <form
+    {id}
     method="POST"
     action="?/settings"
     class="flex flex-col gap-5"
@@ -157,7 +164,12 @@
         </div>
     </fieldset>
 
-    <Button type="submit" class="h-11 w-full sm:h-8 sm:w-auto sm:self-start" disabled={busy}>
+    <Button
+        type="submit"
+        data-agent-confirm={m.agent_confirm_session_settings()}
+        class="h-11 w-full sm:h-8 sm:w-auto sm:self-start"
+        disabled={busy}
+    >
         {m.save()}
     </Button>
 </form>
