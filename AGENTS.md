@@ -125,6 +125,7 @@ Each file has one reader:
 | `CHANGELOG.md`    | People who run it        | Changes per release                                                                                                                            |
 
 - **No open todos and no known bugs** in any file of the repository.
+- The concept describes the principle, how it works and why. Details of single features, edge cases and how they are built (indexes, statements, columns) stay in the code and its comments.
 - **Future features** go only into the README's "Coming up" section: written to make new users curious, without promises or dates. Move a feature out of it (into the rest of the README and the concept) when it ships. The UI may tease them too, as long as everything in the UI is translated.
 - Everywhere else, describe what the code does now: the concept and this file have no plans. The README's "What it does not do" says plainly what does not work, now or ever.
 - When behavior changes, change the docs in the same commit: what users see in the README, how and why in the concept.
