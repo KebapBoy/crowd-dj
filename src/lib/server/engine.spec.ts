@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { migrateDatabase } from './db/migrate'
 import { openDatabase, type Database } from './db/open'
-import { play, session as sessionTable, spotifyAccount, track } from './db/schema'
+import { play, session as sessionTable, spotifyAccount, track, wish } from './db/schema'
 import { createEngine, QUEUE_AHEAD_MS, type PlayerApi } from './engine'
 import { createEvents } from './events'
 import { createPicker } from './picker'
@@ -70,7 +70,7 @@ beforeEach(async () => {
 async function played(trackId: string, profileId: string) {
     later(1000)
     await db.insert(play).values({
-        id: trackId,
+        id: `${trackId}-${now.getTime()}`,
         sessionId,
         trackId,
         profileId,
@@ -134,6 +134,51 @@ describe('picker', () => {
         await db.update(sessionTable).set({ mode: 'wishes_only' })
         await pools.add(alex, [ID(2)])
         expect(await picker.next(await session())).toBeNull()
+    })
+})
+
+describe('picker where tracks may repeat', () => {
+    beforeEach(async () => {
+        await db.update(sessionTable).set({ repeats: true })
+    })
+
+    it('plays the tracks of a pool that played least often, never the same twice in a row', async () => {
+        await db.update(sessionTable).set({ mode: 'pool_only' })
+        await sessions.leave(sessionId, sam)
+        await pools.add(alex, [ID(1), ID(2)])
+        const first = (await picker.next(await session()))!.trackId
+        await played(first, alex)
+        const second = (await picker.next(await session()))!.trackId
+        expect(second).not.toBe(first)
+        await played(second, alex)
+        expect((await picker.next(await session()))?.trackId).toBe(first)
+        await played(first, alex)
+        expect((await picker.next(await session()))?.trackId).toBe(second)
+
+        // A single track does not follow itself
+        await pools.remove(alex, second)
+        expect(await picker.next(await session())).toBeNull()
+    })
+
+    it('lets a played track be wished again, and the wish waits while its track plays', async () => {
+        await pools.add(alex, [ID(2)])
+        await wishes.add(await session(), sam, ID(1))
+        await db.update(wish).set({ playedAt: now })
+        await played(ID(1), sam)
+        expect(await wishes.add(await session(), sam, ID(1))).toBeNull()
+        expect(await wishes.add(await session(), alex, ID(1))).toBe('taken')
+        expect(await picker.next(await session())).toEqual({
+            profileId: alex,
+            trackId: ID(2),
+            wishId: null
+        })
+        await played(ID(2), alex)
+        expect(await picker.next(await session())).toMatchObject({ profileId: sam, trackId: ID(1) })
+
+        // Switched off again: what played does not come back
+        await db.update(sessionTable).set({ repeats: false })
+        expect(await picker.next(await session())).toBeNull()
+        expect(await wishes.add(await session(), sam, ID(2))).toBe('played')
     })
 })
 
@@ -231,6 +276,37 @@ describe('engine', () => {
         expect(view.current?.track.id).toBe(ID(2))
     })
 
+    it('hands a track over again where tracks may repeat, else stops when all played', async () => {
+        await pools.add(alex, [ID(1)])
+        await pools.add(sam, [ID(2)])
+        await engine.play(sessionId)
+        await engine.tick(sessionId)
+        player = playing(ID(1), DURATION - QUEUE_AHEAD_MS + 1000)
+        await engine.tick(sessionId)
+        player = playing(spotifyQueue.shift()!, 500)
+        later(15_000)
+        await engine.tick(sessionId)
+
+        // Every track played once: nothing more to queue
+        player = playing(ID(2), DURATION - QUEUE_AHEAD_MS + 1000)
+        later(5000)
+        await engine.tick(sessionId)
+        expect(spotifyQueue).toEqual([])
+
+        await db.update(sessionTable).set({ repeats: true })
+        later(5000)
+        await engine.tick(sessionId)
+        expect(spotifyQueue).toEqual([ID(1)])
+        player = playing(spotifyQueue.shift()!, 500)
+        later(15_000)
+        await engine.tick(sessionId)
+        const all = await rows()
+        expect(all.map((row) => row.trackId)).toEqual([ID(1), ID(2), ID(1)])
+        expect(all[1].endedAt).not.toBeNull()
+        expect(all[2]).toMatchObject({ profileId: alex, endedAt: null })
+        expect(all[2].startedAt).not.toBeNull()
+    })
+
     it('marks a wish played when it is handed over and undoes it when Spotify refuses', async () => {
         await wishes.add(await session(), alex, ID(3))
         api.play.mockRejectedValueOnce(new SpotifyError('no device', 404))
@@ -242,6 +318,19 @@ describe('engine', () => {
         expect(
             await wishes.withdraw(sessionId, alex, (await wishes.list(sessionId, alex))[0].id)
         ).toBe(false)
+    })
+
+    it('keeps the wish made meanwhile when Spotify refuses a track that may repeat', async () => {
+        await db.update(sessionTable).set({ repeats: true })
+        await wishes.add(await session(), alex, ID(3))
+        api.play.mockImplementationOnce(async () => {
+            expect(await wishes.add(await session(), sam, ID(3))).toBeNull()
+            throw new SpotifyError('no device', 404)
+        })
+        expect(await engine.play(sessionId)).toBe('no_device')
+        expect(await rows()).toHaveLength(0)
+        expect(await wishes.list(sessionId, alex)).toEqual([])
+        expect((await wishes.list(sessionId, sam))[0].playedAt).toBeNull()
     })
 
     it('pauses the session when someone plays something else', async () => {

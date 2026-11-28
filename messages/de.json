@@ -122,6 +122,8 @@
     "session_mode_wishes_only_hint": "Reihum je Person, in der Reihenfolge der Wünsche.",
     "session_anonymous": "Anonym",
     "session_anonymous_hint": "Niemand sieht, wer einen Titel beigesteuert hat, auch du nicht; jeder sieht nur die eigenen. Die Teilnehmenden bleiben sichtbar.",
+    "session_repeats": "Titel dürfen mehrfach laufen",
+    "session_repeats_hint": "Aus: Jeder Titel läuft in dieser Session nur einmal. An: Titel dürfen wieder laufen und nach dem Abspielen erneut gewünscht werden; aus den Pools kommen zuerst die Titel, die am seltensten liefen, und nie derselbe Titel zweimal hintereinander.",
     "session_limits": "Limits pro Person",
     "session_limits_hint": "Ein leeres Feld bedeutet kein Limit.",
     "session_max_open_wishes": "Offene Wünsche gleichzeitig",

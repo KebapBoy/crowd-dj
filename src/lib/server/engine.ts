@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, isNull } from 'drizzle-orm'
+import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm'
 import { randomId } from './crypto'
 import type { Database } from './db/open'
 import { play, spotifyAccount, wish, type Play, type Session } from './db/schema'
@@ -229,7 +229,7 @@ export function createEngine({
      * Records the next track as handed to Spotify (its wish counts as played from now on, so it
      * cannot be taken back any more) and hands it over: queued after what plays, or played right
      * away. Undone when Spotify refuses. `nothing` when there is nothing to play, `retry` when a
-     * wish was taken back or the track taken meanwhile.
+     * wish was taken back or the track played meanwhile (where tracks play once).
      */
     async function handOver(
         session: Session,
@@ -248,16 +248,36 @@ export function createEngine({
                 .where(and(eq(wish.id, next.wishId), isNull(wish.playedAt)))
             if (marked.rowsAffected === 0) return 'retry'
         }
+        /**
+         * Opens the wish again. Where tracks repeat, the track may have been wished anew meanwhile:
+         * then that wish stands for it, and this one goes.
+         */
         const unmark = async () => {
-            if (next.wishId)
-                await db.update(wish).set({ playedAt: null }).where(eq(wish.id, next.wishId))
+            if (!next.wishId) return
+            const reopened = await db.run(sql`
+                update wish set played_at = null
+                where id = ${next.wishId} and not exists (select 1 from wish
+                    where session_id = ${session.id} and track_id = ${next.trackId}
+                        and played_at is null)`)
+            if (reopened.rowsAffected === 0) await db.delete(wish).where(eq(wish.id, next.wishId))
         }
-        const [row] = await db
-            .insert(play)
-            .values({ id: randomId(), sessionId: session.id, queuedAt: at, ...next })
-            .onConflictDoNothing()
-            .returning()
-        if (!row) {
+        const row: Play = {
+            id: randomId(),
+            sessionId: session.id,
+            ...next,
+            queuedAt: at,
+            startedAt: null,
+            endedAt: null
+        }
+        // Checked and inserted in one statement, with the session's setting as it is now
+        const inserted = await db.run(sql`
+            insert into play (id, session_id, track_id, profile_id, wish_id, queued_at)
+            select ${row.id}, ${row.sessionId}, ${row.trackId}, ${row.profileId}, ${row.wishId},
+                ${at.getTime()}
+            where (select repeats from session where id = ${session.id})
+                or not exists (select 1 from play
+                    where session_id = ${session.id} and track_id = ${row.trackId})`)
+        if (inserted.rowsAffected === 0) {
             await unmark()
             return 'retry'
         }
@@ -265,8 +285,13 @@ export function createEngine({
             if (how === 'queue') await api.queue(accountId, next.trackId)
             else await api.play(accountId, next.trackId, deviceId)
         } catch (error) {
-            await db.delete(play).where(eq(play.id, row.id))
-            await unmark()
+            try {
+                await db.delete(play).where(eq(play.id, row.id))
+                await unmark()
+            } catch (undoing) {
+                console.error(errorSummary(undoing))
+            }
+            // What Spotify said is what the host is told
             throw error
         }
         return row

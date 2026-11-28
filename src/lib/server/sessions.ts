@@ -22,6 +22,7 @@ export type SessionSettings = Pick<
     Session,
     | 'mode'
     | 'anonymous'
+    | 'repeats'
     | 'limits'
     | 'maxOpenWishes'
     | 'maxSessionWishes'
@@ -107,6 +108,7 @@ export function parseSettings(
         settings: {
             mode: mode as SessionMode,
             anonymous: form.has('anonymous'),
+            repeats: form.has('repeats'),
             limits,
             ...values,
             skipVoting,

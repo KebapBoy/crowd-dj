@@ -185,6 +185,16 @@
 
     <Separator />
 
+    <Label class="flex cursor-pointer items-start justify-between gap-4 font-normal">
+        <span class="grid gap-0.5">
+            <span class="font-medium">{m.session_repeats()}</span>
+            <span class="text-muted-foreground">{m.session_repeats_hint()}</span>
+        </span>
+        <Switch name="repeats" checked={settings.repeats} class="mt-0.5" />
+    </Label>
+
+    <Separator />
+
     <fieldset class="flex flex-col gap-3">
         <Label class="flex cursor-pointer items-start justify-between gap-4 font-normal">
             <span class="grid gap-0.5">

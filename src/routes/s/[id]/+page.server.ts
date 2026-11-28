@@ -56,6 +56,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
             playingName: accountName(player ?? host),
             joinUrl: `${url.origin}/s/${session.id}`,
             mode: session.mode,
+            repeats: session.repeats,
             ...limitsOf(session)
         },
         isHost,

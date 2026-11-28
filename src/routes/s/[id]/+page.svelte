@@ -43,6 +43,7 @@
     const title = $derived(m.session_title({ host: data.session.hostName }))
     const states = trackStates(() => ({
         mode: data.session.mode,
+        repeats: data.session.repeats,
         wishes: data.wishes,
         pool: data.pool
     }))

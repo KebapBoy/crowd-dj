@@ -91,6 +91,11 @@ export const session = sqliteTable(
             .notNull()
             .default('wishes_first'),
         anonymous: integer('anonymous', { mode: 'boolean' }).notNull().default(false),
+        /**
+         * Whether a track may play more than once in the session; off, each track plays once and
+         * cannot be wished after it played.
+         */
+        repeats: integer('repeats', { mode: 'boolean' }).notNull().default(false),
         /** Whether the limits per person count; they stay stored while it is off. */
         limits: integer('limits', { mode: 'boolean' }).notNull().default(false),
         /** Limits per person; null means no limit. */
@@ -186,7 +191,10 @@ export const poolItem = sqliteTable(
     ]
 )
 
-/** A track someone wants to hear soon in a session. Each track can be wished once per session. */
+/**
+ * A track someone wants to hear soon in a session. Each track has at most one open wish in a
+ * session; once it played, it can be wished again only where tracks may repeat.
+ */
 export const wish = sqliteTable(
     'wish',
     {
@@ -205,15 +213,17 @@ export const wish = sqliteTable(
         playedAt: integer('played_at', { mode: 'timestamp_ms' })
     },
     (table) => [
-        uniqueIndex('wish_once_per_session').on(table.sessionId, table.trackId),
+        uniqueIndex('wish_open_once')
+            .on(table.sessionId, table.trackId)
+            .where(sql`played_at is null`),
         index('wish_of_profile').on(table.sessionId, table.profileId, table.createdAt)
     ]
 )
 
 /**
  * A track the engine handed to Spotify in a session: queued shortly before the current one ends
- * (or played right away), started when Spotify plays it, ended when something else plays. No track
- * plays twice in a session.
+ * (or played right away), started when Spotify plays it, ended when something else plays. A track
+ * plays once per session unless the session lets tracks repeat (checked where the row is inserted).
  */
 export const play = sqliteTable(
     'play',
@@ -234,7 +244,7 @@ export const play = sqliteTable(
         endedAt: integer('ended_at', { mode: 'timestamp_ms' })
     },
     (table) => [
-        uniqueIndex('play_once_per_session').on(table.sessionId, table.trackId),
+        index('play_of_track').on(table.sessionId, table.trackId),
         index('play_of_session').on(table.sessionId, table.queuedAt)
     ]
 )

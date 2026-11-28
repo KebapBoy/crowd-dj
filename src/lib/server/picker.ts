@@ -26,8 +26,11 @@ export function createPicker({ db }: { db: Database }) {
          * The next track by the session's mode, in turns per person: whoever has waited longest for
          * a track of theirs comes first, newcomers in the order they joined. Everyone who joined
          * counts until they leave. Open wishes go before pools (or alone, or not at all, by mode);
-         * a pool gives a random track of its newest ones within the session's pool limit. No track
-         * plays twice in a session, and a wished track is not taken from a pool.
+         * a pool gives a random track of its newest ones within the session's pool limit. A track
+         * plays once in a session, and a wished track is not taken from a pool. Where tracks may
+         * repeat, a pool gives one of its tracks that played least often so far, and a wish waits
+         * while its track plays or is queued: never the same track twice in a row, since the engine
+         * tells what plays apart by the track.
          */
         async next(session: Session): Promise<NextTrack | null> {
             const members = await db
@@ -37,10 +40,22 @@ export function createPicker({ db }: { db: Database }) {
                 .orderBy(asc(sessionMember.joinedAt), asc(sessionMember.profileId))
             if (members.length === 0) return null
             const plays = await db
-                .select({ trackId: play.trackId, profileId: play.profileId, at: play.queuedAt })
+                .select({
+                    trackId: play.trackId,
+                    profileId: play.profileId,
+                    at: play.queuedAt,
+                    endedAt: play.endedAt
+                })
                 .from(play)
                 .where(eq(play.sessionId, session.id))
-            const played = new Set(plays.map((row) => row.trackId))
+                .orderBy(asc(play.queuedAt))
+            const times = new Map<string, number>()
+            for (const row of plays) times.set(row.trackId, (times.get(row.trackId) ?? 0) + 1)
+            // Where tracks repeat, only what plays or is queued (and the track before) is left out
+            const recent = new Set(plays.filter((row) => !row.endedAt).map((row) => row.trackId))
+            if (plays.length > 0) recent.add(plays[plays.length - 1].trackId)
+            const blocked = (trackId: string) =>
+                session.repeats ? recent.has(trackId) : times.has(trackId)
             const lastTurn = new Map<string, number>()
             for (const row of plays)
                 if (row.profileId)
@@ -67,14 +82,17 @@ export function createPicker({ db }: { db: Database }) {
                 for (const profileId of order) {
                     const open = wishes.find(
                         (row) =>
-                            row.profileId === profileId && !row.playedAt && !played.has(row.trackId)
+                            row.profileId === profileId && !row.playedAt && !blocked(row.trackId)
                     )
                     if (open) return { profileId, trackId: open.trackId, wishId: open.id }
                 }
                 if (session.mode === 'wishes_only') return null
             }
 
-            const wished = new Set(wishes.map((row) => row.trackId))
+            // Where tracks repeat, a track wished before may come from a pool again
+            const wished = new Set(
+                wishes.filter((row) => !session.repeats || !row.playedAt).map((row) => row.trackId)
+            )
             for (const profileId of order) {
                 const pool = await db
                     .select({ trackId: poolItem.trackId })
@@ -84,11 +102,15 @@ export function createPicker({ db }: { db: Database }) {
                     .limit(limitsOf(session).maxPoolSize ?? -1)
                 const candidates = pool
                     .map((row) => row.trackId)
-                    .filter((trackId) => !played.has(trackId) && !wished.has(trackId))
+                    .filter((trackId) => !blocked(trackId) && !wished.has(trackId))
                 if (candidates.length === 0) continue
                 const seed = `${session.id}\n${profileId}\n${plays.length}`
-                const ranked = candidates.map((trackId) => ({ trackId, rank: rank(seed, trackId) }))
-                ranked.sort((a, b) => (a.rank < b.rank ? -1 : 1))
+                const ranked = candidates.map((trackId) => ({
+                    trackId,
+                    times: times.get(trackId) ?? 0,
+                    rank: rank(seed, trackId)
+                }))
+                ranked.sort((a, b) => a.times - b.times || (a.rank < b.rank ? -1 : 1))
                 return { profileId, trackId: ranked[0].trackId, wishId: null }
             }
             return null

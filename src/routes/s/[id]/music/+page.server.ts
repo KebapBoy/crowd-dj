@@ -13,7 +13,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
     if (!profile || (await sessions.membership(session.id, profile.id)) !== 'member')
         redirect(303, `/s/${session.id}`)
     return {
-        session: { id: session.id, mode: session.mode },
+        session: { id: session.id, mode: session.mode, repeats: session.repeats },
         wishes: await wishes.list(session.id, profile.id),
         pool: await pools.list(profile.id)
     }

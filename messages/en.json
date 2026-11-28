@@ -122,6 +122,8 @@
     "session_mode_wishes_only_hint": "In turns per person, in the order they wished.",
     "session_anonymous": "Anonymous",
     "session_anonymous_hint": "Nobody sees who added a track, not even you; everyone sees their own. The participants stay visible.",
+    "session_repeats": "Tracks may play again",
+    "session_repeats_hint": "Off, every track plays once in this session. On, tracks may play again and be wished again after they played; pools play the tracks that played least often first, and never the same track twice in a row.",
     "session_limits": "Limits per person",
     "session_limits_hint": "Leave a field empty for no limit.",
     "session_max_open_wishes": "Open wishes at a time",

@@ -40,8 +40,8 @@ export function createWishes({ db, now = () => new Date() }: { db: Database; now
     return {
         /**
          * Wishes a cached track in a session, within the session's limits: open wishes at a time and
-         * wishes in the session per person. Each track can be wished once per session, and not
-         * after it played in the session.
+         * wishes in the session per person. A track has at most one open wish in a session, and
+         * cannot be wished after it played there, unless the session lets tracks repeat.
          */
         async add(
             session: Session,
@@ -52,12 +52,17 @@ export function createWishes({ db, now = () => new Date() }: { db: Database; now
             const { maxOpenWishes, maxSessionWishes } = limitsOf(session)
             const mine = sql`session_id = ${session.id} and profile_id = ${profileId}`
             // Counting and inserting in one statement, so two quick wishes cannot both slip under a
-            // limit (a transaction would hold the database's only connection across awaits)
+            // limit (a transaction would hold the database's only connection across awaits). Where
+            // tracks play once, a wish played before counts too: the engine marks it a moment
+            // before it records the play
             const result = await db.run(sql`
                 insert into wish (id, session_id, profile_id, track_id, created_at)
                 select ${randomId()}, ${session.id}, ${profileId}, ${trackId}, ${now().getTime()}
-                where not exists (select 1 from play
-                        where session_id = ${session.id} and track_id = ${trackId})
+                where (${session.repeats ? 1 : 0} or (
+                        not exists (select 1 from play
+                            where session_id = ${session.id} and track_id = ${trackId})
+                        and not exists (select 1 from wish
+                            where session_id = ${session.id} and track_id = ${trackId})))
                     and (${maxOpenWishes} is null
                         or (select count(*) from wish where ${mine} and played_at is null)
                             < ${maxOpenWishes})
@@ -65,10 +70,11 @@ export function createWishes({ db, now = () => new Date() }: { db: Database; now
                         or (select count(*) from wish where ${mine}) < ${maxSessionWishes})
                 on conflict do nothing`)
             if (result.rowsAffected > 0) return null
-            // Not inserted: a limit was reached, or the track has been wished or played already
+            // Not inserted: a limit was reached, or the track is wished or has played already
             const { open, total } = await counts(session.id, profileId)
             if (maxOpenWishes !== null && open >= maxOpenWishes) return 'openLimit'
             if (maxSessionWishes !== null && total >= maxSessionWishes) return 'sessionLimit'
+            if (session.repeats) return 'taken'
             const played = await db.query.play.findFirst({
                 columns: { id: true },
                 where: and(eq(play.sessionId, session.id), eq(play.trackId, trackId))

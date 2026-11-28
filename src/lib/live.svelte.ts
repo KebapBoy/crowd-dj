@@ -39,15 +39,23 @@ export function keepLive(sessionId: () => string, enabled: () => boolean) {
 /** What the buttons under a track need to know about the person in the session. */
 export interface TrackStates {
     readonly poolIds: Set<string>
-    /** The person's wish for each track: open until it has played. */
+    /**
+     * The person's wish for each track: open until it has played. Where tracks may repeat, only
+     * open ones, since a track that played can be wished again.
+     */
     readonly wishes: Map<string, { id: string; played: boolean }>
     readonly canWish: boolean
     readonly canPool: boolean
 }
 
-/** Derives the states of tracks from a session page's data (`mode`, `wishes`, `pool`). */
+/** Derives the states of tracks from a session page's data (`mode`, `repeats`, `wishes`, `pool`). */
 export function trackStates(
-    get: () => { mode: string; wishes: WishView[]; pool: Pick<PoolEntry, 'track'>[] }
+    get: () => {
+        mode: string
+        repeats: boolean
+        wishes: WishView[]
+        pool: Pick<PoolEntry, 'track'>[]
+    }
 ): TrackStates {
     // Rebuilt from the data at every change, never mutated: plain collections are enough
     // eslint-disable-next-line svelte/prefer-svelte-reactivity
@@ -55,7 +63,9 @@ export function trackStates(
     const wishes = $derived(
         // eslint-disable-next-line svelte/prefer-svelte-reactivity
         new Map(
-            get().wishes.map((wish) => [wish.track.id, { id: wish.id, played: !!wish.playedAt }])
+            get()
+                .wishes.filter((wish) => !get().repeats || !wish.playedAt)
+                .map((wish) => [wish.track.id, { id: wish.id, played: !!wish.playedAt }])
         )
     )
     const canWish = $derived(get().mode !== 'pool_only')

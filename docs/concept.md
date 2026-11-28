@@ -55,7 +55,7 @@ An **inbox** is a collaborative playlist that crowd-dj created in the host's acc
 
 ### Wishes
 
-A **wish** is a track someone wants to hear soon in this session. It is open until it is handed to Spotify; an open wish can be taken back. A track can be wished once per session, and not after it played. The host's optional limits: **open wishes per person** at a time and **wishes per person per session**. Limits are checked in the statement that inserts the wish, so parallel requests cannot overrun them.
+A **wish** is a track someone wants to hear soon in this session. It is open until it is handed to Spotify; an open wish can be taken back. A track can be wished once per session, and not after it played, unless the host lets tracks repeat. The host's optional limits: **open wishes per person** at a time and **wishes per person per session**. Limits are checked in the statement that inserts the wish, so parallel requests cannot overrun them.
 
 ### Picking the next track
 
@@ -73,7 +73,7 @@ The picker (`picker.ts`) answers one question: which track plays next, and for w
 2. Unless the mode is "wishes only", the first person with a **candidate** in their pool gets one: their newest tracks within the pool limit, minus tracks that already played or were wished in the session.
 3. Otherwise nothing plays; the engine asks again when something changes.
 
-**Which pool track:** the candidates are ranked by a hash of session, person, plays so far and track. That is random, but stable: "up next" only changes when a track plays or the pools, wishes or members change. **No track plays twice** in a session (a unique index on session and track).
+**Which pool track:** the candidates are ranked by a hash of session, person, plays so far and track. That is random, but stable: "up next" only changes when a track plays or the pools, wishes or members change. **No track plays twice** in a session, unless the host lets tracks repeat: then the tracks that played least often come first, and no track follows itself.
 
 An example in "wishes before pools", with Ana, Ben and Cem joined in that order: Ben has an open wish, so it plays first. Then nobody has a wish, so a track from Ana's pool plays, then one from Cem's, then Ben again. Had Ben wished again meanwhile, his wish would have come before Cem's pool track: wishes go before pools.
 
@@ -81,7 +81,7 @@ An example in "wishes before pools", with Ana, Ben and Cem joined in that order:
 
 - **Joining:** the session's random id is its join link. A visitor picks a name and is in. **Leaving** ends the person's turns (their pool stays); opening the session again does not rejoin by itself.
 - **Anonymous sessions:** nobody sees whom a track plays for; everyone sees their own tracks marked.
-- **Settings:** mode, anonymity, limits and skipping can be changed by the host at any time; the next pick uses them.
+- **Settings:** mode, anonymity, repeating tracks, limits and skipping can be changed by the host at any time; the next pick uses them.
 - **Starting:** the music starts only when the host presses play (on a chosen device); the same resumes a paused session.
 - **Skipping:** only while a track of the session plays. The host can always skip. With **skip voting** on, the others vote, and the person a track plays for may skip it directly if the host allows it. It takes `max(X, ⌈Y·n/100⌉)` votes, capped at _n_, where _n_ counts the voters who are present (session page open, or voted). Only members who were there when the track started and have added something vote, so profiles made during a track to vote it away do not count. Votes trust the join link like everything else in a session.
 - **Someone plays something else** on the playing account: the session pauses and the host is offered to resume. A pause in the Spotify app just makes it wait. When nothing was left to queue and Spotify goes on by itself (autoplay), that is a filler, not an interruption: the next track that comes up is queued after it.
@@ -109,7 +109,7 @@ Play, skip and resume check the player first and go to the queued track by skipp
 - **Catalog** (`catalog.ts`): search, albums, artists and pasted links through the host's token. Tracks are cached in the database, search results and albums for a few minutes.
 - **Rate limits:** calls to Spotify that participants cause are limited per minute per participant, session, host and instance, so nobody uses up the quota the hosts share; after a 429 every call waits for `Retry-After`. New profiles are limited per client address.
 - **Secrets:** stored Spotify tokens are encrypted with `APP_SECRET`; cookies hold random tokens, the database only their hashes.
-- **Data model:** `spotify_account` (hosts and players, encrypted tokens), `login`, `profile`, `session` (mode, limits, skip settings, playback state), `session_member`, `track` (cache), `pool_item`, `wish`, `play`, `skip_vote`, `inbox`, `inbox_item`, `setting`. Invariants are unique indexes, and checks that races could break happen in one statement.
+- **Data model:** `spotify_account` (hosts and players, encrypted tokens), `login`, `profile`, `session` (mode, repeating tracks, limits, skip settings, playback state), `session_member`, `track` (cache), `pool_item`, `wish`, `play`, `skip_vote`, `inbox`, `inbox_item`, `setting`. Invariants are unique indexes, and checks that races could break happen in one statement.
 - **UI and agents:** controls are ui-sdk components styled like shadcn-svelte. Through them, an assistant built into the browser (WebMCP, `agent.ts`) can act with the person's rights; steps that cannot be undone or affect others wait for the person's confirmation in the app.
 - **Languages:** English and German (Paraglide); the browser's language or the one picked in the app.
 

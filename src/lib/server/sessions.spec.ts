@@ -129,6 +129,7 @@ describe('sessions', () => {
             form({
                 mode: 'pool_only',
                 anonymous: 'on',
+                repeats: 'on',
                 limits: 'on',
                 maxOpenWishes: '3',
                 maxPoolSize: ''
@@ -139,6 +140,7 @@ describe('sessions', () => {
         expect(await sessions.get(id)).toMatchObject({
             mode: 'pool_only',
             anonymous: true,
+            repeats: true,
             limits: true,
             maxOpenWishes: 3,
             maxPoolSize: null,

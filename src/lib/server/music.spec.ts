@@ -238,6 +238,8 @@ describe('pools and wishes', () => {
 
         // Played wishes no longer count as open, but still count for the session
         await db.update(wish).set({ playedAt: now })
+        // Also before the engine recorded the play
+        expect(await wishes.add(limited, sam, ID(1))).toBe('taken')
         expect(await wishes.add(limited, alex, ID(3))).toBeNull()
         expect(await wishes.counts(session.id, alex)).toEqual({ open: 1, total: 3 })
         expect(await wishes.add(limited, alex, ID(4))).toBe('sessionLimit')
