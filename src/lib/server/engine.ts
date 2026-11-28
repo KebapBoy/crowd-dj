@@ -122,6 +122,8 @@ export function createEngine({
     schedule?: boolean
 }) {
     const memory = new Map<string, Memory>()
+    /** Set by `shutdown`: nothing is looked at any more. */
+    let stopped = false
 
     function remember(sessionId: string): Memory {
         let entry = memory.get(sessionId)
@@ -169,7 +171,7 @@ export function createEngine({
             memory.delete(sessionId)
             return
         }
-        if (!schedule) return
+        if (!schedule || stopped) return
         entry.dueAt = Date.now() + delay
         entry.timer = setTimeout(() => {
             entry.timer = null
@@ -179,6 +181,7 @@ export function createEngine({
     }
 
     function run(sessionId: string) {
+        if (stopped) return
         serial(sessionId, () => tick(sessionId))
             .catch((error) => {
                 console.error(errorSummary(error))
@@ -660,6 +663,22 @@ export function createEngine({
         stop(sessionId: string) {
             forget(sessionId)
             memory.delete(sessionId)
+        },
+
+        /**
+         * Stops looking at every player, once what runs now has finished. For a new engine that
+         * takes over the sessions: two engines looking at the same session would each hand Spotify
+         * tracks and take the other's for played.
+         */
+        async shutdown() {
+            stopped = true
+            const running = [...memory.values()].map((entry) => {
+                if (entry.timer) clearTimeout(entry.timer)
+                entry.timer = null
+                return entry.queue
+            })
+            await Promise.all(running)
+            memory.clear()
         }
     }
 }

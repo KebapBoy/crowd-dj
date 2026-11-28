@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- In the development server, a change to the server code no longer leaves a second engine running for each session that plays. The two engines handed Spotify tracks side by side and took each other's for played, so the page showed no track playing, and a pause in Spotify started the next track.
+
 ## [0.4.0] - 2026-11-28
 
 ### Added

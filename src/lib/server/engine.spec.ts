@@ -332,6 +332,33 @@ describe('engine', () => {
         expect(await engine.tick(sessionId)).toBeNull()
     })
 
+    it('looks at no player any more once shut down, also after a run that was going on', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+        try {
+            const scheduled = createEngine({
+                db,
+                api: api as unknown as PlayerApi,
+                sessions,
+                picker,
+                events,
+                now: () => now
+            })
+            await pools.add(alex, [ID(1)])
+            await scheduled.play(sessionId)
+            expect(vi.getTimerCount()).toBe(1)
+            // Spotify still answers while the engine is shut down
+            const looking = scheduled.play(sessionId)
+            await scheduled.shutdown()
+            await looking
+            expect(vi.getTimerCount()).toBe(0)
+            const asked = api.playerState.mock.calls.length
+            await vi.advanceTimersByTimeAsync(60_000)
+            expect(api.playerState).toHaveBeenCalledTimes(asked)
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+
     it('does not ask Spotify while the playing account has not allowed playback', async () => {
         await pools.add(alex, [ID(1)])
         await db.update(spotifyAccount).set({ scope: '' })
