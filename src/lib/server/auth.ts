@@ -5,10 +5,11 @@ import { authorizeUrl, INBOX_SCOPES, PLAYBACK_SCOPES } from './spotify/oauth'
 
 /**
  * Why the browser goes to Spotify: a host signs in (no scope), a signed-in host connects their
- * player (the playback scopes), lets their own account play, or sets up an inbox (both with the
- * scopes their own account needs, see `ownScopes`).
+ * player (the playback scopes, see `playerScopes`), lets their own account play, sets up an inbox
+ * (both with the scopes their own account needs, see `ownScopes`), or sets one up in the player's
+ * account (`playerInbox`).
  */
-export type AuthPurpose = 'signin' | 'player' | 'playback' | 'inbox'
+export type AuthPurpose = 'signin' | 'player' | 'playback' | 'inbox' | 'playerInbox'
 
 /**
  * The scopes a host's own account asks for: Spotify replaces the scopes of an account with those
@@ -16,6 +17,11 @@ export type AuthPurpose = 'signin' | 'player' | 'playback' | 'inbox'
  */
 export function ownScopes({ playback, inbox }: { playback: boolean; inbox: boolean }): string[] {
     return [...(playback ? PLAYBACK_SCOPES : []), ...(inbox ? INBOX_SCOPES : [])]
+}
+
+/** The scopes a player asks for: playback, and the inbox scopes while it holds an inbox. */
+export function playerScopes({ inbox }: { inbox: boolean }): string[] {
+    return [...PLAYBACK_SCOPES, ...(inbox ? INBOX_SCOPES : [])]
 }
 
 /**

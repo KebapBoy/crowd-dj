@@ -3,11 +3,9 @@
     import CheckIcon from '@lucide/svelte/icons/check'
     import CircleAlertIcon from '@lucide/svelte/icons/circle-alert'
     import LoaderIcon from '@lucide/svelte/icons/loader-circle'
-    import InboxIcon from '@lucide/svelte/icons/inbox'
-    import { toast } from '#lib/components/ui/toast/index.js'
-    import { enhance } from '$app/forms'
     import { invalidateAll } from '$app/navigation'
     import { resolve } from '$app/paths'
+    import InboxCreate from '#lib/components/inbox-create.svelte'
     import InboxSettings from '#lib/components/inbox-settings.svelte'
     import SessionSettings, { type SaveStatus } from '#lib/components/session-settings.svelte'
     import { Button } from '#lib/components/ui/button/index.js'
@@ -29,7 +27,6 @@
         document.addEventListener('visibilitychange', visible)
         return () => document.removeEventListener('visibilitychange', visible)
     })
-    let busy = $state(false)
 
     /** Lets the host's account hold inbox playlists, then creates this session's. */
     const inboxAllowHref = $derived(
@@ -93,45 +90,23 @@
             <Card.Title><h2>{m.inbox_session_heading()}</h2></Card.Title>
             <Card.Description>{m.inbox_session_intro()}</Card.Description>
         </Card.Header>
-        {#if data.sessionInbox.inbox}
-            <Card.Content>
+        <Card.Content>
+            {#if data.sessionInbox}
                 <InboxSettings
-                    inbox={data.sessionInbox.inbox}
+                    inbox={data.sessionInbox}
                     allowed={data.sessionInbox.allowed}
+                    allowHref={data.sessionInbox.inPlayer
+                        ? `${inboxAllowHref}&player=1`
+                        : inboxAllowHref}
+                    player={data.inboxOwners.player?.name}
+                />
+            {:else}
+                <InboxCreate
+                    owners={data.inboxOwners}
+                    label={m.inbox_session_create()}
                     allowHref={inboxAllowHref}
                 />
-            </Card.Content>
-        {:else}
-            <Card.Footer>
-                {#if data.sessionInbox.allowed}
-                    <form
-                        method="POST"
-                        action="?/createInbox"
-                        class="w-full sm:w-auto"
-                        use:enhance={() => {
-                            busy = true
-                            return async ({ result, update }) => {
-                                busy = false
-                                if (result.type === 'success') toast.success(m.inbox_created())
-                                else if (result.type === 'error')
-                                    toast.error(result.error?.message ?? m.action_failed())
-                                else toast.error(m.action_failed())
-                                await update()
-                            }
-                        }}
-                    >
-                        <Button type="submit" class="h-11 w-full sm:h-8 sm:w-auto" disabled={busy}>
-                            <InboxIcon data-icon="inline-start" />
-                            {m.inbox_session_create()}
-                        </Button>
-                    </form>
-                {:else}
-                    <Button href={inboxAllowHref} class="h-11 w-full sm:h-8 sm:w-auto">
-                        <InboxIcon data-icon="inline-start" />
-                        {m.inbox_session_create()}
-                    </Button>
-                {/if}
-            </Card.Footer>
-        {/if}
+            {/if}
+        </Card.Content>
     </Card.Root>
 </div>

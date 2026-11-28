@@ -1,5 +1,15 @@
 import { error, isHttpError } from '@sveltejs/kit'
-import { actionRateLimit, catalogRateLimit, inboxes, profileRateLimit, sessions } from './app'
+import {
+    accounts,
+    actionRateLimit,
+    catalogRateLimit,
+    events,
+    inboxes,
+    profileRateLimit,
+    sessions
+} from './app'
+import type { AccountView } from './accounts'
+import type { InboxOwners } from './inboxes'
 import { errorSummary } from './errors'
 import { addressKey } from './rate-limit'
 import type { Charge } from './catalog'
@@ -63,10 +73,15 @@ export function mayCreateProfile(getClientAddress: () => string): boolean {
 }
 
 /**
- * Creates the host's lasting inbox, or the inbox of their session, in their Spotify account (in
- * the visitor's language); failures turn into errors with a text for them.
+ * Creates the host's lasting inbox, or the inbox of their session, in their Spotify account or
+ * their player's (`ownerId`), in the visitor's language; failures turn into errors with a text
+ * for them.
  */
-export async function createInbox(hostId: string, sessionId: string | null) {
+export async function createInbox(
+    hostId: string,
+    sessionId: string | null,
+    ownerId: string | null = null
+) {
     const playlist = sessionId
         ? {
               name: m.inbox_session_playlist_name({
@@ -76,7 +91,7 @@ export async function createInbox(hostId: string, sessionId: string | null) {
           }
         : { name: m.inbox_playlist_name(), description: m.inbox_playlist_description() }
     try {
-        return await inboxes.create(hostId, sessionId, playlist)
+        return await inboxes.create(hostId, sessionId, playlist, ownerId)
     } catch (caught) {
         console.error(errorSummary(caught))
         if (caught instanceof SpotifyError && caught.invalidGrant)
@@ -85,6 +100,42 @@ export async function createInbox(hostId: string, sessionId: string | null) {
             error(503, m.inbox_create_refused())
         error(502, m.inbox_create_failed())
     }
+}
+
+export async function inboxOwners(host: AccountView): Promise<InboxOwners> {
+    const player = await accounts.player(host.id)
+    return {
+        host: host.allowsInbox,
+        player: player && { name: player.displayName ?? player.id, allowed: player.allowsInbox }
+    }
+}
+
+/**
+ * The account a host chose for a new inbox (`owner` in the form: `player` or the host's own):
+ * null for the host's own, the player's id, or undefined when that account does not allow inbox
+ * playlists yet (`/auth/allow-inbox` asks for that first).
+ */
+export async function chosenOwner(
+    host: AccountView,
+    form: FormData
+): Promise<string | null | undefined> {
+    if (form.get('owner') !== 'player') return host.allowsInbox ? null : undefined
+    const player = await accounts.player(host.id)
+    return player?.allowsInbox ? player.id : undefined
+}
+
+/**
+ * The host's player changed (connected, swapped, disconnected): an inbox in the old player's
+ * account is gone with it, so the pages of the host's open session show what is left.
+ */
+export async function playerChanged(hostId: string) {
+    const session = await sessions.openOfHost(hostId)
+    if (session) events.publish(session.id)
+}
+
+/** Whether the account that holds the inbox still allows crowd-dj to read and change it. */
+export function inboxAllowed(inbox: { inPlayer: boolean }, owners: InboxOwners): boolean {
+    return inbox.inPlayer ? (owners.player?.allowed ?? false) : owners.host
 }
 
 /**

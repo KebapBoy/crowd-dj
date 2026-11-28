@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- With a player connected, the host chooses where an inbox is created: in their own Spotify account or in the player's, which keeps the playlist out of their library. An inbox in the player account is read with the player's permission and is forgotten when the player is disconnected or swapped.
 - The host can let tracks play more than once in a session (a switch in the settings, off by default). Tracks that played can then be wished again, and pools come back around: the tracks that played least often come first, and no track plays twice in a row.
 
 ### Changed

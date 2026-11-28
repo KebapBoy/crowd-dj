@@ -1,6 +1,12 @@
 import { error, fail, redirect } from '@sveltejs/kit'
 import { accounts, inboxes, LOGIN_COOKIE, profiles } from '#lib/server/app.ts'
-import { createInbox } from '#lib/server/guards.ts'
+import {
+    chosenOwner,
+    createInbox,
+    inboxAllowed,
+    inboxOwners,
+    playerChanged
+} from '#lib/server/guards.ts'
 import { m } from '#lib/paraglide/messages.js'
 import type { Actions, PageServerLoad } from './$types'
 
@@ -11,16 +17,23 @@ function requireHost(locals: App.Locals) {
 
 export const load: PageServerLoad = async ({ locals }) => {
     if (!locals.account) return { host: null, player: null, inbox: null }
+    const owners = await inboxOwners(locals.account)
+    const inbox = await inboxes.lasting(locals.account.id)
     return {
         host: locals.account,
         player: await accounts.player(locals.account.id),
-        inbox: await inboxes.lasting(locals.account.id)
+        inbox: inbox && { ...inbox, allowed: inboxAllowed(inbox, owners) },
+        inboxOwners: owners,
+        /** Whether disconnecting or swapping the player makes crowd-dj forget an inbox. */
+        playerHoldsInbox: await inboxes.hasAny(locals.account.id, { inPlayer: true })
     }
 }
 
 export const actions: Actions = {
     removePlayer: async ({ locals }) => {
-        await accounts.removePlayer(requireHost(locals).id)
+        const host = requireHost(locals)
+        await accounts.removePlayer(host.id)
+        await playerChanged(host.id)
     },
     deleteAccount: async ({ locals, cookies }) => {
         const host = requireHost(locals)
@@ -30,11 +43,15 @@ export const actions: Actions = {
         cookies.delete(LOGIN_COOKIE, { path: '/' })
         redirect(303, '/')
     },
-    /** Creates the host's lasting inbox once their account allows it (else `/auth/allow-inbox`). */
-    createInbox: async ({ locals }) => {
+    /**
+     * Creates the host's lasting inbox in the account they chose, once it allows that (else
+     * `/auth/allow-inbox`).
+     */
+    createInbox: async ({ request, locals }) => {
         const host = requireHost(locals)
-        if (!host.allowsInbox) return fail(409, { error: m.error_request() })
-        await createInbox(host.id, null)
+        const owner = await chosenOwner(host, await request.formData())
+        if (owner === undefined) return fail(409, { error: m.error_request() })
+        await createInbox(host.id, null, owner)
     },
     inboxInvite: async ({ request, locals }) => {
         const host = requireHost(locals)

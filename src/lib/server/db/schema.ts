@@ -275,9 +275,10 @@ export const skipVote = sqliteTable(
 )
 
 /**
- * A collaborative playlist of a host that crowd-dj created as an inbox: tracks people add to it in
- * the Spotify app land in their pools (`inbox_item.added_by` matched with
- * `profile.spotify_user_id`). A host has one that lasts, and each session may have its own.
+ * A collaborative playlist that crowd-dj created as an inbox of a host, in the host's account or
+ * the player's: tracks people add to it in the Spotify app land in their pools
+ * (`inbox_item.added_by` matched with `profile.spotify_user_id`). A host has one that lasts,
+ * and each session may have its own.
  */
 export const inbox = sqliteTable(
     'inbox',
@@ -287,6 +288,11 @@ export const inbox = sqliteTable(
         hostId: text('host_id')
             .notNull()
             .references(() => spotifyAccount.id, { onDelete: 'cascade' }),
+        /**
+         * The account that holds the playlist when it is the host's player; null for the host's own
+         * account. Forgotten with the player when the host disconnects or swaps it.
+         */
+        ownerId: text('owner_id').references(() => spotifyAccount.id, { onDelete: 'cascade' }),
         /** Set for the inbox of one session; null for the host's lasting one. */
         sessionId: text('session_id')
             .unique()

@@ -1,5 +1,4 @@
 <script lang="ts">
-    import InboxIcon from '@lucide/svelte/icons/inbox'
     import LogInIcon from '@lucide/svelte/icons/log-in'
     import LogOutIcon from '@lucide/svelte/icons/log-out'
     import PlayIcon from '@lucide/svelte/icons/play'
@@ -13,6 +12,7 @@
     import { resolve } from '$app/paths'
     import type { SubmitFunction } from '$app/forms'
     import AccountRow from '#lib/components/account-row.svelte'
+    import InboxCreate from '#lib/components/inbox-create.svelte'
     import InboxSettings from '#lib/components/inbox-settings.svelte'
     import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js'
     import { Button } from '#lib/components/ui/button/index.js'
@@ -107,6 +107,9 @@
                 {/if}
                 <p class="text-sm text-muted-foreground">{m.account_playback_hint()}</p>
                 <p class="text-sm text-muted-foreground">{m.account_player_hint()}</p>
+                {#if data.playerHoldsInbox}
+                    <p class="text-sm text-muted-foreground">{m.account_player_inbox_hint()}</p>
+                {/if}
             </Card.Content>
             <Card.Footer class="flex-col gap-2 sm:flex-row">
                 {#if data.player}
@@ -181,45 +184,20 @@
                 {#if data.inbox}
                     <InboxSettings
                         inbox={data.inbox}
-                        allowed={data.host.allowsInbox}
-                        allowHref={resolve('/auth/allow-inbox')}
+                        allowed={data.inbox.allowed}
+                        allowHref={data.inbox.inPlayer
+                            ? `${resolve('/auth/allow-inbox')}?player=1`
+                            : resolve('/auth/allow-inbox')}
+                        player={data.inboxOwners.player?.name}
                     />
                 {:else}
-                    <p class="text-sm text-muted-foreground">{m.inbox_scopes_hint()}</p>
+                    <InboxCreate
+                        owners={data.inboxOwners}
+                        label={m.inbox_create()}
+                        allowHref={resolve('/auth/allow-inbox')}
+                    />
                 {/if}
             </Card.Content>
-            {#if !data.inbox && !data.host.allowsInbox}
-                <Card.Footer>
-                    <Button href={resolve('/auth/allow-inbox')} class={touch}>
-                        <InboxIcon data-icon="inline-start" />
-                        {m.inbox_create()}
-                    </Button>
-                </Card.Footer>
-            {:else if !data.inbox}
-                <Card.Footer>
-                    <form
-                        method="POST"
-                        action="?/createInbox"
-                        class="w-full sm:w-auto"
-                        use:enhance={() => {
-                            busy = true
-                            return async ({ result, update }) => {
-                                busy = false
-                                if (result.type === 'success') toast.success(m.inbox_created())
-                                else if (result.type === 'error')
-                                    toast.error(result.error?.message ?? m.action_failed())
-                                else if (result.type === 'failure') toast.error(m.action_failed())
-                                await update()
-                            }
-                        }}
-                    >
-                        <Button type="submit" class={touch} disabled={busy}>
-                            <InboxIcon data-icon="inline-start" />
-                            {m.inbox_create()}
-                        </Button>
-                    </form>
-                </Card.Footer>
-            {/if}
         </Card.Root>
 
         <Card.Root class="ring-destructive/30">

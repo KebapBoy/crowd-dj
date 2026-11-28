@@ -1,6 +1,12 @@
 import { fail } from '@sveltejs/kit'
 import { events, inboxes, sessionChanged, sessions } from '#lib/server/app.ts'
-import { createInbox, hostSession } from '#lib/server/guards.ts'
+import {
+    chosenOwner,
+    createInbox,
+    hostSession,
+    inboxAllowed,
+    inboxOwners
+} from '#lib/server/guards.ts'
 import { parseSettings, type SettingsProblem } from '#lib/server/sessions.ts'
 import { m } from '#lib/paraglide/messages.js'
 import type { Actions, PageServerLoad } from './$types'
@@ -8,12 +14,13 @@ import type { Actions, PageServerLoad } from './$types'
 /** The host's page for a session's settings and its own inbox (others get the guard's 403). */
 export const load: PageServerLoad = async ({ params, locals }) => {
     const session = await hostSession(params.id, locals)
+    // The host, as hostSession made sure
+    const owners = await inboxOwners(locals.account!)
+    const inbox = await inboxes.forSession(session.id)
     return {
         session: { id: session.id },
-        sessionInbox: {
-            inbox: await inboxes.forSession(session.id),
-            allowed: locals.account?.allowsInbox ?? false
-        },
+        sessionInbox: inbox && { ...inbox, allowed: inboxAllowed(inbox, owners) },
+        inboxOwners: owners,
         settings: {
             mode: session.mode,
             anonymous: session.anonymous,
@@ -46,11 +53,15 @@ export const actions: Actions = {
         await sessions.updateSettings(session.id, parsed.settings)
         sessionChanged(session.id)
     },
-    /** The host creates the session's own inbox (their account allows it, else `/auth/allow-inbox`). */
-    createInbox: async ({ params, locals }) => {
+    /**
+     * The host creates the session's own inbox in the account they chose, once it allows that (else
+     * `/auth/allow-inbox`).
+     */
+    createInbox: async ({ params, request, locals }) => {
         const session = await hostSession(params.id, locals)
-        if (!locals.account?.allowsInbox) return fail(409, { error: m.error_request() })
-        await createInbox(session.hostId, session.id)
+        const owner = await chosenOwner(locals.account!, await request.formData())
+        if (owner === undefined) return fail(409, { error: m.error_request() })
+        await createInbox(session.hostId, session.id, owner)
         events.publish(session.id)
     },
     inboxInvite: async ({ params, request, locals }) => {

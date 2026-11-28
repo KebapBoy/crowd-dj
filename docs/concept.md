@@ -38,7 +38,7 @@ These shape every decision below. Sources at the end.
 
 - **Who may host:** everyone Spotify lets sign in. The allowlist is the access control; crowd-dj has no admin of its own.
 - **Player:** keeps the music out of the host's listening history and is signed in on the device at the speaker. An account is either a host or a player, never both.
-- **Scopes:** crowd-dj asks only for what it uses. Signing in needs none; the account that plays allows reading and controlling playback, a host with an inbox allows managing playlists. Since Spotify replaces an account's scopes at every authorization, each one asks for everything the account uses.
+- **Scopes:** crowd-dj asks only for what it uses. Signing in needs none; the account that plays allows reading and controlling playback, the account that holds an inbox allows managing playlists. Since Spotify replaces an account's scopes at every authorization, each one asks for everything the account uses.
 - **Profiles:** a participant picks a name once. A signed-in host gets a profile named after the Spotify account. A profile can be linked to a Spotify user (from a pasted profile link, or by signing in), so tracks that user adds to an inbox land in its pool; the first profile to claim a user keeps it, unless a sign-in proves otherwise.
 
 ## Pools and wishes
@@ -49,7 +49,7 @@ Every participant has one **pool**. It belongs to the profile, not to a session,
 
 ### Inbox playlists
 
-An **inbox** is a collaborative playlist that crowd-dj created in the host's account: one that lasts per host, and optionally one per session for guests. People join it once as collaborators and add tracks in the Spotify app, from anywhere.
+An **inbox** is a collaborative playlist that crowd-dj created in the host's account, or in the player's if the host chooses so (it keeps the playlist out of the host's library, like the music out of their history): one that lasts per host, and optionally one per session for guests. An inbox in the player's account goes with the player. People join it once as collaborators and add tracks in the Spotify app, from anywhere.
 
 **The inbox is an entrance to the pool, not a mirror.** Every minute, while the host has an open session, crowd-dj checks whether the playlist changed, reads the new items and puts each into the pool of the profile linked to whoever added it, exactly once. After that the two are independent. With a pool limit, tracks that fell out of someone's window are tidied out of the playlist again, as long as no other copy of them still counts.
 

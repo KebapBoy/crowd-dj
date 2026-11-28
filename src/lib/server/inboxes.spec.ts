@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { eq } from 'drizzle-orm'
 import { createCatalog } from './catalog'
 import { migrateDatabase } from './db/migrate'
 import { openDatabase, type Database } from './db/open'
@@ -333,6 +334,40 @@ describe('inboxes', () => {
         await sessions.start('host')
         await inboxes.syncOpen()
         expect(api.playlistSnapshot).not.toHaveBeenCalled()
+    })
+
+    it("keeps an inbox in the player's account with the player's token and scopes", async () => {
+        await db.insert(spotifyAccount).values({
+            id: 'player',
+            playerOf: 'host',
+            refreshToken: 'x',
+            scope: '',
+            authorizedAt: now,
+            createdAt: now
+        })
+        const created = await inboxes.create('host', null, playlistInfo, 'player')
+        expect(created.inPlayer).toBe(true)
+        expect(api.createPlaylist).toHaveBeenCalledWith('player', 'Inbox', 'Add tracks')
+        expect(await inboxes.hasAny('host')).toBe(false)
+        expect(await inboxes.hasAny('host', { inPlayer: true })).toBe(true)
+        await sessions.start('host')
+
+        // The host's own scopes do not count, the player's do
+        await inboxes.syncOpen()
+        expect(api.playlistSnapshot).not.toHaveBeenCalled()
+        await db
+            .update(spotifyAccount)
+            .set({ scope: INBOX_SCOPES.join(' ') })
+            .where(eq(spotifyAccount.id, 'player'))
+        await db.update(spotifyAccount).set({ scope: '' }).where(eq(spotifyAccount.id, 'host'))
+        setItems([entry(1, 'someone')])
+        await inboxes.syncOpen()
+        expect(api.playlistSnapshot).toHaveBeenCalledWith('player', PLAYLIST)
+        expect(api.playlistItems).toHaveBeenCalledWith('player', PLAYLIST, 0)
+
+        // Gone with the player
+        await db.delete(spotifyAccount).where(eq(spotifyAccount.id, 'player'))
+        expect(await inboxes.lasting('host')).toBeNull()
     })
 
     it('forgets an inbox whose playlist stays gone, and an ended session stops its own', async () => {

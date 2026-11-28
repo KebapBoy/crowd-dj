@@ -1,11 +1,15 @@
 import { error } from '@sveltejs/kit'
-import { startAuthorization } from '#lib/server/auth.ts'
-import { PLAYBACK_SCOPES } from '#lib/server/spotify/oauth.ts'
+import { inboxes } from '#lib/server/app.ts'
+import { playerScopes, startAuthorization } from '#lib/server/auth.ts'
 import { m } from '#lib/paraglide/messages.js'
 import type { PageServerLoad } from './$types'
 
-/** A signed-in host connects (or swaps) their player: its tokens are stored, nobody signs in. */
-export const load: PageServerLoad = ({ url, cookies, locals }) => {
+/**
+ * A signed-in host connects (or swaps) their player: its tokens are stored, nobody signs in. A
+ * player that holds an inbox keeps allowing it when it is connected again (to renew it).
+ */
+export const load: PageServerLoad = async ({ url, cookies, locals }) => {
     if (!locals.account) error(401, m.sign_in_required())
-    return startAuthorization(url, cookies, 'player', { scopes: PLAYBACK_SCOPES })
+    const inbox = await inboxes.hasAny(locals.account.id, { inPlayer: true })
+    return startAuthorization(url, cookies, 'player', { scopes: playerScopes({ inbox }) })
 }

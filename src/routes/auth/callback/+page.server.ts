@@ -2,7 +2,7 @@ import { error, redirect } from '@sveltejs/kit'
 import { accounts, inboxes, LOGIN_COOKIE, OAUTH_COOKIE, oauthClient } from '#lib/server/app.ts'
 import { ownScopes, startAuthorization } from '#lib/server/auth.ts'
 import { errorSummary } from '#lib/server/errors.ts'
-import { createInbox, hostSession } from '#lib/server/guards.ts'
+import { createInbox, hostSession, playerChanged } from '#lib/server/guards.ts'
 import { exchangeCode, getProfile, SpotifyError } from '#lib/server/spotify/oauth.ts'
 import { m } from '#lib/paraglide/messages.js'
 import type { PageServerLoad } from './$types'
@@ -19,7 +19,8 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
     if (!code) error(400, m.auth_cancelled())
     const host = locals.account
     const own = purpose === 'playback' || purpose === 'inbox'
-    if ((purpose === 'player' || own) && !host) error(401, m.sign_in_required())
+    if ((purpose === 'player' || purpose === 'playerInbox' || own) && !host)
+        error(401, m.sign_in_required())
 
     let tokens, profile
     try {
@@ -39,6 +40,23 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
         if (problem === 'self') error(409, m.auth_player_is_self())
         if (problem === 'taken') error(409, m.auth_player_taken())
         if (problem) error(409, m.auth_player_is_host())
+        await playerChanged(host.id)
+        redirect(303, '/account')
+    }
+
+    // The player allows inbox playlists too, and one is created in its account right away
+    if (purpose === 'playerInbox' && host) {
+        const player = await accounts.player(host.id)
+        if (!player) error(409, m.error_request())
+        // The browser is signed in to another account at spotify.com, e.g. the host's own
+        if (profile.id !== player.id) error(409, m.auth_player_inbox_not_player())
+        if (await accounts.connectPlayer(host.id, tokens, profile)) error(409, m.error_request())
+        if (sessionId) {
+            const session = await hostSession(sessionId, locals)
+            await createInbox(host.id, session.id, player.id)
+            redirect(303, `/s/${session.id}/settings`)
+        }
+        await createInbox(host.id, null, player.id)
         redirect(303, '/account')
     }
 

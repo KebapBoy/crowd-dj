@@ -1,0 +1,1 @@
+ALTER TABLE `inbox` ADD `owner_id` text REFERENCES spotify_account(id) ON DELETE cascade;
