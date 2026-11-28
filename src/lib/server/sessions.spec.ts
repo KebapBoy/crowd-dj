@@ -101,6 +101,28 @@ describe('sessions', () => {
         expect(await sessions.openWith([alex.profile.id])).toEqual([])
     })
 
+    it('lists the open sessions a profile is in, newest first', async () => {
+        await addHost('other')
+        const alex = await profiles.create('Alex')
+        const sam = await profiles.create('Sam')
+        const first = await sessions.start('host')
+        now = new Date(now.getTime() + 1000)
+        const second = await sessions.start('other')
+        await sessions.join(first.id, alex.profile.id)
+        await sessions.join(second.id, alex.profile.id)
+        await sessions.join(first.id, sam.profile.id)
+        expect(await sessions.openOf(alex.profile.id)).toEqual([
+            { id: second.id, hostId: 'other' },
+            { id: first.id, hostId: 'host' }
+        ])
+        expect(await sessions.openOf(sam.profile.id)).toEqual([{ id: first.id, hostId: 'host' }])
+        await sessions.leave(second.id, alex.profile.id)
+        expect(await sessions.openOf(alex.profile.id)).toEqual([{ id: first.id, hostId: 'host' }])
+        await sessions.end(first.id)
+        expect(await sessions.openOf(alex.profile.id)).toEqual([])
+        expect(await sessions.openOf('nobody')).toEqual([])
+    })
+
     it('stores settings and keeps the vote thresholds while voting is off', async () => {
         const { id } = await sessions.start('host')
         const parsed = parseSettings(

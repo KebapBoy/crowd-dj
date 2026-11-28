@@ -1,15 +1,18 @@
 import { fail } from '@sveltejs/kit'
 import {
+    accounts,
     inboxes,
     pools,
     poolsChanged,
     PROFILE_COOKIE,
     profiles,
+    sessions,
     setProfileCookie
 } from '#lib/server/app.ts'
 import { isSpotifyId } from '#lib/server/catalog.ts'
 import { mayChange, mayCreateProfile } from '#lib/server/guards.ts'
 import { normalizeName, parseSpotifyUser } from '#lib/server/profiles.ts'
+import { accountName } from '#lib/playing-messages.ts'
 import { m } from '#lib/paraglide/messages.js'
 import type { Actions, PageServerLoad } from './$types'
 
@@ -21,7 +24,15 @@ export const load: PageServerLoad = async ({ locals, cookies, url }) => {
         nameFromSpotify: locals.account !== null,
         // The cookie's token moves the profile to another device
         deviceLink: locals.profile && token ? `${url.origin}/p/${token}` : null,
-        pool: locals.profile ? await pools.list(locals.profile.id) : []
+        pool: locals.profile ? await pools.list(locals.profile.id) : [],
+        joined: await Promise.all(
+            (locals.profile ? await sessions.openOf(locals.profile.id) : []).map(
+                async ({ id, hostId }) => ({
+                    id,
+                    hostName: accountName(await accounts.get(hostId))
+                })
+            )
+        )
     }
 }
 

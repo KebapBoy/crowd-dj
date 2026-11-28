@@ -97,6 +97,7 @@
     "participant_choose_name": "Namen wählen",
     "session_start": "Session starten",
     "session_open": "Zur Session",
+    "session_back": "Zurück zur Session von {host}",
     "session_running": "Deine Session läuft.",
     "session_start_expired": "Die Spotify-Anmeldung von {name}, worüber deine Sessions spielen, ist nicht mehr gültig. Erneuere sie zuerst unter „Mein Account“.",
     "session_title": "Session von {host}",

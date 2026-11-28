@@ -5,6 +5,7 @@
     import UserRoundIcon from '@lucide/svelte/icons/user-round'
     import { enhance } from '$app/forms'
     import { resolve } from '$app/paths'
+    import BackToSession from '#lib/components/back-to-session.svelte'
     import * as Alert from '#lib/components/ui/alert/index.js'
     import { Button } from '#lib/components/ui/button/index.js'
     import * as Card from '#lib/components/ui/card/index.js'
@@ -36,7 +37,8 @@
                 {m.participant_intro()}
             </Card.Description>
         </Card.Header>
-        <Card.Footer>
+        <Card.Footer class="flex-col gap-2 sm:flex-row">
+            <BackToSession sessions={data.joined} />
             <Button href={resolve('/profile')} variant="outline" class={touch}>
                 <UserRoundIcon data-icon="inline-start" />
                 {data.profile ? m.profile_title() : m.participant_choose_name()}

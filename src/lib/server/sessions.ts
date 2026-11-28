@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, lt } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, lt } from 'drizzle-orm'
 import { randomId } from './crypto'
 import type { Database } from './db/open'
 import {
@@ -250,6 +250,22 @@ export function createSessions({ db, now = () => new Date() }: { db: Database; n
                     )
                 )
             return rows.map((row) => row.id)
+        },
+
+        /** The open sessions the profile is in (has not left), newest first. */
+        async openOf(profileId: string): Promise<{ id: string; hostId: string }[]> {
+            return db
+                .select({ id: session.id, hostId: session.hostId })
+                .from(sessionMember)
+                .innerJoin(session, eq(session.id, sessionMember.sessionId))
+                .where(
+                    and(
+                        eq(sessionMember.profileId, profileId),
+                        isNull(sessionMember.leftAt),
+                        isNull(session.endedAt)
+                    )
+                )
+                .orderBy(desc(session.createdAt))
         },
 
         /** Everyone in the session, in the order they came. */

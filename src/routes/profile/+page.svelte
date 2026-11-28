@@ -4,6 +4,7 @@
     import { toast } from '#lib/components/ui/toast/index.js'
     import { enhance } from '$app/forms'
     import { runAction } from '#lib/actions.ts'
+    import BackToSession from '#lib/components/back-to-session.svelte'
     import NameForm from '#lib/components/name-form.svelte'
     import PoolList from '#lib/components/pool-list.svelte'
     import ShareLink from '#lib/components/share-link.svelte'
@@ -46,6 +47,7 @@
 
 <div class="mx-auto flex max-w-2xl flex-col gap-4 sm:gap-6">
     <h1 class="text-2xl font-semibold tracking-tight">{m.profile_title()}</h1>
+    <BackToSession sessions={data.joined} />
 
     <Card.Root>
         <Card.Header>
