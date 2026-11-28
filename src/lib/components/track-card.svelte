@@ -30,7 +30,7 @@
         /** `lg` for the track that is playing, `default` for lists. */
         size?: 'default' | 'lg'
         class?: string
-        /** Buttons for the track, shown before the link to Spotify. */
+        /** Buttons for the track, shown after the link to Spotify. */
         actions?: Snippet
     } = $props()
 
@@ -64,7 +64,6 @@
             <p class="truncate text-sm text-muted-foreground">{track.album}</p>
         {/if}
     </div>
-    {@render actions?.()}
     <Button
         href={track.spotifyUrl}
         target="_blank"
@@ -77,4 +76,5 @@
     >
         <ExternalLinkIcon />
     </Button>
+    {@render actions?.()}
 </div>

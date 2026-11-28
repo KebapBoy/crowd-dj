@@ -55,10 +55,10 @@ Spotify's own [Jam](https://support.spotify.com/article/jam/) also lets a group 
 
 ### Music
 
-Under **Music → Search** you find tracks, albums and artists (an artist opens their albums, an album its tracks). You can also paste links: in the Spotify desktop app, select tracks (Ctrl+A for a whole playlist), copy them (Ctrl+C) and paste them into the search field (up to 100 at a time). Each track has a menu:
+Under **Music → Search** you find tracks, albums and artists (an artist opens their albums, an album its tracks). You can also paste links: in the Spotify desktop app, select tracks (Ctrl+A for a whole playlist), copy them (Ctrl+C) and paste them into the search field (up to 100 at a time). Each track has two buttons (the filled one is what the host's mode favors; one the session does not take is greyed out and says why when you hover or tap it):
 
-- **Wish:** you want to hear it soon, in this session. Each track can be wished once per session; you can take your open wishes back (**Wishes** tab).
-- **Add to pool:** you like it; it stays in your profile for every later session (**Pool** tab, and on **My profile**). Whole albums and all pasted tracks can be added at once. Adding a track again makes it your newest.
+- **Wish**: you want to hear it soon, in this session. Each track can be wished once per session; you can take your open wishes back (**Wishes** tab).
+- **Add to pool** (a check mark shows when the track is in your pool; press it to take it out again): you like it; it stays in your profile for every later session (**Pool** tab, and on **My profile**). Whole albums and all pasted tracks can be added at once. Adding a track again makes it your newest.
 
 If the host set limits, they apply: a limit on wishes refuses further wishes, and a pool limit means only your newest tracks can play in that session (the older ones stay in your pool).
 

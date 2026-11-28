@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Back to the session: on the start page and on **My profile**, a participant who is in an open session gets a button that leads straight back to it, so they no longer need the join link or the browser's back button.
 
+### Changed
+
+- Every track has two buttons, **Wish** and **Add to pool**, instead of a menu; the one the host's mode favors is filled and on the right. Tabs and buttons a session does not use (wishes in a pool-only session, pools in a wishes-only one) are greyed out and say why, on hover and focus and as a message when you tap them.
+
 ## [0.3.0] - 2026-11-28
 
 ### Added

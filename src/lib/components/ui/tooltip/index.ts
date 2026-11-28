@@ -8,7 +8,9 @@
  * Root props: `delay` (600), `closeDelay`, `disabled`, `toggleable`, `closeOnPress`, `type`
  * ('label' | 'description'), `open`, `onOpenChange`. Content props: `side` ('top'), `align`,
  * `sideOffset` (4). Trigger: a button; takes `variant` and `size` like Button, plus
- * `focusableWhenDisabled` (with `disabled` it keeps aria-disabled, focus and hover, presses do nothing).
+ * `focusableWhenDisabled` (with `disabled` it keeps aria-disabled, focus and hover, presses do nothing) and
+ * `ondisabledpress`, called when such a soft-disabled trigger is pressed: on touch nothing opens
+ * the tooltip, so show the same text as a toast there.
  *
  * (a) Icon button (the tooltip names it; with an aria-label it only describes, add type="label"):
  *     <Tooltip.Root type="label">

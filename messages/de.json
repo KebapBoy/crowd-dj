@@ -178,7 +178,11 @@
     "catalog_busy": "Spotify ist gerade ausgelastet. Versuch es gleich noch einmal.",
     "catalog_failed": "Spotify ist nicht erreichbar. Bitte versuch es noch einmal.",
     "catalog_not_found": "Das kennt Spotify nicht.",
-    "track_actions": "Wünschen oder in den Pool: {title}",
+    "wish_track": "Wünschen: {title}",
+    "pool_add_track": "In den Pool: {title}",
+    "wish_unavailable": "In dieser Session werden keine Wünsche angenommen.",
+    "pool_unavailable": "In dieser Session laufen keine Pools.",
+    "wish_already": "Schon gewünscht",
     "wishes_tab": "Wünsche ({count})",
     "wishes_intro": "Titel, die du bald hören möchtest, in dieser Session. Sie laufen reihum mit denen der anderen.",
     "wishes_open_of": "Offene Wünsche: {count} von {max}",
@@ -196,7 +200,6 @@
     "wish_taken": "Dieser Titel wurde in dieser Session schon gewünscht.",
     "pool_tab": "Pool ({count})",
     "pool_intro": "Titel, die du magst. Bist du dran und hast keinen offenen Wunsch, läuft einer davon per Zufall. Dein Pool bleibt für spätere Sessions in deinem Profil.",
-    "pool_mode_wishes_only": "In dieser Session laufen nur Wünsche. Dein Pool bleibt für spätere Sessions in deinem Profil.",
     "pool_limit": [
         {
             "declarations": ["input count", "local countPlural = count: plural"],

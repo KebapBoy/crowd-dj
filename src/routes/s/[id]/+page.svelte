@@ -21,10 +21,12 @@
     import WishList from '#lib/components/wish-list.svelte'
     import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js'
     import * as Avatar from '#lib/components/ui/avatar/index.js'
+    import { TooltipTrigger } from '@ui-sdk/svelte/tooltip'
     import { Button } from '#lib/components/ui/button/index.js'
     import * as Card from '#lib/components/ui/card/index.js'
     import * as Dialog from '#lib/components/ui/dialog/index.js'
     import * as Tabs from '#lib/components/ui/tabs/index.js'
+    import * as Tooltip from '#lib/components/ui/tooltip/index.js'
     import { m } from '#lib/paraglide/messages.js'
     import type { TrackView } from '#lib/server/catalog.ts'
     import type { PageProps } from './$types'
@@ -45,6 +47,12 @@
     const wishedIds = $derived(new Set(data.wishes.map((wish) => wish.track.id)))
     const openWishes = $derived(data.wishes.filter((wish) => !wish.playedAt).length)
     const canWish = $derived(data.session.mode !== 'pool_only')
+    const canPool = $derived(data.session.mode !== 'wishes_only')
+
+    // A tab the session's mode does not take cannot stay selected (after a live change of the mode)
+    $effect(() => {
+        if ((tab === 'wishes' && !canWish) || (tab === 'pool' && !canPool)) tab = 'search'
+    })
 
     /** First character, whole even when it is an emoji. */
     const initial = (name: string) => (Array.from(name)[0] ?? '').toUpperCase()
@@ -89,7 +97,32 @@
         inPool={poolIds.has(track.id)}
         wished={wishedIds.has(track.id)}
         {canWish}
+        {canPool}
     />
+{/snippet}
+
+{#snippet modeTab(value: string, label: string, reason: string | null)}
+    {#if reason}
+        <!-- A disabled tab explains itself: a tooltip on hover and focus, a toast on a tap. -->
+        <Tooltip.Root>
+            <TooltipTrigger>
+                {#snippet render({ props })}
+                    <Tabs.Tab
+                        {value}
+                        disabled
+                        explainDisabled
+                        {...props}
+                        onclick={() => toast.info(reason)}
+                    >
+                        {label}
+                    </Tabs.Tab>
+                {/snippet}
+            </TooltipTrigger>
+            <Tooltip.Content>{reason}</Tooltip.Content>
+        </Tooltip.Root>
+    {:else}
+        <Tabs.Tab {value}>{label}</Tabs.Tab>
+    {/if}
 {/snippet}
 
 {#snippet note(text: string)}
@@ -194,47 +227,43 @@
                         class="w-full group-data-horizontal/tabs:h-11 sm:group-data-horizontal/tabs:h-8"
                     >
                         <Tabs.Tab value="search">{m.search()}</Tabs.Tab>
-                        <Tabs.Tab value="wishes">
-                            {m.wishes_tab({ count: openWishes })}
-                        </Tabs.Tab>
-                        <Tabs.Tab value="pool">
-                            {m.pool_tab({ count: data.pool.length })}
-                        </Tabs.Tab>
+                        {@render modeTab(
+                            'wishes',
+                            m.wishes_tab({ count: openWishes }),
+                            canWish ? null : m.wish_unavailable()
+                        )}
+                        {@render modeTab(
+                            'pool',
+                            m.pool_tab({ count: data.pool.length }),
+                            canPool ? null : m.pool_unavailable()
+                        )}
                     </Tabs.List>
                     <Tabs.Panel value="search">
                         <CatalogSearch sessionId={data.session.id} {trackActions} />
                     </Tabs.Panel>
                     <Tabs.Panel value="wishes" class="flex flex-col gap-4">
-                        {#if !canWish}
-                            {@render note(m.wish_mode_pool_only())}
-                        {:else}
-                            {@render note(m.wishes_intro())}
-                            {#if data.session.maxOpenWishes !== null}
-                                {@render note(
-                                    m.wishes_open_of({
-                                        count: openWishes,
-                                        max: data.session.maxOpenWishes
-                                    })
-                                )}
-                            {/if}
-                            {#if data.session.maxSessionWishes !== null}
-                                {@render note(
-                                    m.wishes_session_of({
-                                        count: data.wishes.length,
-                                        max: data.session.maxSessionWishes
-                                    })
-                                )}
-                            {/if}
+                        {@render note(m.wishes_intro())}
+                        {#if data.session.maxOpenWishes !== null}
+                            {@render note(
+                                m.wishes_open_of({
+                                    count: openWishes,
+                                    max: data.session.maxOpenWishes
+                                })
+                            )}
+                        {/if}
+                        {#if data.session.maxSessionWishes !== null}
+                            {@render note(
+                                m.wishes_session_of({
+                                    count: data.wishes.length,
+                                    max: data.session.maxSessionWishes
+                                })
+                            )}
                         {/if}
                         <WishList wishes={data.wishes} />
                     </Tabs.Panel>
                     <Tabs.Panel value="pool" class="flex flex-col gap-4">
-                        {@render note(
-                            data.session.mode === 'wishes_only'
-                                ? m.pool_mode_wishes_only()
-                                : m.pool_intro()
-                        )}
-                        {#if data.session.maxPoolSize !== null && data.session.mode !== 'wishes_only'}
+                        {@render note(m.pool_intro())}
+                        {#if data.session.maxPoolSize !== null}
                             {@render note(m.pool_limit({ count: data.session.maxPoolSize }))}
                         {/if}
                         {#if data.inboxLinks.length > 0}
@@ -242,9 +271,7 @@
                         {/if}
                         <PoolList
                             pool={data.pool}
-                            limit={data.session.mode === 'wishes_only'
-                                ? null
-                                : data.session.maxPoolSize}
+                            limit={data.session.maxPoolSize}
                             {trackActions}
                         />
                     </Tabs.Panel>

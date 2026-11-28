@@ -1,20 +1,26 @@
 <script lang="ts">
     import CheckIcon from '@lucide/svelte/icons/check'
-    import ListMinusIcon from '@lucide/svelte/icons/list-minus'
+    import ListCheckIcon from '@lucide/svelte/icons/list-check'
     import ListMusicIcon from '@lucide/svelte/icons/list-music'
     import ListPlusIcon from '@lucide/svelte/icons/list-plus'
-    import PlusIcon from '@lucide/svelte/icons/plus'
     import { runAction } from '#lib/actions.ts'
-    import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js'
+    import * as Tooltip from '#lib/components/ui/tooltip/index.js'
+    import { toast } from '#lib/components/ui/toast/index.js'
     import { m } from '#lib/paraglide/messages.js'
 
-    /** Wish a track in the session or add it to (or remove it from) the pool. */
+    /**
+     * Wish a track in the session or add it to (or remove it from) the pool. The call to action
+     * (a wish, or the pool in a pool-only session) is filled and sits on the far right; what the
+     * session does not take stays visible but disabled and says why, as a tooltip and, because a tap
+     * opens none, as a toast.
+     */
     let {
         id,
         title,
         inPool,
         wished,
-        canWish
+        canWish,
+        canPool
     }: {
         id: string
         title: string
@@ -23,9 +29,14 @@
         wished: boolean
         /** Whether wishes are taken in this session. */
         canWish: boolean
+        /** Whether pools play in this session. */
+        canPool: boolean
     } = $props()
 
     let busy = $state(false)
+
+    const wishReason = $derived(!canWish ? m.wish_unavailable() : wished ? m.wish_already() : null)
+    const poolReason = $derived(!canPool ? m.pool_unavailable() : null)
 
     async function run(action: string, success: string) {
         busy = true
@@ -34,51 +45,60 @@
     }
 </script>
 
-<DropdownMenu.Root>
-    <DropdownMenu.Trigger
-        disabled={busy}
-        variant="ghost"
-        size="icon"
-        class="size-11 shrink-0 sm:size-9"
-        aria-label={m.track_actions({ title })}
-        title={m.track_actions({ title })}
-    >
-        {#if wished || inPool}
-            <CheckIcon />
-        {:else}
-            <PlusIcon />
-        {/if}
-    </DropdownMenu.Trigger>
-    <DropdownMenu.Content align="end" class="min-w-48">
-        <DropdownMenu.Group>
-            <DropdownMenu.GroupLabel class="max-w-64 truncate">{title}</DropdownMenu.GroupLabel>
-            {#if canWish}
-                <DropdownMenu.Item
-                    class="min-h-11 sm:min-h-8"
-                    disabled={wished}
-                    onSelect={() => run('wish', m.wish_added())}
-                >
-                    <ListMusicIcon />
-                    {wished ? m.wish_done() : m.wish_add()}
-                </DropdownMenu.Item>
-            {/if}
-            {#if inPool}
-                <DropdownMenu.Item
-                    class="min-h-11 sm:min-h-8"
-                    onSelect={() => run('unpool', m.pool_removed())}
-                >
-                    <ListMinusIcon />
-                    {m.pool_remove()}
-                </DropdownMenu.Item>
+{#snippet wishButton()}
+    <Tooltip.Root>
+        <Tooltip.Trigger
+            variant={canWish ? 'default' : 'outline'}
+            size="icon"
+            class="size-11 shrink-0 sm:size-9"
+            aria-label={m.wish_track({ title })}
+            disabled={busy || wishReason !== null}
+            focusableWhenDisabled
+            ondisabledpress={() => wishReason && toast.info(wishReason)}
+            onclick={() => run('wish', m.wish_added())}
+        >
+            {#if wished}
+                <CheckIcon />
             {:else}
-                <DropdownMenu.Item
-                    class="min-h-11 sm:min-h-8"
-                    onSelect={() => run('pool', m.pool_added({ count: 1 }))}
-                >
-                    <ListPlusIcon />
-                    {m.pool_add()}
-                </DropdownMenu.Item>
+                <ListMusicIcon />
             {/if}
-        </DropdownMenu.Group>
-    </DropdownMenu.Content>
-</DropdownMenu.Root>
+        </Tooltip.Trigger>
+        <Tooltip.Content>{wishReason ?? m.wish_add()}</Tooltip.Content>
+    </Tooltip.Root>
+{/snippet}
+
+{#snippet poolButton()}
+    <Tooltip.Root>
+        <Tooltip.Trigger
+            variant={canWish ? 'outline' : 'default'}
+            size="icon"
+            class="size-11 shrink-0 sm:size-9"
+            aria-label={inPool ? m.pool_remove_track({ title }) : m.pool_add_track({ title })}
+            aria-pressed={inPool}
+            disabled={busy || poolReason !== null}
+            focusableWhenDisabled
+            ondisabledpress={() => poolReason && toast.info(poolReason)}
+            onclick={() =>
+                inPool ? run('unpool', m.pool_removed()) : run('pool', m.pool_added({ count: 1 }))}
+        >
+            {#if inPool}
+                <ListCheckIcon />
+            {:else}
+                <ListPlusIcon />
+            {/if}
+        </Tooltip.Trigger>
+        <Tooltip.Content>
+            {poolReason ?? (inPool ? m.pool_remove() : m.pool_add())}
+        </Tooltip.Content>
+    </Tooltip.Root>
+{/snippet}
+
+<div class="flex shrink-0 items-center gap-1">
+    {#if canWish}
+        {@render poolButton()}
+        {@render wishButton()}
+    {:else}
+        {@render wishButton()}
+        {@render poolButton()}
+    {/if}
+</div>
