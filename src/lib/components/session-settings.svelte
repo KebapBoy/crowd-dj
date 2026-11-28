@@ -16,6 +16,7 @@
     import { Switch } from '#lib/components/ui/switch/index.js'
     import { m } from '#lib/paraglide/messages.js'
     import type { SessionSettings } from '#lib/server/sessions.ts'
+    import { cn } from '#lib/utils.ts'
 
     /**
      * The host's form for a session's settings. Every change is saved right away (typing a number
@@ -150,7 +151,15 @@
                     class="relative flex cursor-pointer flex-col items-center gap-2 rounded-lg border p-3 text-center font-normal hover:bg-muted/50 has-data-checked:border-primary has-data-checked:bg-primary/5 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
                 >
                     <RadioGroup.Item value={item.value} class="absolute top-2 right-2" />
-                    <span class="flex gap-1 text-muted-foreground" aria-hidden="true">
+                    <span
+                        class={cn(
+                            'flex gap-1',
+                            mode === item.value
+                                ? 'text-green-700 dark:text-primary'
+                                : 'text-muted-foreground'
+                        )}
+                        aria-hidden="true"
+                    >
                         {#each item.icons as Icon, i (i)}
                             <Icon class="size-5" />
                         {/each}

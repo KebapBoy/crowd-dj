@@ -191,7 +191,7 @@
                 <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
                     {#if !current.votes.blocked}
                         <Button
-                            variant={current.votes.mine ? 'secondary' : 'outline'}
+                            variant="outline"
                             class="h-11 w-full sm:h-8 sm:w-auto"
                             disabled={busy}
                             aria-pressed={current.votes.mine}

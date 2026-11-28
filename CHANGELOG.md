@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The interface has color: what is active or highlighted (buttons, switches, the mode cards and the icons of the chosen mode, the progress of a track, a track in your pool, your vote to skip) is green in light and dark mode, with dark text on it, and the selected tab has green text.
+
 ## [0.4.1] - 2026-11-28
 
 ### Fixed

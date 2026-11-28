@@ -1,5 +1,6 @@
 <script lang="ts">
     import '../app.css'
+    import AudioLinesIcon from '@lucide/svelte/icons/audio-lines'
     import UserRoundIcon from '@lucide/svelte/icons/user-round'
     import { ModeWatcher } from 'mode-watcher'
     import { resolve } from '$app/paths'
@@ -30,9 +31,10 @@
     <div class="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:h-12">
         <a
             href={resolve('/')}
-            class="font-semibold tracking-tight"
+            class="inline-flex items-center gap-2 font-semibold tracking-tight"
             aria-label={m.home({ app: m.app_name() })}
         >
+            <AudioLinesIcon class="size-5 text-primary" aria-hidden="true" />
             {m.app_name()}
         </a>
         <Separator orientation="vertical" class="data-vertical:h-4 data-vertical:self-center" />
