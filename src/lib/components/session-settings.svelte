@@ -1,8 +1,14 @@
+<script lang="ts" module>
+    /** Where saving the settings stands; `idle` until the first change. */
+    export type SaveStatus = 'idle' | 'saving' | 'saved' | 'failed'
+</script>
+
 <script lang="ts">
-    import { untrack } from 'svelte'
+    import { tick, untrack } from 'svelte'
+    import ListMusicIcon from '@lucide/svelte/icons/list-music'
+    import ShuffleIcon from '@lucide/svelte/icons/shuffle'
     import { toast } from '#lib/components/ui/toast/index.js'
     import { enhance } from '$app/forms'
-    import { Button } from '#lib/components/ui/button/index.js'
     import { Input } from '#lib/components/ui/input/index.js'
     import { Label } from '#lib/components/ui/label/index.js'
     import * as RadioGroup from '#lib/components/ui/radio-group/index.js'
@@ -12,36 +18,74 @@
     import type { SessionSettings } from '#lib/server/sessions.ts'
 
     /**
-     * The host's form for a session's settings. `id` lets a button elsewhere submit it
-     * (`form={id}`); `busy` tells while it saves.
+     * The host's form for a session's settings. Every change is saved right away (typing a number
+     * after a short pause); `status` tells how saving stands.
      */
     let {
         settings,
-        id,
-        busy = $bindable(false)
-    }: { settings: SessionSettings; id: string; busy?: boolean } = $props()
+        status = $bindable('idle')
+    }: { settings: SessionSettings; status?: SaveStatus } = $props()
+
+    /** Typing waits this long for the next key before saving; switches and choices save at once. */
+    const TYPING_DELAY_MS = 800
+    const CHANGE_DELAY_MS = 150
 
     // The limits and the vote settings are disabled (and so not sent) while their switch is off
     let limitsOn = $state(untrack(() => settings.limits))
     let skipVoting = $state(untrack(() => settings.skipVoting))
+    let mode = $state(untrack(() => settings.mode))
+
+    let form = $state<HTMLFormElement>()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let saving = false
+    /** A change came in while saving: save once more afterwards. */
+    let again = false
+
+    /** Saves after `delay`; changes close together save once. */
+    function schedule(delay: number) {
+        clearTimeout(timer)
+        timer = setTimeout(save, delay)
+    }
+
+    async function save() {
+        if (saving) {
+            again = true
+            return
+        }
+        // Switching limits or voting enables or disables inputs: send what the page shows
+        await tick()
+        if (!form) return
+        // A number out of range is not sent; the browser says what is wrong with it
+        if (!form.checkValidity()) {
+            status = 'failed'
+            form.reportValidity()
+            return
+        }
+        form.requestSubmit()
+    }
 
     const modes = [
         {
             value: 'wishes_first',
             label: m.session_mode_wishes_first,
-            hint: m.session_mode_wishes_first_hint
-        },
-        {
-            value: 'pool_only',
-            label: m.session_mode_pool_only,
-            hint: m.session_mode_pool_only_hint
+            hint: m.session_mode_wishes_first_hint,
+            icons: [ListMusicIcon, ShuffleIcon]
         },
         {
             value: 'wishes_only',
             label: m.session_mode_wishes_only,
-            hint: m.session_mode_wishes_only_hint
+            hint: m.session_mode_wishes_only_hint,
+            icons: [ListMusicIcon]
+        },
+        {
+            value: 'pool_only',
+            label: m.session_mode_pool_only,
+            hint: m.session_mode_pool_only_hint,
+            icons: [ShuffleIcon]
         }
     ] as const
+
+    const hint = $derived(modes.find((item) => item.value === mode)?.hint())
 
     const limits = [
         { name: 'maxOpenWishes', label: m.session_max_open_wishes },
@@ -53,37 +97,71 @@
 </script>
 
 <form
-    {id}
+    bind:this={form}
     method="POST"
     action="?/settings"
     class="flex flex-col gap-5"
+    data-agent-confirm={m.agent_confirm_session_settings()}
+    oninput={(event) => {
+        const field = event.target
+        if (!(field instanceof HTMLInputElement) || field.type !== 'number')
+            return schedule(CHANGE_DELAY_MS)
+        // An emptied number waits for the field to be left: it may be typed anew, and empty means
+        // no limit
+        if (field.value === '') return clearTimeout(timer)
+        schedule(TYPING_DELAY_MS)
+    }}
+    onchange={(event) =>
+        // A number saves after the pause in typing; leaving the field saves it at once
+        schedule(
+            event.target instanceof HTMLInputElement && event.target.type === 'number'
+                ? 0
+                : CHANGE_DELAY_MS
+        )}
     use:enhance={() => {
-        busy = true
+        saving = true
+        status = 'saving'
         return async ({ result, update }) => {
-            busy = false
-            if (result.type === 'success') toast.success(m.session_settings_saved())
-            else if (result.type === 'failure')
-                toast.error(String(result.data?.settingsError ?? m.action_failed()))
-            else toast.error(m.action_failed())
-            await update({ reset: false })
+            saving = false
+            if (result.type === 'success') status = 'saved'
+            else {
+                status = 'failed'
+                toast.error(
+                    result.type === 'failure'
+                        ? String(result.data?.settingsError ?? m.action_failed())
+                        : m.action_failed()
+                )
+            }
+            // The form keeps what was typed; reloading the page's data could undo keys typed while
+            // saving
+            await update({ reset: false, invalidateAll: false })
+            if (again) {
+                again = false
+                schedule(0)
+            }
         }
     }}
 >
     <fieldset class="flex flex-col gap-3">
         <legend class="mb-3 font-medium">{m.session_mode()}</legend>
-        <RadioGroup.Root name="mode" value={settings.mode} class="gap-1">
-            {#each modes as mode (mode.value)}
+        <RadioGroup.Root name="mode" bind:value={mode} class="grid-cols-3 gap-2">
+            {#each modes as item (item.value)}
                 <Label
-                    class="flex cursor-pointer items-start gap-3 rounded-lg p-2 font-normal hover:bg-muted/50"
+                    class="relative flex cursor-pointer flex-col items-center gap-2 rounded-lg border p-3 text-center font-normal hover:bg-muted/50 has-data-checked:border-primary has-data-checked:bg-primary/5 has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
                 >
-                    <RadioGroup.Item value={mode.value} class="mt-0.5" />
-                    <span class="grid gap-0.5">
-                        <span class="font-medium">{mode.label()}</span>
-                        <span class="text-muted-foreground">{mode.hint()}</span>
+                    <RadioGroup.Item value={item.value} class="absolute top-2 right-2" />
+                    <span class="flex gap-1 text-muted-foreground" aria-hidden="true">
+                        {#each item.icons as Icon, i (i)}
+                            <Icon class="size-5" />
+                        {/each}
                     </span>
+                    <span class="text-sm font-medium text-balance">{item.label()}</span>
                 </Label>
             {/each}
         </RadioGroup.Root>
+        {#if hint}
+            <p class="text-sm text-muted-foreground">{hint}</p>
+        {/if}
     </fieldset>
 
     <Separator />
@@ -177,13 +255,4 @@
             />
         </Label>
     </fieldset>
-
-    <Button
-        type="submit"
-        data-agent-confirm={m.agent_confirm_session_settings()}
-        class="h-11 w-full sm:h-8 sm:w-auto sm:self-start"
-        disabled={busy}
-    >
-        {m.save()}
-    </Button>
 </form>
