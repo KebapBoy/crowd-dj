@@ -114,9 +114,37 @@
         {#if playing.device}
             <Card.Description>{m.playing_on({ device: playing.device })}</Card.Description>
         {/if}
-        {#if isHost}
-            <Card.Action>
-                <DevicePicker {sessionId} {account} />
+        {#if isHost || current?.canSkip}
+            <Card.Action class="flex flex-wrap justify-end gap-2">
+                {#if isHost}
+                    <DevicePicker {sessionId} {account} />
+                {/if}
+                {#if current?.canSkip}
+                    <Button
+                        variant="outline"
+                        aria-label={m.skip()}
+                        class="size-11 sm:h-8 sm:w-auto"
+                        disabled={busy}
+                        data-agent-confirm={m.agent_confirm_skip()}
+                        onclick={() => skip(current.playId)}
+                    >
+                        <SkipForwardIcon data-icon="inline-start" />
+                        <span class="hidden sm:inline">{m.skip()}</span>
+                    </Button>
+                {/if}
+                {#if canPlay}
+                    {@const label =
+                        playing.playback === 'paused' ? m.playing_resume() : m.playing_start()}
+                    <Button
+                        aria-label={label}
+                        class="size-11 sm:h-8 sm:w-auto"
+                        disabled={busy}
+                        onclick={start}
+                    >
+                        <PlayIcon data-icon="inline-start" />
+                        <span class="hidden sm:inline">{label}</span>
+                    </Button>
+                {/if}
             </Card.Action>
         {/if}
     </Card.Header>
@@ -159,18 +187,7 @@
                     </div>
                 </div>
             {/if}
-            {#if current.canSkip}
-                <Button
-                    variant="outline"
-                    class="h-11 w-full sm:h-8 sm:w-auto sm:self-start"
-                    disabled={busy}
-                    data-agent-confirm={m.agent_confirm_skip()}
-                    onclick={() => skip(current.playId)}
-                >
-                    <SkipForwardIcon data-icon="inline-start" />
-                    {m.skip()}
-                </Button>
-            {:else if current.votes}
+            {#if !current.canSkip && current.votes}
                 <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
                     {#if !current.votes.blocked}
                         <Button
@@ -198,17 +215,6 @@
             {/if}
         {:else}
             <p class="text-sm text-muted-foreground">{status}</p>
-        {/if}
-
-        {#if canPlay}
-            <Button
-                class="h-11 w-full sm:h-8 sm:w-auto sm:self-start"
-                disabled={busy}
-                onclick={start}
-            >
-                <PlayIcon data-icon="inline-start" />
-                {playing.playback === 'paused' ? m.playing_resume() : m.playing_start()}
-            </Button>
         {/if}
 
         <Separator />

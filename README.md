@@ -74,10 +74,10 @@ After that, the inbox and your pool are separate: removing a track in Spotify le
 
 The session page shows **Now playing** (cover, title, artists, for whom it plays) and **Up next**. Up next may still change until the track is handed to Spotify, for example when someone wishes a track.
 
-- The host presses **Play** to start. If Spotify is not playing on any device, **Device** lists the devices of the playing account; pick the one at the speaker.
+- The host presses **Play** (top right of **Now playing**) to start. If Spotify is not playing on any device, **Device** lists the devices of the playing account; pick the one at the speaker.
 - If someone plays something else in the Spotify app on that account, the session pauses and the host can **Resume**. Pausing in the Spotify app just makes crowd-dj wait.
 - If nothing is left to play and Spotify continues on its own (autoplay), crowd-dj lets it and plays the next wish or pool track after that track.
-- **Skip** under Now playing skips the track while it plays: the host can always, and you can skip your own tracks if the host has turned on skip voting and allows it. The next track plays right away.
+- **Skip** (top right of **Now playing**) skips the track while it plays: the host can always, and you can skip your own tracks if the host has turned on skip voting and allows it. The next track plays right away.
 - With **skip voting** on, everyone else sees **Vote to skip** and how many votes it takes. The track is skipped once it has the host's minimum number of votes and the host's share of the participants who are there (who have the session open or voted), but never more votes than there are people to vote. To vote, you need to have been in the session when the track started and to have added something (a wish or a track in your pool), so nobody joins in a hurry with extra profiles to vote a track away; you can take your vote back while it plays. Votes count only for the track they were given to.
 
 ### For hosts

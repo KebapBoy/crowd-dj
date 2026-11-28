@@ -47,9 +47,13 @@
 </script>
 
 <Dialog.Root bind:open>
-    <Dialog.Trigger variant="outline" class="h-11 sm:h-8">
+    <Dialog.Trigger
+        variant="outline"
+        aria-label={m.playing_device()}
+        class="size-11 sm:h-8 sm:w-auto"
+    >
         <MonitorSpeakerIcon data-icon="inline-start" />
-        {m.playing_device()}
+        <span class="hidden sm:inline">{m.playing_device()}</span>
     </Dialog.Trigger>
     <Dialog.Content>
         <Dialog.Header>

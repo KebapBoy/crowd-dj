@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Settings are saved as soon as you change them; the settings page shows whether they were saved, and the **Save** buttons are gone. The three ways of picking the next track are cards with icons.
+- **Play** and **Skip** sit at the top right of **Now playing**, next to **Device**; on phones they show as icons.
 - Limits per person have a switch on the settings page: while it is off, no limits apply, and the numbers stay stored for when you switch them on again.
 - Skipping one's own track is now part of skip voting: its switch sits under the vote settings and only counts while skip voting is on.
 - Finding music has its own page, opened with **Add** at the top right of the session's **Music** section; the session's music card keeps the **Wishes** and **Pool** tabs, and a button leads back from the page to the session.
