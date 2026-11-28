@@ -1,5 +1,4 @@
 <script lang="ts">
-    import InboxIcon from '@lucide/svelte/icons/inbox'
     import LogOutIcon from '@lucide/svelte/icons/log-out'
     import PlusIcon from '@lucide/svelte/icons/plus'
     import SettingsIcon from '@lucide/svelte/icons/settings'
@@ -167,58 +166,6 @@
                         </form>
                     </AlertDialog.Content>
                 </AlertDialog.Root>
-            {/if}
-            {#if data.hostInbox}
-                {#if data.hostInbox.exists}
-                    <Button
-                        variant="outline"
-                        href="{resolve('/s/[id]/settings', { id: data.session.id })}#inbox"
-                        aria-label={m.inbox_session_heading()}
-                        class="size-11 sm:h-8 sm:w-auto"
-                    >
-                        <InboxIcon data-icon="inline-start" />
-                        <span class="hidden sm:inline">{m.inbox()}</span>
-                    </Button>
-                {:else if data.hostInbox.allowed}
-                    <form
-                        method="POST"
-                        action="{resolve('/s/[id]/settings', { id: data.session.id })}?/createInbox"
-                        use:enhance={() => {
-                            busy = true
-                            return async ({ result, update }) => {
-                                busy = false
-                                if (result.type === 'success') toast.success(m.inbox_created())
-                                else if (result.type === 'error')
-                                    toast.error(result.error?.message ?? m.action_failed())
-                                else toast.error(m.action_failed())
-                                await update()
-                            }
-                        }}
-                    >
-                        <Button
-                            type="submit"
-                            variant="outline"
-                            aria-label={m.inbox_session_heading()}
-                            class="size-11 sm:h-8 sm:w-auto"
-                            disabled={busy}
-                        >
-                            <InboxIcon data-icon="inline-start" />
-                            <span class="hidden sm:inline">{m.inbox()}</span>
-                        </Button>
-                    </form>
-                {:else}
-                    <Button
-                        variant="outline"
-                        href="{resolve('/auth/allow-inbox')}?session={encodeURIComponent(
-                            data.session.id
-                        )}"
-                        aria-label={m.inbox_session_heading()}
-                        class="size-11 sm:h-8 sm:w-auto"
-                    >
-                        <InboxIcon data-icon="inline-start" />
-                        <span class="hidden sm:inline">{m.inbox()}</span>
-                    </Button>
-                {/if}
             {/if}
             {#if data.isHost}
                 <Button
