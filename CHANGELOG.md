@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-29
+
 ### Added
 
 - With a player connected, the host chooses where an inbox is created: in their own Spotify account or in the player's, which keeps the playlist out of their library. An inbox in the player account is read with the player's permission and is forgotten when the player is disconnected or swapped.
