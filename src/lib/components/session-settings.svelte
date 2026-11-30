@@ -1,22 +1,22 @@
 <script lang="ts" module>
     /** Where saving the settings stands; `idle` until the first change. */
-    export type SaveStatus = 'idle' | 'saving' | 'saved' | 'failed'
+    export type SaveStatus = "idle" | "saving" | "saved" | "failed"
 </script>
 
 <script lang="ts">
-    import { tick, untrack } from 'svelte'
-    import ListMusicIcon from '@lucide/svelte/icons/list-music'
-    import ShuffleIcon from '@lucide/svelte/icons/shuffle'
-    import { toast } from '#lib/components/ui/toast/index.js'
-    import { enhance } from '$app/forms'
-    import { Input } from '#lib/components/ui/input/index.js'
-    import { Label } from '#lib/components/ui/label/index.js'
-    import * as RadioGroup from '#lib/components/ui/radio-group/index.js'
-    import { Separator } from '#lib/components/ui/separator/index.js'
-    import { Switch } from '#lib/components/ui/switch/index.js'
-    import { m } from '#lib/paraglide/messages.js'
-    import type { SessionSettings } from '#lib/server/sessions.ts'
-    import { cn } from '#lib/utils.ts'
+    import { tick, untrack } from "svelte"
+    import ListMusicIcon from "@lucide/svelte/icons/list-music"
+    import ShuffleIcon from "@lucide/svelte/icons/shuffle"
+    import { toast } from "#lib/components/ui/toast/index.js"
+    import { enhance } from "$app/forms"
+    import { Input } from "#lib/components/ui/input/index.js"
+    import { Label } from "#lib/components/ui/label/index.js"
+    import * as RadioGroup from "#lib/components/ui/radio-group/index.js"
+    import { Separator } from "#lib/components/ui/separator/index.js"
+    import { Switch } from "#lib/components/ui/switch/index.js"
+    import { m } from "#lib/paraglide/messages.js"
+    import type { SessionSettings } from "#lib/server/sessions.ts"
+    import { cn } from "#lib/utils.ts"
 
     /**
      * The host's form for a session's settings. Every change is saved right away (typing a number
@@ -24,7 +24,7 @@
      */
     let {
         settings,
-        status = $bindable('idle')
+        status = $bindable("idle"),
     }: { settings: SessionSettings; status?: SaveStatus } = $props()
 
     /** Typing waits this long for the next key before saving; switches and choices save at once. */
@@ -58,7 +58,7 @@
         if (!form) return
         // A number out of range is not sent; the browser says what is wrong with it
         if (!form.checkValidity()) {
-            status = 'failed'
+            status = "failed"
             form.reportValidity()
             return
         }
@@ -67,34 +67,34 @@
 
     const modes = [
         {
-            value: 'wishes_first',
+            value: "wishes_first",
             label: m.session_mode_wishes_first,
             hint: m.session_mode_wishes_first_hint,
-            icons: [ListMusicIcon, ShuffleIcon]
+            icons: [ListMusicIcon, ShuffleIcon],
         },
         {
-            value: 'wishes_only',
+            value: "wishes_only",
             label: m.session_mode_wishes_only,
             hint: m.session_mode_wishes_only_hint,
-            icons: [ListMusicIcon]
+            icons: [ListMusicIcon],
         },
         {
-            value: 'pool_only',
+            value: "pool_only",
             label: m.session_mode_pool_only,
             hint: m.session_mode_pool_only_hint,
-            icons: [ShuffleIcon]
-        }
+            icons: [ShuffleIcon],
+        },
     ] as const
 
     const hint = $derived(modes.find((item) => item.value === mode)?.hint())
 
     const limits = [
-        { name: 'maxOpenWishes', label: m.session_max_open_wishes },
-        { name: 'maxSessionWishes', label: m.session_max_session_wishes },
-        { name: 'maxPoolSize', label: m.session_max_pool_size }
+        { name: "maxOpenWishes", label: m.session_max_open_wishes },
+        { name: "maxSessionWishes", label: m.session_max_session_wishes },
+        { name: "maxPoolSize", label: m.session_max_pool_size },
     ] as const
 
-    const number = 'h-11 w-24 sm:h-8'
+    const number = "h-11 w-24 sm:h-8"
 </script>
 
 <form
@@ -105,32 +105,32 @@
     data-agent-confirm={m.agent_confirm_session_settings()}
     oninput={(event) => {
         const field = event.target
-        if (!(field instanceof HTMLInputElement) || field.type !== 'number')
+        if (!(field instanceof HTMLInputElement) || field.type !== "number")
             return schedule(CHANGE_DELAY_MS)
         // An emptied number waits for the field to be left: it may be typed anew, and empty means
         // no limit
-        if (field.value === '') return clearTimeout(timer)
+        if (field.value === "") return clearTimeout(timer)
         schedule(TYPING_DELAY_MS)
     }}
     onchange={(event) =>
         // A number saves after the pause in typing; leaving the field saves it at once
         schedule(
-            event.target instanceof HTMLInputElement && event.target.type === 'number'
+            event.target instanceof HTMLInputElement && event.target.type === "number"
                 ? 0
-                : CHANGE_DELAY_MS
+                : CHANGE_DELAY_MS,
         )}
     use:enhance={() => {
         saving = true
-        status = 'saving'
+        status = "saving"
         return async ({ result, update }) => {
             saving = false
-            if (result.type === 'success') status = 'saved'
+            if (result.type === "success") status = "saved"
             else {
-                status = 'failed'
+                status = "failed"
                 toast.error(
-                    result.type === 'failure'
+                    result.type === "failure"
                         ? String(result.data?.settingsError ?? m.action_failed())
-                        : m.action_failed()
+                        : m.action_failed(),
                 )
             }
             // The form keeps what was typed; reloading the page's data could undo keys typed while
@@ -153,10 +153,10 @@
                     <RadioGroup.Item value={item.value} class="absolute top-2 right-2" />
                     <span
                         class={cn(
-                            'flex gap-1',
+                            "flex gap-1",
                             mode === item.value
-                                ? 'text-green-700 dark:text-primary'
-                                : 'text-muted-foreground'
+                                ? "text-green-700 dark:text-primary"
+                                : "text-muted-foreground",
                         )}
                         aria-hidden="true"
                     >
@@ -214,7 +214,7 @@
                     min={1}
                     max={999}
                     disabled={!limitsOn}
-                    value={String(settings[limit.name] ?? '')}
+                    value={String(settings[limit.name] ?? "")}
                     class={number}
                 />
             </div>

@@ -1,21 +1,21 @@
-import type { Cookies } from '@sveltejs/kit'
-import { createAccounts } from './accounts'
-import { createCatalog } from './catalog'
-import { tokenKey } from './crypto'
-import { db } from './db'
-import { createEngine } from './engine'
-import { createEvents } from './events'
-import { createInboxes } from './inboxes'
-import { createPicker } from './picker'
-import { createPlayingView } from './playing'
-import { createPools } from './pools'
-import { createProfiles } from './profiles'
-import { createRateLimit } from './rate-limit'
-import { createSessions } from './sessions'
-import { createSkips } from './skips'
-import { createSpotifyApi } from './spotify/api'
-import { createWishes } from './wishes'
-import { APP_SECRET, SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET } from '$app/env/private'
+import type { Cookies } from "@sveltejs/kit"
+import { createAccounts } from "./accounts"
+import { createCatalog } from "./catalog"
+import { tokenKey } from "./crypto"
+import { db } from "./db"
+import { createEngine } from "./engine"
+import { createEvents } from "./events"
+import { createInboxes } from "./inboxes"
+import { createPicker } from "./picker"
+import { createPlayingView } from "./playing"
+import { createPools } from "./pools"
+import { createProfiles } from "./profiles"
+import { createRateLimit } from "./rate-limit"
+import { createSessions } from "./sessions"
+import { createSkips } from "./skips"
+import { createSpotifyApi } from "./spotify/api"
+import { createWishes } from "./wishes"
+import { APP_SECRET, SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET } from "$app/env/private"
 
 /** The Spotify app crowd-dj signs in with. */
 export const oauthClient = { clientId: SPOTIFY_CLIENT_ID, clientSecret: SPOTIFY_CLIENT_SECRET }
@@ -24,7 +24,7 @@ export const oauthClient = { clientId: SPOTIFY_CLIENT_ID, clientSecret: SPOTIFY_
 export const accounts = createAccounts({
     db,
     key: tokenKey(APP_SECRET),
-    client: oauthClient
+    client: oauthClient,
 })
 
 /** Participant profiles, one per person, in a cookie per browser. */
@@ -57,9 +57,9 @@ export const skips = createSkips({
     present: (sessionId) =>
         new Set(
             [...events.present(sessionId)]
-                .filter((key) => key.startsWith('profile:'))
-                .map((key) => key.slice('profile:'.length))
-        )
+                .filter((key) => key.startsWith("profile:"))
+                .map((key) => key.slice("profile:".length)),
+        ),
 })
 
 /** Picks the next track of a session and plays it through the playing account. */
@@ -69,7 +69,7 @@ export const engine = createEngine({
     sessions,
     picker,
     events,
-    votesReached: skips.reached
+    votesReached: skips.reached,
 })
 
 /** "Now playing" and "up next" of a session, as its pages show them. */
@@ -77,7 +77,7 @@ export const playing = createPlayingView({
     db,
     picker,
     skips,
-    live: (sessionId) => engine.live(sessionId)
+    live: (sessionId) => engine.live(sessionId),
 })
 
 /**
@@ -115,8 +115,8 @@ export async function syncInboxes() {
  */
 export const catalogRateLimit = createRateLimit({
     limits: { profile: 100, session: 150, host: 150, all: 300 },
-    shares: { all: 'host' },
-    windowMs: 60 * 1000
+    shares: { all: "host" },
+    windowMs: 60 * 1000,
 })
 
 /** Changes per minute a participant may make in sessions (wishes, pools, votes, skips, leaving). */
@@ -136,22 +136,22 @@ export const skipRateLimit = createRateLimit({ limits: { session: 10 }, windowMs
  */
 export const profileRateLimit = createRateLimit({
     limits: { address: 30 },
-    windowMs: 60 * 60 * 1000
+    windowMs: 60 * 60 * 1000,
 })
 
 /** Cookie with the sign-in token of a host. */
-export const LOGIN_COOKIE = 'crowd_dj_login'
+export const LOGIN_COOKIE = "crowd_dj_login"
 /** Cookie with the token of the participant profile. */
-export const PROFILE_COOKIE = 'crowd_dj_profile'
+export const PROFILE_COOKIE = "crowd_dj_profile"
 /** Cookie with the OAuth state while the browser is at Spotify. */
-export const OAUTH_COOKIE = 'crowd_dj_oauth'
+export const OAUTH_COOKIE = "crowd_dj_oauth"
 
 /** Keeps a participant's profile in this browser for as long as browsers allow (400 days). */
 export function setProfileCookie(cookies: Cookies, token: string) {
     cookies.set(PROFILE_COOKIE, token, {
-        path: '/',
+        path: "/",
         httpOnly: true,
-        sameSite: 'lax',
-        maxAge: 400 * 24 * 60 * 60
+        sameSite: "lax",
+        maxAge: 400 * 24 * 60 * 60,
     })
 }

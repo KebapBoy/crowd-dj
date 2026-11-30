@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { HTMLAttributes } from 'svelte/elements'
-    import { cn } from '#lib/utils.js'
+    import type { HTMLAttributes } from "svelte/elements"
+    import { cn } from "#lib/utils.js"
 
     /** A plain layout box with fixed classes, for the header and footer of the dialogs. */
     let {

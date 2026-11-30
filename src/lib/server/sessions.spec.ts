@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { migrateDatabase } from './db/migrate'
-import { openDatabase, type Database } from './db/open'
-import { spotifyAccount } from './db/schema'
-import { createProfiles } from './profiles'
-import { createSessions, IDLE_LIMIT_MS, limitsOf, parseSettings } from './sessions'
+import { beforeEach, describe, expect, it } from "vitest"
+import { migrateDatabase } from "./db/migrate"
+import { openDatabase, type Database } from "./db/open"
+import { spotifyAccount } from "./db/schema"
+import { createProfiles } from "./profiles"
+import { createSessions, IDLE_LIMIT_MS, limitsOf, parseSettings } from "./sessions"
 
 let db: Database
 let now: Date
@@ -13,10 +13,10 @@ let profiles: ReturnType<typeof createProfiles>
 async function addHost(id: string) {
     await db.insert(spotifyAccount).values({
         id,
-        refreshToken: 'x',
-        scope: '',
+        refreshToken: "x",
+        scope: "",
         authorizedAt: now,
-        createdAt: now
+        createdAt: now,
     })
 }
 
@@ -27,59 +27,59 @@ function form(values: Record<string, string>) {
 }
 
 beforeEach(async () => {
-    db = openDatabase('file::memory:')
+    db = openDatabase("file::memory:")
     await migrateDatabase(db)
-    now = new Date('2026-11-19T12:00:00Z')
+    now = new Date("2026-11-19T12:00:00Z")
     sessions = createSessions({ db, now: () => now })
     profiles = createProfiles({ db, now: () => now })
-    await addHost('host')
+    await addHost("host")
 })
 
-describe('sessions', () => {
-    it('keeps one open session per host', async () => {
-        const first = await sessions.start('host')
-        expect(await sessions.start('host')).toEqual(first)
+describe("sessions", () => {
+    it("keeps one open session per host", async () => {
+        const first = await sessions.start("host")
+        expect(await sessions.start("host")).toEqual(first)
         await sessions.end(first.id)
         const ended = await sessions.get(first.id)
-        expect(ended?.endReason).toBe('host')
-        const second = await sessions.start('host')
+        expect(ended?.endReason).toBe("host")
+        const second = await sessions.start("host")
         expect(second.id).not.toBe(first.id)
     })
 
-    it('lets concurrent starts of one host share a session', async () => {
-        const [a, b] = await Promise.all([sessions.start('host'), sessions.start('host')])
+    it("lets concurrent starts of one host share a session", async () => {
+        const [a, b] = await Promise.all([sessions.start("host"), sessions.start("host")])
         expect(a.id).toBe(b.id)
     })
 
-    it('ends a session after a while without a sign of life', async () => {
-        const { id } = await sessions.start('host')
+    it("ends a session after a while without a sign of life", async () => {
+        const { id } = await sessions.start("host")
         now = new Date(now.getTime() + IDLE_LIMIT_MS - 1000)
         await sessions.touch(id)
         now = new Date(now.getTime() + IDLE_LIMIT_MS - 1000)
         expect((await sessions.get(id))?.endedAt).toBeNull()
         now = new Date(now.getTime() + 2000)
         await sessions.endIdle()
-        expect((await sessions.get(id))?.endReason).toBe('idle')
+        expect((await sessions.get(id))?.endReason).toBe("idle")
     })
 
-    it('treats an idle session as ended before the periodic check ran', async () => {
-        const { id } = await sessions.start('host')
+    it("treats an idle session as ended before the periodic check ran", async () => {
+        const { id } = await sessions.start("host")
         now = new Date(now.getTime() + IDLE_LIMIT_MS + 1000)
-        expect((await sessions.get(id))?.endReason).toBe('idle')
-        expect((await sessions.start('host')).id).not.toBe(id)
+        expect((await sessions.get(id))?.endReason).toBe("idle")
+        expect((await sessions.start("host")).id).not.toBe(id)
     })
 
-    it('does not offer a session of the host that just ended as idle', async () => {
-        await sessions.start('host')
+    it("does not offer a session of the host that just ended as idle", async () => {
+        await sessions.start("host")
         now = new Date(now.getTime() + IDLE_LIMIT_MS + 1000)
-        expect(await sessions.openOfHost('host')).toBeNull()
+        expect(await sessions.openOfHost("host")).toBeNull()
     })
 
-    it('lists members once each, in the order they joined', async () => {
-        const { id } = await sessions.start('host')
-        const alex = await profiles.create('Alex')
+    it("lists members once each, in the order they joined", async () => {
+        const { id } = await sessions.start("host")
+        const alex = await profiles.create("Alex")
         now = new Date(now.getTime() + 1000)
-        const sam = await profiles.create('Sam')
+        const sam = await profiles.create("Sam")
         await sessions.join(id, alex.profile.id)
         now = new Date(now.getTime() + 1000)
         await sessions.join(id, sam.profile.id)
@@ -88,10 +88,10 @@ describe('sessions', () => {
         expect(await sessions.members(id)).toEqual([member(alex.profile), member(sam.profile)])
     })
 
-    it('finds the open sessions profiles are in', async () => {
-        const { id } = await sessions.start('host')
-        const alex = await profiles.create('Alex')
-        const sam = await profiles.create('Sam')
+    it("finds the open sessions profiles are in", async () => {
+        const { id } = await sessions.start("host")
+        const alex = await profiles.create("Alex")
+        const sam = await profiles.create("Sam")
         await sessions.join(id, alex.profile.id)
         await sessions.join(id, sam.profile.id)
         await sessions.leave(id, sam.profile.id)
@@ -101,44 +101,44 @@ describe('sessions', () => {
         expect(await sessions.openWith([alex.profile.id])).toEqual([])
     })
 
-    it('lists the open sessions a profile is in, newest first', async () => {
-        await addHost('other')
-        const alex = await profiles.create('Alex')
-        const sam = await profiles.create('Sam')
-        const first = await sessions.start('host')
+    it("lists the open sessions a profile is in, newest first", async () => {
+        await addHost("other")
+        const alex = await profiles.create("Alex")
+        const sam = await profiles.create("Sam")
+        const first = await sessions.start("host")
         now = new Date(now.getTime() + 1000)
-        const second = await sessions.start('other')
+        const second = await sessions.start("other")
         await sessions.join(first.id, alex.profile.id)
         await sessions.join(second.id, alex.profile.id)
         await sessions.join(first.id, sam.profile.id)
         expect(await sessions.openOf(alex.profile.id)).toEqual([
-            { id: second.id, hostId: 'other' },
-            { id: first.id, hostId: 'host' }
+            { id: second.id, hostId: "other" },
+            { id: first.id, hostId: "host" },
         ])
-        expect(await sessions.openOf(sam.profile.id)).toEqual([{ id: first.id, hostId: 'host' }])
+        expect(await sessions.openOf(sam.profile.id)).toEqual([{ id: first.id, hostId: "host" }])
         await sessions.leave(second.id, alex.profile.id)
-        expect(await sessions.openOf(alex.profile.id)).toEqual([{ id: first.id, hostId: 'host' }])
+        expect(await sessions.openOf(alex.profile.id)).toEqual([{ id: first.id, hostId: "host" }])
         await sessions.end(first.id)
         expect(await sessions.openOf(alex.profile.id)).toEqual([])
-        expect(await sessions.openOf('nobody')).toEqual([])
+        expect(await sessions.openOf("nobody")).toEqual([])
     })
 
-    it('stores settings and keeps the vote thresholds while voting is off', async () => {
-        const { id } = await sessions.start('host')
+    it("stores settings and keeps the vote thresholds while voting is off", async () => {
+        const { id } = await sessions.start("host")
         const parsed = parseSettings(
             form({
-                mode: 'pool_only',
-                anonymous: 'on',
-                repeats: 'on',
-                limits: 'on',
-                maxOpenWishes: '3',
-                maxPoolSize: ''
-            })
+                mode: "pool_only",
+                anonymous: "on",
+                repeats: "on",
+                limits: "on",
+                maxOpenWishes: "3",
+                maxPoolSize: "",
+            }),
         )
-        if (!('settings' in parsed)) throw new Error('settings expected')
+        if (!("settings" in parsed)) throw new Error("settings expected")
         await sessions.updateSettings(id, parsed.settings)
         expect(await sessions.get(id)).toMatchObject({
-            mode: 'pool_only',
+            mode: "pool_only",
             anonymous: true,
             repeats: true,
             limits: true,
@@ -147,96 +147,101 @@ describe('sessions', () => {
             skipOwn: true,
             skipVoting: false,
             skipVotes: 2,
-            skipPercent: 50
+            skipPercent: 50,
         })
     })
 
-    it('keeps the limits while their switch is off, and only counts them while it is on', async () => {
-        const { id } = await sessions.start('host')
+    it("keeps the limits while their switch is off, and only counts them while it is on", async () => {
+        const { id } = await sessions.start("host")
         const save = async (fields: Record<string, string>) => {
-            const parsed = parseSettings(form({ mode: 'wishes_first', ...fields }))
-            if (!('settings' in parsed)) throw new Error('settings expected')
+            const parsed = parseSettings(form({ mode: "wishes_first", ...fields }))
+            if (!("settings" in parsed)) throw new Error("settings expected")
             await sessions.updateSettings(id, parsed.settings)
             return (await sessions.get(id))!
         }
-        const on = await save({ limits: 'on', maxOpenWishes: '2', maxPoolSize: '10' })
+        const on = await save({ limits: "on", maxOpenWishes: "2", maxPoolSize: "10" })
         expect(limitsOf(on)).toEqual({ maxOpenWishes: 2, maxSessionWishes: null, maxPoolSize: 10 })
         const off = await save({})
         expect(off).toMatchObject({ limits: false, maxOpenWishes: 2, maxPoolSize: 10 })
         expect(limitsOf(off)).toEqual({
             maxOpenWishes: null,
             maxSessionWishes: null,
-            maxPoolSize: null
+            maxPoolSize: null,
         })
         expect(
-            limitsOf(await save({ limits: 'on', maxOpenWishes: '2', maxPoolSize: '10' }))
+            limitsOf(await save({ limits: "on", maxOpenWishes: "2", maxPoolSize: "10" })),
         ).toEqual(limitsOf(on))
     })
 })
 
-describe('parseSettings', () => {
-    it('rejects values that are not allowed', () => {
-        expect(parseSettings(form({ mode: 'loud' }))).toEqual({ problem: 'mode' })
+describe("parseSettings", () => {
+    it("rejects values that are not allowed", () => {
+        expect(parseSettings(form({ mode: "loud" }))).toEqual({ problem: "mode" })
         expect(
-            parseSettings(form({ mode: 'pool_only', limits: 'on', maxOpenWishes: '0' }))
+            parseSettings(form({ mode: "pool_only", limits: "on", maxOpenWishes: "0" })),
         ).toEqual({
-            problem: 'limit'
+            problem: "limit",
         })
         expect(
-            parseSettings(form({ mode: 'pool_only', limits: 'on', maxPoolSize: '2.5' }))
+            parseSettings(form({ mode: "pool_only", limits: "on", maxPoolSize: "2.5" })),
         ).toEqual({
-            problem: 'limit'
+            problem: "limit",
         })
         expect(
             parseSettings(
-                form({ mode: 'pool_only', skipVoting: 'on', skipVotes: '2', skipPercent: '101' })
-            )
-        ).toEqual({ problem: 'skipPercent' })
-        expect(parseSettings(form({}))).toEqual({ problem: 'mode' })
-        for (const value of ['1e2', '-1', '1000'])
+                form({ mode: "pool_only", skipVoting: "on", skipVotes: "2", skipPercent: "101" }),
+            ),
+        ).toEqual({ problem: "skipPercent" })
+        expect(parseSettings(form({}))).toEqual({ problem: "mode" })
+        for (const value of ["1e2", "-1", "1000"])
             expect(
-                parseSettings(form({ mode: 'pool_only', limits: 'on', maxPoolSize: value }))
+                parseSettings(form({ mode: "pool_only", limits: "on", maxPoolSize: value })),
             ).toEqual({
-                problem: 'limit'
+                problem: "limit",
             })
     })
 
-    it('takes the limits only while their switch is on', () => {
+    it("takes the limits only while their switch is on", () => {
         const parsed = parseSettings(
-            form({ mode: 'pool_only', maxOpenWishes: '3', maxSessionWishes: '4', maxPoolSize: '5' })
+            form({
+                mode: "pool_only",
+                maxOpenWishes: "3",
+                maxSessionWishes: "4",
+                maxPoolSize: "5",
+            }),
         )
-        if (!('settings' in parsed)) throw new Error('settings expected')
+        if (!("settings" in parsed)) throw new Error("settings expected")
         expect(parsed.settings.limits).toBe(false)
-        expect(parsed.settings).not.toHaveProperty('maxOpenWishes')
-        expect(parsed.settings).not.toHaveProperty('maxPoolSize')
+        expect(parsed.settings).not.toHaveProperty("maxOpenWishes")
+        expect(parsed.settings).not.toHaveProperty("maxPoolSize")
         expect(
-            parseSettings(form({ mode: 'pool_only', limits: 'on', maxOpenWishes: '3' }))
+            parseSettings(form({ mode: "pool_only", limits: "on", maxOpenWishes: "3" })),
         ).toMatchObject({
-            settings: { maxOpenWishes: 3, maxSessionWishes: null, maxPoolSize: null }
+            settings: { maxOpenWishes: 3, maxSessionWishes: null, maxPoolSize: null },
         })
     })
 
-    it('takes skipping own tracks only while voting is on', () => {
-        const off = parseSettings(form({ mode: 'pool_only', skipOwn: 'on' }))
-        if (!('settings' in off)) throw new Error('settings expected')
-        expect(off.settings).not.toHaveProperty('skipOwn')
-        const base = { mode: 'pool_only', skipVoting: 'on', skipVotes: '2', skipPercent: '50' }
-        expect(parseSettings(form({ ...base, skipOwn: 'on' }))).toMatchObject({
-            settings: { skipOwn: true }
+    it("takes skipping own tracks only while voting is on", () => {
+        const off = parseSettings(form({ mode: "pool_only", skipOwn: "on" }))
+        if (!("settings" in off)) throw new Error("settings expected")
+        expect(off.settings).not.toHaveProperty("skipOwn")
+        const base = { mode: "pool_only", skipVoting: "on", skipVotes: "2", skipPercent: "50" }
+        expect(parseSettings(form({ ...base, skipOwn: "on" }))).toMatchObject({
+            settings: { skipOwn: true },
         })
         expect(parseSettings(form(base))).toMatchObject({ settings: { skipOwn: false } })
     })
 
-    it('takes the vote thresholds while voting is on', () => {
+    it("takes the vote thresholds while voting is on", () => {
         expect(
             parseSettings(
                 form({
-                    mode: 'wishes_first',
-                    skipVoting: 'on',
-                    skipVotes: ' 3 ',
-                    skipPercent: '40'
-                })
-            )
+                    mode: "wishes_first",
+                    skipVoting: "on",
+                    skipVotes: " 3 ",
+                    skipPercent: "40",
+                }),
+            ),
         ).toMatchObject({ settings: { skipVoting: true, skipVotes: 3, skipPercent: 40 } })
     })
 })

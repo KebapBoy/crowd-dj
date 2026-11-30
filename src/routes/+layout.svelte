@@ -1,19 +1,19 @@
 <script lang="ts">
-    import '../app.css'
-    import AudioLinesIcon from '@lucide/svelte/icons/audio-lines'
-    import UserRoundIcon from '@lucide/svelte/icons/user-round'
-    import { ModeWatcher } from 'mode-watcher'
-    import { resolve } from '$app/paths'
-    import favicon from '#lib/assets/favicon.svg'
-    import AgentBridge from '#lib/components/agent-bridge.svelte'
-    import LocaleSwitch from '#lib/components/locale-switch.svelte'
-    import RenewalBanner from '#lib/components/renewal-banner.svelte'
-    import ThemeToggle from '#lib/components/theme-toggle.svelte'
-    import { Button } from '#lib/components/ui/button/index.js'
-    import { Separator } from '#lib/components/ui/separator/index.js'
-    import { Toaster } from '#lib/components/ui/toast/index.js'
-    import { m } from '#lib/paraglide/messages.js'
-    import type { LayoutProps } from './$types'
+    import "../app.css"
+    import AudioLinesIcon from "@lucide/svelte/icons/audio-lines"
+    import UserRoundIcon from "@lucide/svelte/icons/user-round"
+    import { ModeWatcher } from "mode-watcher"
+    import { resolve } from "$app/paths"
+    import favicon from "#lib/assets/favicon.svg"
+    import AgentBridge from "#lib/components/agent-bridge.svelte"
+    import LocaleSwitch from "#lib/components/locale-switch.svelte"
+    import RenewalBanner from "#lib/components/renewal-banner.svelte"
+    import ThemeToggle from "#lib/components/theme-toggle.svelte"
+    import { Button } from "#lib/components/ui/button/index.js"
+    import { Separator } from "#lib/components/ui/separator/index.js"
+    import { Toaster } from "#lib/components/ui/toast/index.js"
+    import { m } from "#lib/paraglide/messages.js"
+    import type { LayoutProps } from "./$types"
 
     let { children, data }: LayoutProps = $props()
 </script>
@@ -30,7 +30,7 @@
 <header class="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
     <div class="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:h-12">
         <a
-            href={resolve('/')}
+            href={resolve("/")}
             class="inline-flex items-center gap-2 font-semibold tracking-tight"
             aria-label={m.home({ app: m.app_name() })}
         >
@@ -43,7 +43,7 @@
         </span>
         <div class="ml-auto flex items-center gap-1">
             <Button
-                href={resolve('/profile')}
+                href={resolve("/profile")}
                 variant="ghost"
                 class="h-11 max-w-40 gap-1.5 px-3 sm:h-9 sm:px-2.5"
                 aria-label={m.profile_title()}

@@ -1,12 +1,12 @@
 <script lang="ts">
-    import CheckIcon from '@lucide/svelte/icons/check'
-    import ListCheckIcon from '@lucide/svelte/icons/list-check'
-    import ListMusicIcon from '@lucide/svelte/icons/list-music'
-    import ListPlusIcon from '@lucide/svelte/icons/list-plus'
-    import { runAction } from '#lib/actions.ts'
-    import * as Tooltip from '#lib/components/ui/tooltip/index.js'
-    import { toast } from '#lib/components/ui/toast/index.js'
-    import { m } from '#lib/paraglide/messages.js'
+    import CheckIcon from "@lucide/svelte/icons/check"
+    import ListCheckIcon from "@lucide/svelte/icons/list-check"
+    import ListMusicIcon from "@lucide/svelte/icons/list-music"
+    import ListPlusIcon from "@lucide/svelte/icons/list-plus"
+    import { runAction } from "#lib/actions.ts"
+    import * as Tooltip from "#lib/components/ui/tooltip/index.js"
+    import { toast } from "#lib/components/ui/toast/index.js"
+    import { m } from "#lib/paraglide/messages.js"
 
     /**
      * Wish a track in the session (press again to take the wish back) or add it to (or remove it
@@ -21,7 +21,7 @@
         wish,
         canWish,
         canPool,
-        path
+        path,
     }: {
         id: string
         title: string
@@ -41,7 +41,7 @@
     /** Wished and not played yet: pressing the button takes the wish back. */
     const openWish = $derived(wish && !wish.played ? wish : null)
     const wishReason = $derived(
-        !canWish ? m.wish_unavailable() : wish?.played ? m.wish_played_already() : null
+        !canWish ? m.wish_unavailable() : wish?.played ? m.wish_played_already() : null,
     )
     const poolReason = $derived(!canPool ? m.pool_unavailable() : null)
 
@@ -55,7 +55,7 @@
 {#snippet wishButton()}
     <Tooltip.Root>
         <Tooltip.Trigger
-            variant={canWish ? 'default' : 'outline'}
+            variant={canWish ? "default" : "outline"}
             size="icon"
             class="size-11 shrink-0 sm:size-9"
             aria-label={openWish ? m.wish_withdraw({ title }) : m.wish_track({ title })}
@@ -66,8 +66,8 @@
             ondisabledpress={() => wishReason && toast.info(wishReason)}
             onclick={() =>
                 openWish
-                    ? run('withdraw', { wish: openWish.id }, m.wish_withdrawn())
-                    : run('wish', { track: id }, m.wish_added())}
+                    ? run("withdraw", { wish: openWish.id }, m.wish_withdrawn())
+                    : run("wish", { track: id }, m.wish_added())}
         >
             {#if wish}
                 <CheckIcon />
@@ -84,7 +84,7 @@
 {#snippet poolButton()}
     <Tooltip.Root>
         <Tooltip.Trigger
-            variant={canWish ? 'outline' : 'default'}
+            variant={canWish ? "outline" : "default"}
             size="icon"
             class="size-11 shrink-0 sm:size-9"
             aria-label={inPool ? m.pool_remove_track({ title }) : m.pool_add_track({ title })}
@@ -94,8 +94,8 @@
             ondisabledpress={() => poolReason && toast.info(poolReason)}
             onclick={() =>
                 inPool
-                    ? run('unpool', { track: id }, m.pool_removed())
-                    : run('pool', { track: id }, m.pool_added({ count: 1 }))}
+                    ? run("unpool", { track: id }, m.pool_removed())
+                    : run("pool", { track: id }, m.pool_added({ count: 1 }))}
         >
             {#if inPool}
                 <ListCheckIcon />

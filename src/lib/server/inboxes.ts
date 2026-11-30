@@ -1,11 +1,11 @@
-import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
-import type { Catalog } from './catalog'
-import type { Database } from './db/open'
-import { inbox, inboxItem, session, spotifyAccount, type Inbox } from './db/schema'
-import { errorSummary } from './errors'
-import { limitsOf } from './sessions'
-import { PLAYLIST_REMOVE_LIMIT, type PlaylistEntry, type SpotifyApi } from './spotify/api'
-import { allowsInbox } from './spotify/oauth'
+import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm"
+import type { Catalog } from "./catalog"
+import type { Database } from "./db/open"
+import { inbox, inboxItem, session, spotifyAccount, type Inbox } from "./db/schema"
+import { errorSummary } from "./errors"
+import { limitsOf } from "./sessions"
+import { PLAYLIST_REMOVE_LIMIT, type PlaylistEntry, type SpotifyApi } from "./spotify/api"
+import { allowsInbox } from "./spotify/oauth"
 
 /** How often the inboxes of hosts with an open session are looked at. */
 export const INBOX_SYNC_MS = 60 * 1000
@@ -49,7 +49,7 @@ export interface SyncResult {
 
 export type InboxApi = Pick<
     SpotifyApi,
-    'createPlaylist' | 'playlistSnapshot' | 'playlistItems' | 'removeFromPlaylist'
+    "createPlaylist" | "playlistSnapshot" | "playlistItems" | "removeFromPlaylist"
 >
 
 /**
@@ -58,19 +58,19 @@ export type InboxApi = Pick<
  * which cannot be checked further. Null for anything else.
  */
 export function parseInviteUrl(value: unknown, playlistId: string): string | null {
-    if (typeof value !== 'string' || value.trim().length > INVITE_URL_MAX) return null
+    if (typeof value !== "string" || value.trim().length > INVITE_URL_MAX) return null
     let url: URL
     try {
         url = new URL(value.trim())
     } catch {
         return null
     }
-    if (url.protocol !== 'https:' || url.username || url.password || url.port) return null
-    if (url.hostname === 'spotify.link' && /^\/[0-9A-Za-z]{1,64}$/.test(url.pathname))
+    if (url.protocol !== "https:" || url.username || url.password || url.port) return null
+    if (url.hostname === "spotify.link" && /^\/[0-9A-Za-z]{1,64}$/.test(url.pathname))
         return `https://spotify.link${url.pathname}`
-    if (url.hostname !== 'open.spotify.com') return null
+    if (url.hostname !== "open.spotify.com") return null
     const id = /^\/(?:intl-[a-z]{2}(?:-[A-Za-z]{2})?\/)?playlist\/([0-9A-Za-z]{22})\/?$/.exec(
-        url.pathname
+        url.pathname,
     )?.[1]
     if (id !== playlistId) return null
     return `https://open.spotify.com${url.pathname}${url.search}`
@@ -79,17 +79,17 @@ export function parseInviteUrl(value: unknown, playlistId: string): string | nul
 const playlistUrl = (id: string) => `https://open.spotify.com/playlist/${id}`
 
 /** The account whose token reads and changes the inbox's playlist: the one that holds it. */
-const ownerOf = (row: Pick<Inbox, 'hostId' | 'ownerId'>) => row.ownerId ?? row.hostId
+const ownerOf = (row: Pick<Inbox, "hostId" | "ownerId">) => row.ownerId ?? row.hostId
 
 export function createInboxes({
     db,
     api,
     catalog,
-    now = () => new Date()
+    now = () => new Date(),
 }: {
     db: Database
     api: InboxApi
-    catalog: Pick<Catalog, 'keep'>
+    catalog: Pick<Catalog, "keep">
     now?: () => Date
 }) {
     let syncing: Promise<SyncResult> | null = null
@@ -110,7 +110,7 @@ export function createInboxes({
             spotifyUrl: playlistUrl(row.id),
             inviteUrl: row.inviteUrl,
             syncedAt: row.syncedAt,
-            tracks
+            tracks,
         }
     }
 
@@ -130,7 +130,7 @@ export function createInboxes({
      */
     async function importItems(where: { inboxId: string } | { addedBy: string }) {
         const scope =
-            'inboxId' in where
+            "inboxId" in where
                 ? sql`i.inbox_id = ${where.inboxId}`
                 : sql`i.added_by = ${where.addedBy}`
         const pending = sql`from inbox_item i
@@ -151,7 +151,7 @@ export function createInboxes({
             db.run(sql`update inbox_item set imported_at = ${now().getTime()},
                     imported_to = (select p.id from profile p
                         where p.spotify_user_id = inbox_item.added_by)
-                where rowid in (select i.rowid ${pending})`)
+                where rowid in (select i.rowid ${pending})`),
         ])
         return profiles.map((row) => row.id)
     }
@@ -175,7 +175,7 @@ export function createInboxes({
         // tracks are not tidied away
         const items = new Map<string, PlaylistEntry & { addedBy: string }>()
         for (const entry of entries) {
-            const addedBy = entry.addedBy ?? ''
+            const addedBy = entry.addedBy ?? ""
             const key = `${entry.track.id}\n${addedBy}`
             const seen = items.get(key)
             if (!seen || seen.addedAt < entry.addedAt) items.set(key, { ...entry, addedBy })
@@ -184,11 +184,11 @@ export function createInboxes({
             inboxId: row.id,
             trackId: entry.track.id,
             addedBy: entry.addedBy,
-            addedAt: entry.addedAt
+            addedAt: entry.addedAt,
         }))
         const kept = sql.join(
             values.map((value) => sql`(${value.trackId}, ${value.addedBy})`),
-            sql`, `
+            sql`, `,
         )
         // Items still there keep when they were imported; items gone are forgotten, so a track
         // added again later is imported again
@@ -197,7 +197,7 @@ export function createInboxes({
                 values.length > 0
                     ? sql`delete from inbox_item where inbox_id = ${row.id}
                         and (track_id, added_by) not in (values ${kept})`
-                    : sql`delete from inbox_item where inbox_id = ${row.id}`
+                    : sql`delete from inbox_item where inbox_id = ${row.id}`,
             ),
             ...(values.length > 0
                 ? [db.insert(inboxItem).values(values).onConflictDoNothing()]
@@ -205,7 +205,7 @@ export function createInboxes({
             db
                 .update(inbox)
                 .set({ snapshotId, complete: offset === null, syncedAt: now() })
-                .where(eq(inbox.id, row.id))
+                .where(eq(inbox.id, row.id)),
         ])
         return true
     }
@@ -252,7 +252,7 @@ export function createInboxes({
                 db
                     .delete(inboxItem)
                     .where(and(eq(inboxItem.inboxId, row.id), inArray(inboxItem.trackId, batch))),
-                db.update(inbox).set({ snapshotId: null }).where(eq(inbox.id, row.id))
+                db.update(inbox).set({ snapshotId: null }).where(eq(inbox.id, row.id)),
             ])
         }
     }
@@ -300,13 +300,13 @@ export function createInboxes({
                 inbox,
                 and(
                     eq(inbox.hostId, session.hostId),
-                    sql`(${inbox.sessionId} is null or ${inbox.sessionId} = ${session.id})`
-                )
+                    sql`(${inbox.sessionId} is null or ${inbox.sessionId} = ${session.id})`,
+                ),
             )
             // The account that holds the playlist: the host's own, or the player's
             .innerJoin(
                 spotifyAccount,
-                eq(spotifyAccount.id, sql`coalesce(${inbox.ownerId}, ${inbox.hostId})`)
+                eq(spotifyAccount.id, sql`coalesce(${inbox.ownerId}, ${inbox.hostId})`),
             )
             .where(isNull(session.endedAt))
         for (const row of rows) {
@@ -347,8 +347,8 @@ export function createInboxes({
                     eq(inbox.hostId, hostId),
                     inPlayer ? isNotNull(inbox.ownerId) : isNull(inbox.ownerId),
                     sql`(${inbox.sessionId} is null or ${inbox.sessionId} in
-                        (select id from session where ended_at is null))`
-                )
+                        (select id from session where ended_at is null))`,
+                ),
             })
             return !!row
         },
@@ -368,14 +368,14 @@ export function createInboxes({
             hostId: string,
             sessionId: string | null,
             playlist: { name: string; description: string },
-            ownerId: string | null = null
+            ownerId: string | null = null,
         ): Promise<InboxView> {
             const existing = await (sessionId ? ofSession(sessionId) : lastingOf(hostId))
             if (existing) return view(existing)
             const id = await api.createPlaylist(
                 ownerId ?? hostId,
                 playlist.name,
-                playlist.description
+                playlist.description,
             )
             // A create at the same moment loses on the unique index and gets the other one; its
             // playlist stays empty in that account's library
@@ -389,8 +389,8 @@ export function createInboxes({
 
         /** Stores the invitation link of the host's inbox; false when it is not one to it. */
         async setInvite(hostId: string, inboxId: string, value: unknown): Promise<boolean> {
-            const inviteUrl = value === '' ? null : parseInviteUrl(value, inboxId)
-            if (value !== '' && !inviteUrl) return false
+            const inviteUrl = value === "" ? null : parseInviteUrl(value, inboxId)
+            if (value !== "" && !inviteUrl) return false
             const result = await db
                 .update(inbox)
                 .set({ inviteUrl })
@@ -415,7 +415,7 @@ export function createInboxes({
         syncOpen(): Promise<SyncResult> {
             syncing ??= syncOpen().finally(() => (syncing = null))
             return syncing
-        }
+        },
     }
 }
 

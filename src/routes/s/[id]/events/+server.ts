@@ -1,8 +1,8 @@
-import { error } from '@sveltejs/kit'
-import { events, sessions } from '#lib/server/app.ts'
-import { openSession } from '#lib/server/guards.ts'
-import { m } from '#lib/paraglide/messages.js'
-import type { RequestHandler } from './$types'
+import { error } from "@sveltejs/kit"
+import { events, sessions } from "#lib/server/app.ts"
+import { openSession } from "#lib/server/guards.ts"
+import { m } from "#lib/paraglide/messages.js"
+import type { RequestHandler } from "./$types"
 
 /** Keeps proxies from closing a quiet connection. */
 const PING_MS = 25 * 1000
@@ -20,15 +20,15 @@ export const GET: RequestHandler = async ({ params, locals, request }) => {
     const isHost = locals.account?.id === session.hostId
     const isMember =
         locals.profile !== null &&
-        (await sessions.membership(session.id, locals.profile.id)) === 'member'
+        (await sessions.membership(session.id, locals.profile.id)) === "member"
     if (!isMember && !isHost) error(403, m.error_request())
     // The host's pages have their own places, so participants cannot lock them out
     const key = isHost ? `host:${session.hostId}` : `profile:${locals.profile!.id}`
 
     const encoder = new TextEncoder()
     let send = (text: string) => void text
-    const unsubscribe = events.subscribe(session.id, key, () => send('event: change\ndata: \n\n'), {
-        reserved: isHost
+    const unsubscribe = events.subscribe(session.id, key, () => send("event: change\ndata: \n\n"), {
+        reserved: isHost,
     })
     // Too many open pages: this one gets no live updates but keeps working (429 stops the
     // browser from trying again)
@@ -42,7 +42,7 @@ export const GET: RequestHandler = async ({ params, locals, request }) => {
             send = (text: string) => {
                 if (!closed) controller.enqueue(encoder.encode(text))
             }
-            const ping = setInterval(() => send(': ping\n\n'), PING_MS)
+            const ping = setInterval(() => send(": ping\n\n"), PING_MS)
             const check = setInterval(async () => {
                 const current = await sessions.get(session.id).catch(() => null)
                 // A participant who left (on another device) gets no more updates
@@ -50,11 +50,11 @@ export const GET: RequestHandler = async ({ params, locals, request }) => {
                     isHost ||
                     (await sessions
                         .membership(session.id, locals.profile!.id)
-                        .catch(() => null)) === 'member'
+                        .catch(() => null)) === "member"
                 if (current && !current.endedAt && still)
                     await sessions.touch(session.id).catch(() => {})
                 else {
-                    send('event: change\ndata: \n\n')
+                    send("event: change\ndata: \n\n")
                     close()
                 }
             }, CHECK_MS)
@@ -70,20 +70,20 @@ export const GET: RequestHandler = async ({ params, locals, request }) => {
                     // Already closed by the client
                 }
             }
-            request.signal.addEventListener('abort', close)
+            request.signal.addEventListener("abort", close)
             // Tells the browser how long to wait before it reconnects
-            send('retry: 5000\n\n')
+            send("retry: 5000\n\n")
         },
         cancel() {
             close()
-        }
+        },
     })
     return new Response(stream, {
         headers: {
-            'content-type': 'text/event-stream',
-            'cache-control': 'no-cache, no-transform',
+            "content-type": "text/event-stream",
+            "cache-control": "no-cache, no-transform",
             // nginx (and SWAG) would otherwise buffer the stream
-            'x-accel-buffering': 'no'
-        }
+            "x-accel-buffering": "no",
+        },
     })
 }

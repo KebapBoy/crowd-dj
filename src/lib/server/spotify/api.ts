@@ -3,16 +3,16 @@
  * albums) and the player (state, devices, play, queue, skip). Pure HTTP with the token of a
  * connected account; caching is the job of `catalog.ts`, deciding what plays that of `engine.ts`.
  */
-import { SpotifyError } from './oauth'
+import { SpotifyError } from "./oauth"
 
-const API = 'https://api.spotify.com/v1'
+const API = "https://api.spotify.com/v1"
 /** Search returns at most 10 items per type since February 2026. */
 export const SEARCH_LIMIT = 10
 /** An artist's albums come in pages of at most 10. */
 export const ARTIST_ALBUMS_LIMIT = 10
 /** What to search for: one type per request. */
-export type SearchType = 'track' | 'album' | 'artist'
-export const SEARCH_TYPES: readonly SearchType[] = ['track', 'album', 'artist']
+export type SearchType = "track" | "album" | "artist"
+export const SEARCH_TYPES: readonly SearchType[] = ["track", "album", "artist"]
 /** An album's tracks come in pages of at most 50. */
 const ALBUM_TRACKS_LIMIT = 50
 /** Albums with more tracks than this are cut off (box sets); as many as can be added at once. */
@@ -43,7 +43,7 @@ export interface SpotifyAlbum {
     year: string | null
     /** The full release date (`2026`, `2026-05` or `2026-05-01`), if Spotify knows it. */
     releaseDate: string | null
-    type: 'album' | 'single' | 'compilation'
+    type: "album" | "single" | "compilation"
 }
 
 export interface SpotifyArtist {
@@ -163,25 +163,25 @@ function toAlbum(json: AlbumJson): SpotifyAlbum {
         year: json.release_date?.slice(0, 4) || null,
         releaseDate: json.release_date || null,
         type:
-            json.album_type === 'single' || json.album_type === 'compilation'
+            json.album_type === "single" || json.album_type === "compilation"
                 ? json.album_type
-                : 'album'
+                : "album",
     }
 }
 
 /** A playable Spotify track; local files and episodes are left out. */
 function toTrack(json: TrackJson | null, album?: AlbumJson): SpotifyTrack | null {
-    if (!json?.id || json.is_local || (json.type && json.type !== 'track')) return null
+    if (!json?.id || json.is_local || (json.type && json.type !== "track")) return null
     const from = album ?? json.album
     return {
         id: json.id,
         title: json.name,
         artists: names(json.artists),
-        album: from?.name ?? '',
+        album: from?.name ?? "",
         albumId: from?.id ?? null,
         artistIds: (json.artists ?? []).map((artist) => artist.id),
         coverUrl: pickImage(from?.images),
-        durationMs: json.duration_ms
+        durationMs: json.duration_ms,
     }
 }
 
@@ -189,7 +189,7 @@ const present = <T>(value: T | null): value is T => value !== null
 
 export function createSpotifyApi({
     tokens,
-    fetch: fetchFn = fetch
+    fetch: fetchFn = fetch,
 }: {
     tokens: TokenSource
     fetch?: typeof fetch
@@ -202,29 +202,29 @@ export function createSpotifyApi({
 
     /** A request with the account's token. A 401 gets one retry with a fresh token. */
     async function request(
-        method: 'GET' | 'PUT' | 'POST' | 'DELETE',
+        method: "GET" | "PUT" | "POST" | "DELETE",
         accountId: string,
         path: string,
         body?: unknown,
-        retry = true
+        retry = true,
     ): Promise<Response> {
         if (Date.now() < pausedUntil)
-            throw new SpotifyError('Spotify asked to wait (rate limit)', 429)
+            throw new SpotifyError("Spotify asked to wait (rate limit)", 429)
         const response = await fetchFn(`${API}${path}`, {
             method,
             headers: {
                 authorization: `Bearer ${await tokens.accessToken(accountId)}`,
-                ...(body !== undefined && { 'content-type': 'application/json' })
+                ...(body !== undefined && { "content-type": "application/json" }),
             },
             body: body === undefined ? undefined : JSON.stringify(body),
-            signal: AbortSignal.timeout(TIMEOUT_MS)
+            signal: AbortSignal.timeout(TIMEOUT_MS),
         })
         if (response.status === 401 && retry) {
             await tokens.invalidateAccessToken(accountId)
             return request(method, accountId, path, body, false)
         }
         if (response.status === 429) {
-            const seconds = Number(response.headers.get('retry-after')) || RETRY_AFTER_DEFAULT_S
+            const seconds = Number(response.headers.get("retry-after")) || RETRY_AFTER_DEFAULT_S
             pausedUntil = Date.now() + Math.min(seconds, 3600) * 1000
         }
         return response
@@ -233,16 +233,16 @@ export function createSpotifyApi({
     // The path holds only IDs and the search query, never a token
     const failed = (method: string, path: string, response: Response) =>
         new SpotifyError(
-            `Spotify ${method} ${path.split('?')[0]} failed: ${response.status}`,
-            response.status
+            `Spotify ${method} ${path.split("?")[0]} failed: ${response.status}`,
+            response.status,
         )
 
     /** GET with the account's token; null for 404. */
     async function get<T>(accountId: string, path: string): Promise<T | null> {
-        const response = await request('GET', accountId, path)
+        const response = await request("GET", accountId, path)
         // A malformed ID gets 400 "invalid id": as unknown as one that does not exist
         if (response.status === 404 || response.status === 400) return null
-        if (!response.ok) throw failed('GET', path, response)
+        if (!response.ok) throw failed("GET", path, response)
         return (await response.json()) as T
     }
 
@@ -251,10 +251,10 @@ export function createSpotifyApi({
      * asked for is gone), 403 when it may not be controlled (no Premium, or a restricted device).
      */
     async function command(
-        method: 'PUT' | 'POST',
+        method: "PUT" | "POST",
         accountId: string,
         path: string,
-        body?: unknown
+        body?: unknown,
     ) {
         const response = await request(method, accountId, path, body)
         await response.body?.cancel()
@@ -262,11 +262,11 @@ export function createSpotifyApi({
     }
 
     const trackUri = (trackId: string) => {
-        if (!SPOTIFY_ID.test(trackId)) throw new Error('Not a Spotify track ID')
+        if (!SPOTIFY_ID.test(trackId)) throw new Error("Not a Spotify track ID")
         return `spotify:track:${trackId}`
     }
     const deviceParam = (deviceId: string | undefined) =>
-        deviceId ? `device_id=${encodeURIComponent(deviceId)}` : ''
+        deviceId ? `device_id=${encodeURIComponent(deviceId)}` : ""
 
     return {
         /** Up to 10 tracks, albums or artists for a query; the lists of the other types are empty. */
@@ -274,7 +274,7 @@ export function createSpotifyApi({
             const params = new URLSearchParams({
                 q: query,
                 type,
-                limit: String(SEARCH_LIMIT)
+                limit: String(SEARCH_LIMIT),
             })
             const json = await get<{
                 tracks?: Page<TrackJson>
@@ -287,8 +287,8 @@ export function createSpotifyApi({
                 artists: (json?.artists?.items ?? []).filter(present).map((artist) => ({
                     id: artist.id,
                     name: artist.name,
-                    imageUrl: pickImage(artist.images)
-                }))
+                    imageUrl: pickImage(artist.images),
+                })),
             }
         },
 
@@ -300,12 +300,12 @@ export function createSpotifyApi({
         /** An album with its tracks (up to 100). */
         async album(
             accountId: string,
-            albumId: string
+            albumId: string,
         ): Promise<{ album: SpotifyAlbum; tracks: SpotifyTrack[] } | null> {
             if (!SPOTIFY_ID.test(albumId)) return null
             const json = await get<AlbumJson & { tracks: Page<TrackJson> }>(
                 accountId,
-                `/albums/${albumId}`
+                `/albums/${albumId}`,
             )
             if (!json) return null
             const items = [...json.tracks.items]
@@ -313,11 +313,11 @@ export function createSpotifyApi({
             while (next && items.length < ALBUM_TRACKS_MAX) {
                 const params = new URLSearchParams({
                     limit: String(ALBUM_TRACKS_LIMIT),
-                    offset: String(items.length)
+                    offset: String(items.length),
                 })
                 const page = await get<Page<TrackJson>>(
                     accountId,
-                    `/albums/${albumId}/tracks?${params}`
+                    `/albums/${albumId}/tracks?${params}`,
                 )
                 if (!page || page.items.length === 0) break
                 items.push(...page.items)
@@ -328,7 +328,7 @@ export function createSpotifyApi({
                 tracks: items
                     .slice(0, ALBUM_TRACKS_MAX)
                     .map((item) => toTrack(item, json))
-                    .filter(present)
+                    .filter(present),
             }
         },
 
@@ -339,13 +339,13 @@ export function createSpotifyApi({
         async artistAlbums(accountId: string, artistId: string): Promise<SpotifyAlbum[] | null> {
             if (!SPOTIFY_ID.test(artistId)) return null
             const groups = await Promise.all(
-                (['album', 'single'] as const).map((group) => {
+                (["album", "single"] as const).map((group) => {
                     const params = new URLSearchParams({
                         include_groups: group,
-                        limit: String(ARTIST_ALBUMS_LIMIT)
+                        limit: String(ARTIST_ALBUMS_LIMIT),
                     })
                     return get<Page<AlbumJson>>(accountId, `/artists/${artistId}/albums?${params}`)
-                })
+                }),
             )
             if (groups.some((page) => page === null)) return null
             const merged = new Map<string, SpotifyAlbum>()
@@ -353,19 +353,19 @@ export function createSpotifyApi({
                 for (const item of page?.items ?? []) {
                     if (!item) continue
                     const found = toAlbum(item)
-                    if (found.type !== 'compilation') merged.set(found.id, found)
+                    if (found.type !== "compilation") merged.set(found.id, found)
                 }
             return [...merged.values()]
-                .sort((a, b) => (b.releaseDate ?? '').localeCompare(a.releaseDate ?? ''))
+                .sort((a, b) => (b.releaseDate ?? "").localeCompare(a.releaseDate ?? ""))
                 .slice(0, ARTIST_ALBUMS_LIMIT)
         },
 
         /** What the account plays; null when it has no active device. */
         async playerState(accountId: string): Promise<PlayerState | null> {
-            const path = '/me/player'
-            const response = await request('GET', accountId, path)
+            const path = "/me/player"
+            const response = await request("GET", accountId, path)
             if (response.status === 204) return null
-            if (!response.ok) throw failed('GET', path, response)
+            if (!response.ok) throw failed("GET", path, response)
             const json = (await response.json()) as PlayerJson | null
             if (!json) return null
             const item = json.item && toTrack(json.item)
@@ -374,65 +374,65 @@ export function createSpotifyApi({
                 isPlaying: json.is_playing,
                 trackId: item?.id ?? null,
                 progressMs: json.progress_ms ?? 0,
-                durationMs: item?.durationMs ?? 0
+                durationMs: item?.durationMs ?? 0,
             }
         },
 
         /** The devices the account can play on. */
         async devices(accountId: string): Promise<PlayerDevice[]> {
-            const json = await get<{ devices: DeviceJson[] }>(accountId, '/me/player/devices')
+            const json = await get<{ devices: DeviceJson[] }>(accountId, "/me/player/devices")
             return (json?.devices ?? []).map((device) => ({
                 id: device.id,
                 name: device.name,
                 type: device.type,
                 isActive: device.is_active,
-                isRestricted: device.is_restricted
+                isRestricted: device.is_restricted,
             }))
         },
 
         /** The tracks in Spotify's queue, after the one that plays (episodes left out). */
         async userQueue(accountId: string): Promise<string[]> {
-            const json = await get<{ queue?: (TrackJson | null)[] }>(accountId, '/me/player/queue')
+            const json = await get<{ queue?: (TrackJson | null)[] }>(accountId, "/me/player/queue")
             return (json?.queue ?? []).flatMap((item) => toTrack(item)?.id ?? [])
         },
 
         /** Plays a track right away, on the given device or the active one. */
         async play(accountId: string, trackId: string, deviceId?: string) {
             const query = deviceParam(deviceId)
-            await command('PUT', accountId, `/me/player/play${query && '?' + query}`, {
-                uris: [trackUri(trackId)]
+            await command("PUT", accountId, `/me/player/play${query && "?" + query}`, {
+                uris: [trackUri(trackId)],
             })
         },
 
         /** Moves playback to another device; `play` starts it there, else it keeps its state. */
         async transfer(accountId: string, deviceId: string, play: boolean) {
-            await command('PUT', accountId, '/me/player', { device_ids: [deviceId], play })
+            await command("PUT", accountId, "/me/player", { device_ids: [deviceId], play })
         },
 
         /** Appends a track to Spotify's queue, after what is playing and queued already. */
         async queue(accountId: string, trackId: string) {
             const params = new URLSearchParams({ uri: trackUri(trackId) })
-            await command('POST', accountId, `/me/player/queue?${params}`)
+            await command("POST", accountId, `/me/player/queue?${params}`)
         },
 
         /** Skips to the next track in Spotify's queue. */
         async next(accountId: string) {
-            await command('POST', accountId, '/me/player/next')
+            await command("POST", accountId, "/me/player/next")
         },
 
         /** Creates a private, collaborative playlist of the account; returns its ID. */
         async createPlaylist(accountId: string, name: string, description: string) {
-            const path = '/me/playlists'
-            const response = await request('POST', accountId, path, {
+            const path = "/me/playlists"
+            const response = await request("POST", accountId, path, {
                 name,
                 description,
                 public: false,
-                collaborative: true
+                collaborative: true,
             })
-            if (!response.ok) throw failed('POST', path, response)
+            if (!response.ok) throw failed("POST", path, response)
             const json = (await response.json()) as { id?: unknown }
-            if (typeof json.id !== 'string' || !SPOTIFY_ID.test(json.id))
-                throw new SpotifyError('Spotify sent no playlist ID', 502)
+            if (typeof json.id !== "string" || !SPOTIFY_ID.test(json.id))
+                throw new SpotifyError("Spotify sent no playlist ID", 502)
             return json.id
         },
 
@@ -441,7 +441,7 @@ export function createSpotifyApi({
             if (!SPOTIFY_ID.test(playlistId)) return null
             const json = await get<{ snapshot_id?: string }>(
                 accountId,
-                `/playlists/${playlistId}?fields=snapshot_id`
+                `/playlists/${playlistId}?fields=snapshot_id`,
             )
             return json?.snapshot_id ?? null
         },
@@ -454,23 +454,23 @@ export function createSpotifyApi({
         async playlistItems(
             accountId: string,
             playlistId: string,
-            offset = 0
+            offset = 0,
         ): Promise<{ items: PlaylistEntry[]; next: number | null } | null> {
             if (!SPOTIFY_ID.test(playlistId)) return null
             const params = new URLSearchParams({
                 limit: String(PLAYLIST_ITEMS_LIMIT),
-                offset: String(offset)
+                offset: String(offset),
             })
             const json = await get<Page<PlaylistItemJson>>(
                 accountId,
-                `/playlists/${playlistId}/items?${params}`
+                `/playlists/${playlistId}/items?${params}`,
             )
             if (!json) return null
             const items = json.items.flatMap((entry) => {
                 const track = toTrack(entry?.item ?? entry?.track ?? null)
                 if (!track) return []
                 const addedBy = entry?.added_by?.id || null
-                const addedAt = Date.parse(entry?.added_at ?? '')
+                const addedAt = Date.parse(entry?.added_at ?? "")
                 return [{ track, addedBy, addedAt: new Date(Number.isNaN(addedAt) ? 0 : addedAt) }]
             })
             return { items, next: json.next ? offset + PLAYLIST_ITEMS_LIMIT : null }
@@ -481,16 +481,16 @@ export function createSpotifyApi({
          * occur in it: Spotify takes no positions. Returns the playlist's new version.
          */
         async removeFromPlaylist(accountId: string, playlistId: string, trackIds: string[]) {
-            if (!SPOTIFY_ID.test(playlistId)) throw new Error('Not a Spotify playlist ID')
-            if (trackIds.length > PLAYLIST_REMOVE_LIMIT) throw new Error('Too many tracks')
+            if (!SPOTIFY_ID.test(playlistId)) throw new Error("Not a Spotify playlist ID")
+            if (trackIds.length > PLAYLIST_REMOVE_LIMIT) throw new Error("Too many tracks")
             const path = `/playlists/${playlistId}/items`
-            const response = await request('DELETE', accountId, path, {
-                items: trackIds.map((id) => ({ uri: trackUri(id) }))
+            const response = await request("DELETE", accountId, path, {
+                items: trackIds.map((id) => ({ uri: trackUri(id) })),
             })
-            if (!response.ok) throw failed('DELETE', path, response)
+            if (!response.ok) throw failed("DELETE", path, response)
             const json = (await response.json().catch(() => ({}))) as { snapshot_id?: string }
             return json.snapshot_id ?? null
-        }
+        },
     }
 }
 

@@ -1,13 +1,13 @@
 <script lang="ts">
-    import MonitorSpeakerIcon from '@lucide/svelte/icons/monitor-speaker'
-    import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw'
-    import { errorMessage, runAction } from '#lib/actions.ts'
-    import StatusBadge from '#lib/components/status-badge.svelte'
-    import { Button } from '#lib/components/ui/button/index.js'
-    import * as Dialog from '#lib/components/ui/dialog/index.js'
-    import { Skeleton } from '#lib/components/ui/skeleton/index.js'
-    import { m } from '#lib/paraglide/messages.js'
-    import type { PlayerDevice } from '#lib/server/spotify/api.ts'
+    import MonitorSpeakerIcon from "@lucide/svelte/icons/monitor-speaker"
+    import RefreshCwIcon from "@lucide/svelte/icons/refresh-cw"
+    import { errorMessage, runAction } from "#lib/actions.ts"
+    import StatusBadge from "#lib/components/status-badge.svelte"
+    import { Button } from "#lib/components/ui/button/index.js"
+    import * as Dialog from "#lib/components/ui/dialog/index.js"
+    import { Skeleton } from "#lib/components/ui/skeleton/index.js"
+    import { m } from "#lib/paraglide/messages.js"
+    import type { PlayerDevice } from "#lib/server/spotify/api.ts"
 
     /** For the host: the devices the playing account can play on, to start or move playback. */
     let { sessionId, account }: { sessionId: string; account: string } = $props()
@@ -32,10 +32,10 @@
     async function choose(device: PlayerDevice) {
         if (!device.id) return
         busy = device.id
-        const done = await runAction('play', { device: device.id }, (data) =>
-            data?.played === 'nothing'
+        const done = await runAction("play", { device: device.id }, (data) =>
+            data?.played === "nothing"
                 ? m.playing_nothing()
-                : m.playing_device_moved({ device: device.name })
+                : m.playing_device_moved({ device: device.name }),
         )
         busy = null
         if (done) open = false

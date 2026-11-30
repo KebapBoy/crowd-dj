@@ -1,10 +1,10 @@
-import { and, eq, isNull } from 'drizzle-orm'
-import { trackView, type TrackView } from './catalog'
-import type { Database } from './db/open'
-import { play, profile, track, type Playback, type Session } from './db/schema'
-import type { Live, PlayerProblem } from './engine'
-import type { Picker } from './picker'
-import type { Skips, VoteTally } from './skips'
+import { and, eq, isNull } from "drizzle-orm"
+import { trackView, type TrackView } from "./catalog"
+import type { Database } from "./db/open"
+import { play, profile, track, type Playback, type Session } from "./db/schema"
+import type { Live, PlayerProblem } from "./engine"
+import type { Picker } from "./picker"
+import type { Skips, VoteTally } from "./skips"
 
 /** A track of the session, with whose turn it is. */
 export interface SessionTrack {
@@ -57,7 +57,7 @@ export function createPlayingView({
     picker,
     skips,
     live,
-    now = () => new Date()
+    now = () => new Date(),
 }: {
     db: Database
     picker: Picker
@@ -70,7 +70,7 @@ export function createPlayingView({
         trackId: string,
         profileId: string | null,
         anonymous: boolean,
-        viewerId: string | null
+        viewerId: string | null,
     ): Promise<SessionTrack | null> {
         const [row] = await db
             .select({ track, name: profile.name })
@@ -84,7 +84,7 @@ export function createPlayingView({
             track: trackView(row.track),
             // Switching anonymity off shows nothing that came while it was on
             by: session.anonymous || anonymous || mine ? null : (row.name ?? null),
-            mine
+            mine,
         }
     }
 
@@ -98,16 +98,16 @@ export function createPlayingView({
                 .where(and(eq(play.sessionId, session.id), isNull(play.endedAt)))
             const currentPlay = rows.find((row) => row.startedAt)
             const queuedPlay = rows.find((row) => !row.startedAt)
-            const state = session.playback === 'playing' ? live(session.id) : null
+            const state = session.playback === "playing" ? live(session.id) : null
 
-            let current: PlayingView['current'] = null
+            let current: PlayingView["current"] = null
             if (currentPlay) {
                 const described = await describe(
                     session,
                     currentPlay.trackId,
                     currentPlay.profileId,
                     currentPlay.anonymous,
-                    viewerId
+                    viewerId,
                 )
                 const known = state?.trackId === currentPlay.trackId
                 const durationMs = known ? state.durationMs : 0
@@ -115,12 +115,12 @@ export function createPlayingView({
                     ? Math.min(
                           durationMs,
                           state.progressMs +
-                              (state.isPlaying ? now().getTime() - state.at.getTime() : 0)
+                              (state.isPlaying ? now().getTime() - state.at.getTime() : 0),
                       )
                     : 0
                 // Only while it plays: the engine skips nothing otherwise, and a skip would start
                 // music paused in Spotify again
-                const skippable = session.playback === 'playing' && known && state.isPlaying
+                const skippable = session.playback === "playing" && known && state.isPlaying
                 const canSkip =
                     skippable &&
                     (viewer.isHost ||
@@ -137,11 +137,11 @@ export function createPlayingView({
                         durationMs,
                         isPlaying: known && state.isPlaying,
                         canSkip,
-                        votes: canVote ? await skips.tally(session, currentPlay, viewerId) : null
+                        votes: canVote ? await skips.tally(session, currentPlay, viewerId) : null,
                     }
             }
 
-            let next: PlayingView['next'] = null
+            let next: PlayingView["next"] = null
             const upcoming = queuedPlay ?? (await picker.next(session))
             if (upcoming) {
                 const described = await describe(
@@ -149,7 +149,7 @@ export function createPlayingView({
                     upcoming.trackId,
                     upcoming.profileId,
                     upcoming.anonymous,
-                    viewerId
+                    viewerId,
                 )
                 if (described) next = { ...described, queued: queuedPlay !== undefined }
             }
@@ -165,9 +165,9 @@ export function createPlayingView({
                     !state.problem &&
                     state.isPlaying &&
                     state.trackId !== queuedPlay?.trackId,
-                next
+                next,
             }
-        }
+        },
     }
 }
 

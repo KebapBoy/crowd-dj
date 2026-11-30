@@ -1,9 +1,9 @@
-import { and, eq, isNotNull, isNull, lte, ne, notExists, or, sql } from 'drizzle-orm'
-import { alias } from 'drizzle-orm/sqlite-core'
-import { hashToken, randomId, randomToken } from './crypto'
-import type { Database } from './db/open'
-import { profile } from './db/schema'
-import { NAME_MAX_LENGTH } from '../limits'
+import { and, eq, isNotNull, isNull, lte, ne, notExists, or, sql } from "drizzle-orm"
+import { alias } from "drizzle-orm/sqlite-core"
+import { hashToken, randomId, randomToken } from "./crypto"
+import type { Database } from "./db/open"
+import { profile } from "./db/schema"
+import { NAME_MAX_LENGTH } from "../limits"
 
 /** What pages may see of a profile: never the token. */
 export interface ProfileView {
@@ -27,7 +27,7 @@ const SPOTIFY_USER_ID = /^[0-9A-Za-z._-]{1,64}$/
  * Spotify URI (`spotify:user:<id>`); null for anything else.
  */
 export function parseSpotifyUser(value: unknown): string | null {
-    if (typeof value !== 'string') return null
+    if (typeof value !== "string") return null
     const text = value.trim()
     let id: string | undefined
     const uri = /^spotify:user:([^:\s]+)$/.exec(text)
@@ -39,7 +39,7 @@ export function parseSpotifyUser(value: unknown): string | null {
         } catch {
             return null
         }
-        if (url.protocol !== 'https:' || url.hostname !== 'open.spotify.com') return null
+        if (url.protocol !== "https:" || url.hostname !== "open.spotify.com") return null
         id = /^\/(?:intl-[a-z]{2}(?:-[A-Za-z]{2})?\/)?user\/([^/]+)\/?$/.exec(url.pathname)?.[1]
     }
     if (!id) return null
@@ -56,15 +56,15 @@ export function parseSpotifyUser(value: unknown): string | null {
  * without surrounding or repeated whitespace, or null when it is empty or too long.
  */
 export function normalizeName(value: unknown): string | null {
-    if (typeof value !== 'string') return null
+    if (typeof value !== "string") return null
     const name = cleanName(value)
     return name && name.length <= NAME_MAX_LENGTH ? name : null
 }
 
 function cleanName(value: string): string {
     return value
-        .replace(/[\p{Cc}\p{Cf}]/gu, ' ')
-        .replace(/\s+/g, ' ')
+        .replace(/[\p{Cc}\p{Cf}]/gu, " ")
+        .replace(/\s+/g, " ")
         .trim()
 }
 
@@ -73,7 +73,7 @@ function cleanName(value: string): string {
  * their username (the Spotify user ID) when there is no display name; cut to the longest name.
  */
 export function spotifyProfileName(account: { id: string; displayName: string | null }): string {
-    const firstName = cleanName(account.displayName ?? '').split(' ')[0]
+    const firstName = cleanName(account.displayName ?? "").split(" ")[0]
     return (firstName || cleanName(account.id)).slice(0, NAME_MAX_LENGTH)
 }
 
@@ -81,11 +81,11 @@ const view = (row: typeof profile.$inferSelect): ProfileView => ({
     id: row.id,
     name: row.name,
     spotifyUserId: row.spotifyUserId,
-    spotifyVerifiedUntil: row.spotifyVerifiedUntil
+    spotifyVerifiedUntil: row.spotifyVerifiedUntil,
 })
 
 export function createProfiles({ db, now = () => new Date() }: { db: Database; now?: () => Date }) {
-    const other = alias(profile, 'other')
+    const other = alias(profile, "other")
     /** Another profile that is linked to the Spotify user. */
     const heldByOther = (profileId: string, spotifyUserId: string) =>
         db
@@ -101,14 +101,14 @@ export function createProfiles({ db, now = () => new Date() }: { db: Database; n
             await db.insert(profile).values(row)
             return {
                 profile: { id: row.id, name, spotifyUserId: null, spotifyVerifiedUntil: null },
-                token
+                token,
             }
         },
 
         /** The profile a cookie or personal link belongs to. */
         async forToken(token: string): Promise<ProfileView | null> {
             const row = await db.query.profile.findFirst({
-                where: eq(profile.tokenHash, hashToken(token))
+                where: eq(profile.tokenHash, hashToken(token)),
             })
             return row ? view(row) : null
         },
@@ -127,7 +127,10 @@ export function createProfiles({ db, now = () => new Date() }: { db: Database; n
                 .update(profile)
                 .set({ spotifyUserId, spotifyVerifiedUntil: null })
                 .where(
-                    and(eq(profile.id, profileId), notExists(heldByOther(profileId, spotifyUserId)))
+                    and(
+                        eq(profile.id, profileId),
+                        notExists(heldByOther(profileId, spotifyUserId)),
+                    ),
                 )
             return result.rowsAffected > 0
         },
@@ -150,7 +153,7 @@ export function createProfiles({ db, now = () => new Date() }: { db: Database; n
         async claimSpotify(
             profileId: string,
             spotifyUserId: string,
-            until: Date
+            until: Date,
         ): Promise<boolean> {
             const [, claimed] = await db.batch([
                 db
@@ -162,23 +165,23 @@ export function createProfiles({ db, now = () => new Date() }: { db: Database; n
                             ne(profile.id, profileId),
                             or(
                                 isNull(profile.spotifyVerifiedUntil),
-                                lte(profile.spotifyVerifiedUntil, now())
-                            )
-                        )
+                                lte(profile.spotifyVerifiedUntil, now()),
+                            ),
+                        ),
                     ),
                 db
                     .update(profile)
                     .set({
                         spotifyUserId,
                         spotifyVerifiedUntil: sql`max(coalesce(case when ${profile.spotifyUserId} = ${spotifyUserId}
-                            then ${profile.spotifyVerifiedUntil} end, 0), ${until.getTime()})`
+                            then ${profile.spotifyVerifiedUntil} end, 0), ${until.getTime()})`,
                     })
                     .where(
                         and(
                             eq(profile.id, profileId),
-                            notExists(heldByOther(profileId, spotifyUserId))
-                        )
-                    )
+                            notExists(heldByOther(profileId, spotifyUserId)),
+                        ),
+                    ),
             ])
             return claimed.rowsAffected > 0
         },
@@ -195,8 +198,8 @@ export function createProfiles({ db, now = () => new Date() }: { db: Database; n
                     and(
                         eq(profile.id, profileId),
                         eq(profile.spotifyUserId, spotifyUserId),
-                        isNotNull(profile.spotifyVerifiedUntil)
-                    )
+                        isNotNull(profile.spotifyVerifiedUntil),
+                    ),
                 )
         },
 
@@ -208,10 +211,10 @@ export function createProfiles({ db, now = () => new Date() }: { db: Database; n
                 .where(
                     and(
                         eq(profile.spotifyUserId, spotifyUserId),
-                        isNotNull(profile.spotifyVerifiedUntil)
-                    )
+                        isNotNull(profile.spotifyVerifiedUntil),
+                    ),
                 )
-        }
+        },
     }
 }
 

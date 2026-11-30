@@ -3,8 +3,8 @@
  * tokens is the job of `accounts.ts`.
  */
 
-const ACCOUNTS = 'https://accounts.spotify.com'
-const API = 'https://api.spotify.com/v1'
+const ACCOUNTS = "https://accounts.spotify.com"
+const API = "https://api.spotify.com/v1"
 
 /**
  * What the account that plays a session has to allow: reading and controlling its playback. A
@@ -12,20 +12,20 @@ const API = 'https://api.spotify.com/v1'
  * that plays asks for these: the host's player, or the host's own account when it plays itself.
  * The host's own account also asks for `INBOX_SCOPES` once the host sets up an inbox.
  */
-export const PLAYBACK_SCOPES = ['user-read-playback-state', 'user-modify-playback-state'] as const
+export const PLAYBACK_SCOPES = ["user-read-playback-state", "user-modify-playback-state"] as const
 
 /**
  * What a host's own account allows when the host sets up an inbox: creating a collaborative
  * playlist (Spotify asks for both modify scopes for that), reading its items and removing some.
  */
 export const INBOX_SCOPES = [
-    'playlist-read-private',
-    'playlist-modify-private',
-    'playlist-modify-public'
+    "playlist-read-private",
+    "playlist-modify-private",
+    "playlist-modify-public",
 ] as const
 
 const grants = (scope: string, wanted: readonly string[]) => {
-    const granted = new Set(scope.split(' '))
+    const granted = new Set(scope.split(" "))
     return wanted.every((name) => granted.has(name))
 }
 
@@ -64,10 +64,10 @@ export class SpotifyError extends Error {
     constructor(
         message: string,
         readonly status: number,
-        readonly invalidGrant = false
+        readonly invalidGrant = false,
     ) {
         super(message)
-        this.name = 'SpotifyError'
+        this.name = "SpotifyError"
     }
 }
 
@@ -78,74 +78,74 @@ export function authorizeUrl(
         state: string
         scopes?: readonly string[]
         showDialog?: boolean
-    }
+    },
 ): string {
     const params = new URLSearchParams({
-        response_type: 'code',
+        response_type: "code",
         client_id: client.clientId,
         redirect_uri: options.redirectUri,
-        state: options.state
+        state: options.state,
     })
     // Without a scope Spotify grants only what is public: the profile and the catalog
-    if (options.scopes?.length) params.set('scope', options.scopes.join(' '))
+    if (options.scopes?.length) params.set("scope", options.scopes.join(" "))
     // Shows "Not you?" so another account than the one signed in at spotify.com can be connected
-    if (options.showDialog) params.set('show_dialog', 'true')
+    if (options.showDialog) params.set("show_dialog", "true")
     return `${ACCOUNTS}/authorize?${params}`
 }
 
 async function tokenRequest(client: OAuthClient, body: Record<string, string>) {
     const response = await (client.fetch ?? fetch)(`${ACCOUNTS}/api/token`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-            'content-type': 'application/x-www-form-urlencoded',
-            authorization: `Basic ${Buffer.from(`${client.clientId}:${client.clientSecret}`).toString('base64')}`
+            "content-type": "application/x-www-form-urlencoded",
+            authorization: `Basic ${Buffer.from(`${client.clientId}:${client.clientSecret}`).toString("base64")}`,
         },
-        body: new URLSearchParams(body)
+        body: new URLSearchParams(body),
     })
     const json = (await response.json().catch(() => ({}))) as Record<string, unknown>
     if (!response.ok) {
         // Never put the response into the message as it is: it might echo a token
-        const code = typeof json.error === 'string' ? json.error : 'unknown_error'
+        const code = typeof json.error === "string" ? json.error : "unknown_error"
         throw new SpotifyError(
             `Spotify token request failed: ${response.status} ${code}`,
             response.status,
-            code === 'invalid_grant'
+            code === "invalid_grant",
         )
     }
     return {
         accessToken: String(json.access_token),
-        refreshToken: typeof json.refresh_token === 'string' ? json.refresh_token : undefined,
+        refreshToken: typeof json.refresh_token === "string" ? json.refresh_token : undefined,
         expiresIn: Number(json.expires_in) || 3600,
-        scope: typeof json.scope === 'string' ? json.scope : ''
+        scope: typeof json.scope === "string" ? json.scope : "",
     } satisfies TokenResponse
 }
 
 export function exchangeCode(
     client: OAuthClient,
     code: string,
-    redirectUri: string
+    redirectUri: string,
 ): Promise<TokenResponse> {
     return tokenRequest(client, {
-        grant_type: 'authorization_code',
+        grant_type: "authorization_code",
         code,
-        redirect_uri: redirectUri
+        redirect_uri: redirectUri,
     })
 }
 
 export function refreshAccessToken(
     client: OAuthClient,
-    refreshToken: string
+    refreshToken: string,
 ): Promise<TokenResponse> {
-    return tokenRequest(client, { grant_type: 'refresh_token', refresh_token: refreshToken })
+    return tokenRequest(client, { grant_type: "refresh_token", refresh_token: refreshToken })
 }
 
 /** `GET /me`. A 403 here usually means the user is not on the app's allowlist. */
 export async function getProfile(
     accessToken: string,
-    fetchFn: typeof fetch = fetch
+    fetchFn: typeof fetch = fetch,
 ): Promise<SpotifyProfile> {
     const response = await fetchFn(`${API}/me`, {
-        headers: { authorization: `Bearer ${accessToken}` }
+        headers: { authorization: `Bearer ${accessToken}` },
     })
     if (!response.ok)
         throw new SpotifyError(`Spotify GET /me failed: ${response.status}`, response.status)
@@ -159,6 +159,6 @@ export async function getProfile(
     return {
         id: json.id,
         displayName: json.display_name || null,
-        imageUrl: images[0]?.url ?? null
+        imageUrl: images[0]?.url ?? null,
     }
 }

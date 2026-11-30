@@ -1,36 +1,36 @@
 <script lang="ts">
-    import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left'
-    import CheckIcon from '@lucide/svelte/icons/check'
-    import CircleAlertIcon from '@lucide/svelte/icons/circle-alert'
-    import LoaderIcon from '@lucide/svelte/icons/loader-circle'
-    import { invalidateAll } from '$app/navigation'
-    import { resolve } from '$app/paths'
-    import InboxCreate from '#lib/components/inbox-create.svelte'
-    import InboxSettings from '#lib/components/inbox-settings.svelte'
-    import SessionSettings, { type SaveStatus } from '#lib/components/session-settings.svelte'
-    import { Button } from '#lib/components/ui/button/index.js'
-    import * as Card from '#lib/components/ui/card/index.js'
-    import { m } from '#lib/paraglide/messages.js'
-    import { cn } from '#lib/utils.ts'
-    import type { PageProps } from './$types'
+    import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left"
+    import CheckIcon from "@lucide/svelte/icons/check"
+    import CircleAlertIcon from "@lucide/svelte/icons/circle-alert"
+    import LoaderIcon from "@lucide/svelte/icons/loader-circle"
+    import { invalidateAll } from "$app/navigation"
+    import { resolve } from "$app/paths"
+    import InboxCreate from "#lib/components/inbox-create.svelte"
+    import InboxSettings from "#lib/components/inbox-settings.svelte"
+    import SessionSettings, { type SaveStatus } from "#lib/components/session-settings.svelte"
+    import { Button } from "#lib/components/ui/button/index.js"
+    import * as Card from "#lib/components/ui/card/index.js"
+    import { m } from "#lib/paraglide/messages.js"
+    import { cn } from "#lib/utils.ts"
+    import type { PageProps } from "./$types"
 
     let { data }: PageProps = $props()
 
-    let status = $state<SaveStatus>('idle')
+    let status = $state<SaveStatus>("idle")
 
     // Settings changed elsewhere (another device of the host) are loaded when the page shows again,
     // so the next change here does not send old values back; not while a save runs
     $effect(() => {
         const visible = () => {
-            if (document.visibilityState === 'visible' && status !== 'saving') invalidateAll()
+            if (document.visibilityState === "visible" && status !== "saving") invalidateAll()
         }
-        document.addEventListener('visibilitychange', visible)
-        return () => document.removeEventListener('visibilitychange', visible)
+        document.addEventListener("visibilitychange", visible)
+        return () => document.removeEventListener("visibilitychange", visible)
     })
 
     /** Lets the host's account hold inbox playlists, then creates this session's. */
     const inboxAllowHref = $derived(
-        `${resolve('/auth/allow-inbox')}?session=${encodeURIComponent(data.session.id)}`
+        `${resolve("/auth/allow-inbox")}?session=${encodeURIComponent(data.session.id)}`,
     )
 </script>
 
@@ -45,7 +45,7 @@
     >
         <Button
             variant="ghost"
-            href={resolve('/s/[id]', { id: data.session.id })}
+            href={resolve("/s/[id]", { id: data.session.id })}
             class="h-11 sm:h-8"
         >
             <ArrowLeftIcon data-icon="inline-start" />
@@ -53,18 +53,18 @@
         </Button>
         <p
             class={cn(
-                'flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground',
-                status === 'failed' && 'text-destructive'
+                "flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground",
+                status === "failed" && "text-destructive",
             )}
             aria-live="polite"
         >
-            {#if status === 'saving'}
+            {#if status === "saving"}
                 <LoaderIcon class="size-4 shrink-0 animate-spin" aria-hidden="true" />
                 {m.session_settings_saving()}
-            {:else if status === 'saved'}
+            {:else if status === "saved"}
                 <CheckIcon class="size-4 shrink-0 text-primary" aria-hidden="true" />
                 {m.session_settings_saved()}
-            {:else if status === 'failed'}
+            {:else if status === "failed"}
                 <CircleAlertIcon class="size-4 shrink-0" aria-hidden="true" />
                 {m.session_settings_not_saved()}
             {/if}

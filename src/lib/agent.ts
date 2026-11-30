@@ -1,4 +1,4 @@
-import { createAgent, registerTools } from '@ui-sdk/svelte/agent'
+import { createAgent, registerTools } from "@ui-sdk/svelte/agent"
 
 /** Asks the person whether the agent may do what a `data-agent-confirm` sentence describes. */
 export type AskPerson = (sentence: string, signal: AbortSignal) => Promise<boolean>
@@ -12,7 +12,7 @@ export type AskPerson = (sentence: string, signal: AbortSignal) => Promise<boole
  */
 export function connectAgents(ask: AskPerson): () => void {
     const agent = createAgent({
-        allow: (step, { signal }) => (step.confirm ? ask(step.confirm, signal) : true)
+        allow: (step, { signal }) => (step.confirm ? ask(step.confirm, signal) : true),
     })
     // The bridge's allow above already decides every step, the marked ones with the person
     return registerTools(agent, { allow: () => true })

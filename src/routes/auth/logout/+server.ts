@@ -1,6 +1,6 @@
-import { redirect } from '@sveltejs/kit'
-import { accounts, LOGIN_COOKIE, profiles } from '#lib/server/app.ts'
-import type { RequestHandler } from './$types'
+import { redirect } from "@sveltejs/kit"
+import { accounts, LOGIN_COOKIE, profiles } from "#lib/server/app.ts"
+import type { RequestHandler } from "./$types"
 
 /**
  * Signs this browser out (the stored Spotify tokens stay, so sessions keep playing). Its profile
@@ -11,6 +11,6 @@ export const POST: RequestHandler = async ({ cookies, locals }) => {
     if (token) await accounts.deleteLogin(token)
     if (locals.account && locals.profile)
         await profiles.releaseSpotify(locals.profile.id, locals.account.id)
-    cookies.delete(LOGIN_COOKIE, { path: '/' })
-    redirect(303, '/')
+    cookies.delete(LOGIN_COOKIE, { path: "/" })
+    redirect(303, "/")
 }

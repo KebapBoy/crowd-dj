@@ -1,21 +1,21 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { eq } from 'drizzle-orm'
-import { migrateDatabase } from './db/migrate'
-import { openDatabase, type Database } from './db/open'
-import { play, session as sessionTable, spotifyAccount, track, wish } from './db/schema'
-import { createEngine, QUEUE_AHEAD_MS, type PlayerApi } from './engine'
-import { createEvents } from './events'
-import { createPicker } from './picker'
-import { createPlayingView } from './playing'
-import { createPools } from './pools'
-import { createProfiles } from './profiles'
-import { createSessions } from './sessions'
-import { createSkips } from './skips'
-import type { PlayerState } from './spotify/api'
-import { SpotifyError } from './spotify/oauth'
-import { createWishes } from './wishes'
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { eq } from "drizzle-orm"
+import { migrateDatabase } from "./db/migrate"
+import { openDatabase, type Database } from "./db/open"
+import { play, session as sessionTable, spotifyAccount, track, wish } from "./db/schema"
+import { createEngine, QUEUE_AHEAD_MS, type PlayerApi } from "./engine"
+import { createEvents } from "./events"
+import { createPicker } from "./picker"
+import { createPlayingView } from "./playing"
+import { createPools } from "./pools"
+import { createProfiles } from "./profiles"
+import { createSessions } from "./sessions"
+import { createSkips } from "./skips"
+import type { PlayerState } from "./spotify/api"
+import { SpotifyError } from "./spotify/oauth"
+import { createWishes } from "./wishes"
 
-const ID = (n: number) => `${'t'.repeat(20)}${String(n).padStart(2, '0')}`
+const ID = (n: number) => `${"t".repeat(20)}${String(n).padStart(2, "0")}`
 const DURATION = 200_000
 
 let db: Database
@@ -32,9 +32,9 @@ const session = async () => (await sessions.get(sessionId))!
 const later = (ms: number) => (now = new Date(now.getTime() + ms))
 
 beforeEach(async () => {
-    db = openDatabase('file::memory:')
+    db = openDatabase("file::memory:")
     await migrateDatabase(db)
-    now = new Date('2026-11-20T12:00:00Z')
+    now = new Date("2026-11-20T12:00:00Z")
     const clock = { now: () => now }
     sessions = createSessions({ db, ...clock })
     pools = createPools({ db, ...clock })
@@ -42,25 +42,25 @@ beforeEach(async () => {
     picker = createPicker({ db })
     const profiles = createProfiles({ db, ...clock })
     await db.insert(spotifyAccount).values({
-        id: 'host',
-        refreshToken: 'x',
-        scope: 'user-read-playback-state user-modify-playback-state',
+        id: "host",
+        refreshToken: "x",
+        scope: "user-read-playback-state user-modify-playback-state",
         authorizedAt: now,
-        createdAt: now
+        createdAt: now,
     })
     await db.insert(track).values(
         Array.from({ length: 20 }, (_, i) => ({
             id: ID(i + 1),
             title: `Track ${i + 1}`,
-            artists: ['Band'],
-            album: 'Album',
+            artists: ["Band"],
+            album: "Album",
             durationMs: DURATION,
-            fetchedAt: now
-        }))
+            fetchedAt: now,
+        })),
     )
-    sessionId = (await sessions.start('host')).id
-    alex = (await profiles.create('Alex')).profile.id
-    sam = (await profiles.create('Sam')).profile.id
+    sessionId = (await sessions.start("host")).id
+    alex = (await profiles.create("Alex")).profile.id
+    sam = (await profiles.create("Sam")).profile.id
     await sessions.join(sessionId, alex)
     later(1000)
     await sessions.join(sessionId, sam)
@@ -76,12 +76,12 @@ async function played(trackId: string, profileId: string) {
         profileId,
         queuedAt: now,
         startedAt: now,
-        endedAt: now
+        endedAt: now,
     })
 }
 
-describe('picker', () => {
-    it('plays open wishes before pools, in turns, and no track twice', async () => {
+describe("picker", () => {
+    it("plays open wishes before pools, in turns, and no track twice", async () => {
         await pools.add(sam, [ID(5)])
         await wishes.add(await session(), sam, ID(1))
         await wishes.add(await session(), alex, ID(2))
@@ -91,7 +91,7 @@ describe('picker', () => {
             profileId: alex,
             trackId: ID(2),
             wishId: expect.any(String),
-            anonymous: false
+            anonymous: false,
         })
         await played(ID(2), alex)
         expect((await picker.next(await session()))?.trackId).toBe(ID(1))
@@ -103,13 +103,13 @@ describe('picker', () => {
             profileId: sam,
             trackId: ID(5),
             wishId: null,
-            anonymous: false
+            anonymous: false,
         })
-        expect(await wishes.add(await session(), alex, ID(2))).toBe('played')
+        expect(await wishes.add(await session(), alex, ID(2))).toBe("played")
     })
 
-    it('takes a stable random track from the newest of each pool in turns', async () => {
-        await db.update(sessionTable).set({ mode: 'pool_only', limits: true, maxPoolSize: 2 })
+    it("takes a stable random track from the newest of each pool in turns", async () => {
+        await db.update(sessionTable).set({ mode: "pool_only", limits: true, maxPoolSize: 2 })
         await pools.add(alex, [ID(1), ID(2), ID(3)])
         later(1000)
         await pools.add(alex, [ID(4)])
@@ -127,25 +127,25 @@ describe('picker', () => {
         expect([ID(4), ID(1)].filter((id) => id !== first!.trackId)).toContain(third?.trackId)
     })
 
-    it('leaves out wished tracks and people who left, and has nothing without wishes when asked', async () => {
+    it("leaves out wished tracks and people who left, and has nothing without wishes when asked", async () => {
         await pools.add(alex, [ID(1)])
         await wishes.add(await session(), sam, ID(1))
         expect((await picker.next(await session()))?.profileId).toBe(sam)
         await sessions.leave(sessionId, sam)
         expect(await picker.next(await session())).toBeNull()
-        await db.update(sessionTable).set({ mode: 'wishes_only' })
+        await db.update(sessionTable).set({ mode: "wishes_only" })
         await pools.add(alex, [ID(2)])
         expect(await picker.next(await session())).toBeNull()
     })
 })
 
-describe('picker where tracks may repeat', () => {
+describe("picker where tracks may repeat", () => {
     beforeEach(async () => {
         await db.update(sessionTable).set({ repeats: true })
     })
 
-    it('plays the tracks of a pool that played least often, never the same twice in a row', async () => {
-        await db.update(sessionTable).set({ mode: 'pool_only' })
+    it("plays the tracks of a pool that played least often, never the same twice in a row", async () => {
+        await db.update(sessionTable).set({ mode: "pool_only" })
         await sessions.leave(sessionId, sam)
         await pools.add(alex, [ID(1), ID(2)])
         const first = (await picker.next(await session()))!.trackId
@@ -162,18 +162,18 @@ describe('picker where tracks may repeat', () => {
         expect(await picker.next(await session())).toBeNull()
     })
 
-    it('lets a played track be wished again, and the wish waits while its track plays', async () => {
+    it("lets a played track be wished again, and the wish waits while its track plays", async () => {
         await pools.add(alex, [ID(2)])
         await wishes.add(await session(), sam, ID(1))
         await db.update(wish).set({ playedAt: now })
         await played(ID(1), sam)
         expect(await wishes.add(await session(), sam, ID(1))).toBeNull()
-        expect(await wishes.add(await session(), alex, ID(1))).toBe('taken')
+        expect(await wishes.add(await session(), alex, ID(1))).toBe("taken")
         expect(await picker.next(await session())).toEqual({
             profileId: alex,
             trackId: ID(2),
             wishId: null,
-            anonymous: false
+            anonymous: false,
         })
         await played(ID(2), alex)
         expect(await picker.next(await session())).toMatchObject({ profileId: sam, trackId: ID(1) })
@@ -181,11 +181,11 @@ describe('picker where tracks may repeat', () => {
         // Switched off again: what played does not come back
         await db.update(sessionTable).set({ repeats: false })
         expect(await picker.next(await session())).toBeNull()
-        expect(await wishes.add(await session(), sam, ID(2))).toBe('played')
+        expect(await wishes.add(await session(), sam, ID(2))).toBe("played")
     })
 })
 
-describe('engine', () => {
+describe("engine", () => {
     let player: PlayerState | null
     let spotifyQueue: string[]
     let api: { [K in keyof PlayerApi]: ReturnType<typeof vi.fn> }
@@ -196,11 +196,11 @@ describe('engine', () => {
     let there: Set<string>
 
     const playing = (trackId: string, progressMs = 0, isPlaying = true): PlayerState => ({
-        device: { id: 'speaker', name: 'Speaker' },
+        device: { id: "speaker", name: "Speaker" },
         isPlaying,
         trackId,
         progressMs,
-        durationMs: DURATION
+        durationMs: DURATION,
     })
     const rows = () => db.select().from(play).orderBy(play.queuedAt)
 
@@ -220,7 +220,7 @@ describe('engine', () => {
             transfer: vi.fn(),
             next: vi.fn(async () => {
                 player = playing(spotifyQueue.shift()!)
-            })
+            }),
         }
         events = createEvents({ delayMs: 0 })
         there = new Set()
@@ -233,22 +233,22 @@ describe('engine', () => {
             events,
             votesReached: skips.reached,
             now: () => now,
-            schedule: false
+            schedule: false,
         })
     })
 
-    it('starts on the host`s request, queues shortly before the end and moves on', async () => {
+    it("starts on the host`s request, queues shortly before the end and moves on", async () => {
         await pools.add(alex, [ID(1)])
         await pools.add(sam, [ID(2)])
-        expect((await session()).playback).toBe('stopped')
+        expect((await session()).playback).toBe("stopped")
         expect(await engine.tick(sessionId)).toBeNull()
 
-        expect(await engine.play(sessionId)).toBe('ok')
-        expect(api.play).toHaveBeenCalledWith('host', ID(1), undefined)
-        expect((await session()).playback).toBe('playing')
+        expect(await engine.play(sessionId)).toBe("ok")
+        expect(api.play).toHaveBeenCalledWith("host", ID(1), undefined)
+        expect((await session()).playback).toBe("playing")
         await engine.tick(sessionId)
         expect((await rows())[0].startedAt).not.toBeNull()
-        expect(engine.live(sessionId)?.device).toBe('Speaker')
+        expect(engine.live(sessionId)?.device).toBe("Speaker")
 
         // Nothing queued while there is time left
         player = playing(ID(1), DURATION - QUEUE_AHEAD_MS - 10_000)
@@ -273,13 +273,13 @@ describe('engine', () => {
             picker,
             skips,
             live: engine.live,
-            now: () => now
+            now: () => now,
         }).view(await session(), { profileId: sam, isHost: false, member: true })
         expect(view.current).toMatchObject({ mine: true, by: null, isPlaying: true })
         expect(view.current?.track.id).toBe(ID(2))
     })
 
-    it('hands a track over again where tracks may repeat, else stops when all played', async () => {
+    it("hands a track over again where tracks may repeat, else stops when all played", async () => {
         await pools.add(alex, [ID(1)])
         await pools.add(sam, [ID(2)])
         await engine.play(sessionId)
@@ -310,37 +310,37 @@ describe('engine', () => {
         expect(all[2].startedAt).not.toBeNull()
     })
 
-    it('marks a wish played when it is handed over and undoes it when Spotify refuses', async () => {
+    it("marks a wish played when it is handed over and undoes it when Spotify refuses", async () => {
         await wishes.add(await session(), alex, ID(3))
-        api.play.mockRejectedValueOnce(new SpotifyError('no device', 404))
-        expect(await engine.play(sessionId)).toBe('no_device')
+        api.play.mockRejectedValueOnce(new SpotifyError("no device", 404))
+        expect(await engine.play(sessionId)).toBe("no_device")
         expect(await rows()).toHaveLength(0)
         expect((await wishes.list(sessionId, alex))[0].playedAt).toBeNull()
-        expect(await engine.play(sessionId)).toBe('ok')
+        expect(await engine.play(sessionId)).toBe("ok")
         expect((await wishes.list(sessionId, alex))[0].playedAt).not.toBeNull()
         expect(
-            await wishes.withdraw(sessionId, alex, (await wishes.list(sessionId, alex))[0].id)
+            await wishes.withdraw(sessionId, alex, (await wishes.list(sessionId, alex))[0].id),
         ).toBe(false)
     })
 
-    it('keeps the wish made meanwhile when Spotify refuses a track that may repeat', async () => {
+    it("keeps the wish made meanwhile when Spotify refuses a track that may repeat", async () => {
         await db.update(sessionTable).set({ repeats: true })
         await wishes.add(await session(), alex, ID(3))
         api.play.mockImplementationOnce(async () => {
             expect(await wishes.add(await session(), sam, ID(3))).toBeNull()
-            throw new SpotifyError('no device', 404)
+            throw new SpotifyError("no device", 404)
         })
-        expect(await engine.play(sessionId)).toBe('no_device')
+        expect(await engine.play(sessionId)).toBe("no_device")
         expect(await rows()).toHaveLength(0)
         expect(await wishes.list(sessionId, alex)).toEqual([])
         expect((await wishes.list(sessionId, sam))[0].playedAt).toBeNull()
     })
 
-    it('keeps hidden whose tracks came while the session was anonymous', async () => {
+    it("keeps hidden whose tracks came while the session was anonymous", async () => {
         const view = async () =>
             createPlayingView({ db, picker, skips, live: engine.live, now: () => now }).view(
                 await session(),
-                { profileId: null, isHost: true, member: false }
+                { profileId: null, isHost: true, member: false },
             )
         await db.update(sessionTable).set({ anonymous: true })
         await wishes.add(await session(), sam, ID(3))
@@ -350,7 +350,7 @@ describe('engine', () => {
         await db.update(sessionTable).set({ anonymous: false })
         // Sam's wish played while anonymous, Alex's pool track comes after it
         expect((await view()).current).toMatchObject({ by: null })
-        expect((await view()).next).toMatchObject({ by: 'Alex' })
+        expect((await view()).next).toMatchObject({ by: "Alex" })
 
         await db.update(sessionTable).set({ anonymous: true })
         await wishes.add(await session(), alex, ID(4))
@@ -359,30 +359,30 @@ describe('engine', () => {
         const [wish] = await wishes.list(sessionId, alex)
         await wishes.withdraw(sessionId, alex, wish.id)
         await wishes.add(await session(), alex, ID(5))
-        expect((await view()).next).toMatchObject({ by: 'Alex', track: { id: ID(5) } })
+        expect((await view()).next).toMatchObject({ by: "Alex", track: { id: ID(5) } })
     })
 
-    it('pauses the session when someone plays something else', async () => {
+    it("pauses the session when someone plays something else", async () => {
         await pools.add(alex, [ID(1)])
         await pools.add(sam, [ID(2)])
         await engine.play(sessionId)
         await engine.tick(sessionId)
         const changed = vi.fn()
-        events.subscribe(sessionId, 'test', changed)
+        events.subscribe(sessionId, "test", changed)
         player = playing(ID(19), 1000)
         later(5000)
         expect(await engine.tick(sessionId)).toBeNull()
-        expect((await session()).playback).toBe('paused')
+        expect((await session()).playback).toBe("paused")
         expect((await rows())[0].endedAt).not.toBeNull()
         expect(changed).toHaveBeenCalled()
 
         // Resuming plays the next track right away
-        expect(await engine.play(sessionId)).toBe('ok')
+        expect(await engine.play(sessionId)).toBe("ok")
         expect(player?.trackId).toBe(ID(2))
-        expect((await session()).playback).toBe('playing')
+        expect((await session()).playback).toBe("playing")
     })
 
-    it('tolerates Spotify going on by itself after the queue ran dry, and queues after it', async () => {
+    it("tolerates Spotify going on by itself after the queue ran dry, and queues after it", async () => {
         await pools.add(alex, [ID(1)])
         await engine.play(sessionId)
         await engine.tick(sessionId)
@@ -395,7 +395,7 @@ describe('engine', () => {
         player = playing(ID(18), 1000)
         later(6000)
         expect(await engine.tick(sessionId)).not.toBeNull()
-        expect((await session()).playback).toBe('playing')
+        expect((await session()).playback).toBe("playing")
         expect((await rows())[0].endedAt).not.toBeNull()
 
         // A wish comes up and is queued after the track that plays
@@ -411,7 +411,7 @@ describe('engine', () => {
         expect((await rows())[1].startedAt).not.toBeNull()
     })
 
-    it('waits while paused in Spotify and plays on when the last track ran out', async () => {
+    it("waits while paused in Spotify and plays on when the last track ran out", async () => {
         await pools.add(alex, [ID(1)])
         await engine.play(sessionId)
         await engine.tick(sessionId)
@@ -434,24 +434,24 @@ describe('engine', () => {
         await pools.add(sam, [ID(2)])
         later(5000)
         await engine.tick(sessionId)
-        expect(api.play).toHaveBeenLastCalledWith('host', ID(2), undefined)
+        expect(api.play).toHaveBeenLastCalledWith("host", ID(2), undefined)
     })
 
-    it('tells the host when there is no device, and stops with the session', async () => {
+    it("tells the host when there is no device, and stops with the session", async () => {
         await pools.add(alex, [ID(1)])
         await engine.play(sessionId)
         player = null
         expect(await engine.tick(sessionId)).toBe(10_000)
-        expect(engine.live(sessionId)?.problem).toBe('no_device')
-        api.playerState.mockRejectedValueOnce(new SpotifyError('gone', 401, true))
+        expect(engine.live(sessionId)?.problem).toBe("no_device")
+        api.playerState.mockRejectedValueOnce(new SpotifyError("gone", 401, true))
         expect(await engine.tick(sessionId)).toBe(30_000)
-        expect(engine.live(sessionId)?.problem).toBe('signin')
+        expect(engine.live(sessionId)?.problem).toBe("signin")
         await sessions.end(sessionId)
         expect(await engine.tick(sessionId)).toBeNull()
     })
 
-    it('looks at no player any more once shut down, also after a run that was going on', async () => {
-        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    it("looks at no player any more once shut down, also after a run that was going on", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
         try {
             const scheduled = createEngine({
                 db,
@@ -459,7 +459,7 @@ describe('engine', () => {
                 sessions,
                 picker,
                 events,
-                now: () => now
+                now: () => now,
             })
             await pools.add(alex, [ID(1)])
             await scheduled.play(sessionId)
@@ -477,26 +477,26 @@ describe('engine', () => {
         }
     })
 
-    it('does not ask Spotify while the playing account has not allowed playback', async () => {
+    it("does not ask Spotify while the playing account has not allowed playback", async () => {
         await pools.add(alex, [ID(1)])
-        await db.update(spotifyAccount).set({ scope: '' })
-        expect(await engine.play(sessionId)).toBe('not_allowed')
-        expect(await engine.devices(await session())).toBe('not_allowed')
+        await db.update(spotifyAccount).set({ scope: "" })
+        expect(await engine.play(sessionId)).toBe("not_allowed")
+        expect(await engine.devices(await session())).toBe("not_allowed")
         expect(api.playerState).not.toHaveBeenCalled()
         // A player that allows playback plays instead of the host
         await db.insert(spotifyAccount).values({
-            id: 'player',
-            refreshToken: 'x',
-            scope: 'user-read-playback-state user-modify-playback-state',
-            playerOf: 'host',
+            id: "player",
+            refreshToken: "x",
+            scope: "user-read-playback-state user-modify-playback-state",
+            playerOf: "host",
             authorizedAt: now,
-            createdAt: now
+            createdAt: now,
         })
-        expect(await engine.play(sessionId)).toBe('ok')
-        expect(api.play).toHaveBeenLastCalledWith('player', ID(1), undefined)
+        expect(await engine.play(sessionId)).toBe("ok")
+        expect(api.play).toHaveBeenLastCalledWith("player", ID(1), undefined)
     })
 
-    it('skips to the queued track on resume when it is next in Spotify`s queue', async () => {
+    it("skips to the queued track on resume when it is next in Spotify`s queue", async () => {
         await pools.add(alex, [ID(1)])
         await pools.add(sam, [ID(2)])
         await engine.play(sessionId)
@@ -518,19 +518,19 @@ describe('engine', () => {
         expect(await db.select().from(play).where(eq(play.trackId, queued.trackId))).toHaveLength(1)
     })
 
-    it('starts when Spotify sits paused on a track of its own and music comes up', async () => {
+    it("starts when Spotify sits paused on a track of its own and music comes up", async () => {
         player = playing(ID(19), 30_000, false)
-        expect(await engine.play(sessionId)).toBe('nothing')
+        expect(await engine.play(sessionId)).toBe("nothing")
         later(5000)
         await engine.tick(sessionId)
         expect(api.play).not.toHaveBeenCalled()
         await wishes.add(await session(), sam, ID(3))
         later(5000)
         await engine.tick(sessionId)
-        expect(api.play).toHaveBeenCalledWith('host', ID(3), undefined)
+        expect(api.play).toHaveBeenCalledWith("host", ID(3), undefined)
     })
 
-    it('does not play the queued track again when it played during a pause', async () => {
+    it("does not play the queued track again when it played during a pause", async () => {
         await pools.add(alex, [ID(1)])
         await pools.add(sam, [ID(2)])
         await engine.play(sessionId)
@@ -545,13 +545,13 @@ describe('engine', () => {
         spotifyQueue = []
         api.play.mockClear()
         await pools.add(alex, [ID(5)])
-        expect(await engine.play(sessionId)).toBe('ok')
-        expect(api.play).toHaveBeenCalledWith('host', ID(5), undefined)
-        expect(api.play).not.toHaveBeenCalledWith('host', ID(2), expect.anything())
+        expect(await engine.play(sessionId)).toBe("ok")
+        expect(api.play).toHaveBeenCalledWith("host", ID(5), undefined)
+        expect(api.play).not.toHaveBeenCalledWith("host", ID(2), expect.anything())
         expect((await rows()).find((row) => row.trackId === ID(2))?.endedAt).not.toBeNull()
     })
 
-    it('resumes on a device by skipping to the queued track there', async () => {
+    it("resumes on a device by skipping to the queued track there", async () => {
         await pools.add(alex, [ID(1)])
         await pools.add(sam, [ID(2)])
         await engine.play(sessionId)
@@ -563,16 +563,16 @@ describe('engine', () => {
         later(5000)
         await engine.tick(sessionId)
         api.play.mockClear()
-        await engine.play(sessionId, 'kitchen')
-        expect(api.transfer).toHaveBeenCalledWith('host', 'kitchen', false)
+        await engine.play(sessionId, "kitchen")
+        expect(api.transfer).toHaveBeenCalledWith("host", "kitchen", false)
         expect(api.next).toHaveBeenCalled()
         expect(api.play).not.toHaveBeenCalled()
     })
 
-    it('does not time anything by an episode, and ends a session paused in Spotify as idle', async () => {
+    it("does not time anything by an episode, and ends a session paused in Spotify as idle", async () => {
         await pools.add(alex, [ID(1)])
         player = { ...playing(ID(1)), trackId: null, durationMs: 0 }
-        expect(await engine.play(sessionId)).toBe('ok')
+        expect(await engine.play(sessionId)).toBe("ok")
         player = { ...playing(ID(1)), trackId: null, durationMs: 0, progressMs: 60_000 }
         later(10_000)
         expect(await engine.tick(sessionId)).toBe(5000)
@@ -589,18 +589,18 @@ describe('engine', () => {
         expect((await session()).endedAt).not.toBeNull()
     })
 
-    it('tells the pages about a problem that keeps coming back only once', async () => {
+    it("tells the pages about a problem that keeps coming back only once", async () => {
         await pools.add(alex, [ID(1)])
         await pools.add(sam, [ID(2)])
         await engine.play(sessionId)
         await engine.tick(sessionId)
         const changed = vi.fn()
-        events.subscribe(sessionId, 'test', changed)
-        api.queue.mockRejectedValue(new SpotifyError('refused', 403))
+        events.subscribe(sessionId, "test", changed)
+        api.queue.mockRejectedValue(new SpotifyError("refused", 403))
         player = playing(ID(1), DURATION - 10_000)
         later(5000)
         expect(await engine.tick(sessionId)).toBe(30_000)
-        expect(engine.live(sessionId)?.problem).toBe('refused')
+        expect(engine.live(sessionId)?.problem).toBe("refused")
         const calls = changed.mock.calls.length
         player = playing(ID(1), DURATION - 9000)
         later(1000)
@@ -608,7 +608,7 @@ describe('engine', () => {
         expect(changed.mock.calls.length).toBe(calls)
     })
 
-    describe('skipping', () => {
+    describe("skipping", () => {
         /** The session's track that plays. */
         const current = async () => (await rows()).find((row) => row.startedAt && !row.endedAt)!
 
@@ -619,13 +619,13 @@ describe('engine', () => {
             await engine.tick(sessionId)
         })
 
-        it('skips to the track queued in Spotify', async () => {
+        it("skips to the track queued in Spotify", async () => {
             player = playing(ID(1), DURATION - 10_000)
             later(5000)
             await engine.tick(sessionId)
             expect(spotifyQueue).toEqual([ID(2)])
             const first = await current()
-            expect(await engine.skip(sessionId, first.id)).toBe('ok')
+            expect(await engine.skip(sessionId, first.id)).toBe("ok")
             expect(api.next).toHaveBeenCalledTimes(1)
             expect(player?.trackId).toBe(ID(2))
             later(1000)
@@ -633,72 +633,72 @@ describe('engine', () => {
             expect((await current()).trackId).toBe(ID(2))
             expect((await rows())[0].endedAt).not.toBeNull()
             // A page that still shows the first track skips nothing
-            expect(await engine.skip(sessionId, first.id)).toBe('gone')
+            expect(await engine.skip(sessionId, first.id)).toBe("gone")
             expect(api.next).toHaveBeenCalledTimes(1)
         })
 
-        it('plays the next track right away when none is queued yet, else lets Spotify go on', async () => {
+        it("plays the next track right away when none is queued yet, else lets Spotify go on", async () => {
             later(5000)
-            expect(await engine.skip(sessionId, (await current()).id)).toBe('ok')
-            expect(api.play).toHaveBeenLastCalledWith('host', ID(2), undefined)
+            expect(await engine.skip(sessionId, (await current()).id)).toBe("ok")
+            expect(api.play).toHaveBeenLastCalledWith("host", ID(2), undefined)
             later(1000)
             await engine.tick(sessionId)
             expect((await current()).trackId).toBe(ID(2))
 
             // Nothing left: Spotify goes on by itself, which does not pause the session
             spotifyQueue = [ID(17)]
-            expect(await engine.skip(sessionId, (await current()).id)).toBe('ok')
+            expect(await engine.skip(sessionId, (await current()).id)).toBe("ok")
             expect(api.next).toHaveBeenCalled()
             later(1000)
             expect(await engine.tick(sessionId)).not.toBeNull()
-            expect((await session()).playback).toBe('playing')
+            expect((await session()).playback).toBe("playing")
             expect(await rows()).toHaveLength(2)
         })
 
-        it('skips nothing that is paused in Spotify or that Spotify already left', async () => {
+        it("skips nothing that is paused in Spotify or that Spotify already left", async () => {
             const first = await current()
             api.play.mockClear()
             player = playing(ID(1), 30_000, false)
-            expect(await engine.skip(sessionId, first.id)).toBe('paused')
+            expect(await engine.skip(sessionId, first.id)).toBe("paused")
             player = playing(ID(19), 0)
-            expect(await engine.skip(sessionId, first.id)).toBe('gone')
+            expect(await engine.skip(sessionId, first.id)).toBe("gone")
             expect(api.play).not.toHaveBeenCalled()
             expect(api.next).not.toHaveBeenCalled()
             expect(await current()).toMatchObject({ id: first.id })
         })
 
-        it('keeps the track when Spotify refuses the skip', async () => {
-            api.play.mockRejectedValueOnce(new SpotifyError('refused', 403))
+        it("keeps the track when Spotify refuses the skip", async () => {
+            api.play.mockRejectedValueOnce(new SpotifyError("refused", 403))
             const first = await current()
-            expect(await engine.skip(sessionId, first.id)).toBe('refused')
+            expect(await engine.skip(sessionId, first.id)).toBe("refused")
             expect(await current()).toMatchObject({ id: first.id })
             expect(await rows()).toHaveLength(1)
         })
 
-        describe('by votes', () => {
+        describe("by votes", () => {
             let kim: string
 
             beforeEach(async () => {
                 await db
                     .update(sessionTable)
                     .set({ skipVoting: true, skipVotes: 1, skipPercent: 60 })
-                kim = (await createProfiles({ db }).create('Kim')).profile.id
+                kim = (await createProfiles({ db }).create("Kim")).profile.id
                 // Kim was there when the track started and has a pool too
                 await sessions.join(sessionId, kim)
                 await pools.add(kim, [ID(3)])
                 there = new Set([alex, sam, kim])
             })
 
-            it('skips once enough of those who are there voted', async () => {
+            it("skips once enough of those who are there voted", async () => {
                 const first = await current()
                 // Alex's track, and Alex may skip it directly: 60 % of Sam and Kim, two votes
-                expect(await skips.vote(await session(), first.id, alex, true)).toBe('own')
-                expect(await skips.vote(await session(), first.id, kim, true)).toBe('ok')
+                expect(await skips.vote(await session(), first.id, alex, true)).toBe("own")
+                expect(await skips.vote(await session(), first.id, kim, true)).toBe("ok")
                 expect(await skips.tally(await session(), first, kim)).toEqual({
                     count: 1,
                     needed: 2,
                     mine: true,
-                    blocked: null
+                    blocked: null,
                 })
                 await skips.vote(await session(), first.id, kim, false)
                 expect((await skips.tally(await session(), first)).count).toBe(0)
@@ -710,7 +710,7 @@ describe('engine', () => {
                 there = new Set([alex, sam])
                 expect(await skips.tally(await session(), first)).toMatchObject({
                     count: 1,
-                    needed: 2
+                    needed: 2,
                 })
                 later(5000)
                 await engine.tick(sessionId)
@@ -722,16 +722,16 @@ describe('engine', () => {
                 expect((await skips.tally(await session(), first)).needed).toBe(1)
                 later(5000)
                 await engine.tick(sessionId)
-                expect(api.play).toHaveBeenLastCalledWith('host', ID(3), undefined)
+                expect(api.play).toHaveBeenLastCalledWith("host", ID(3), undefined)
                 later(1000)
                 await engine.tick(sessionId)
                 expect((await current()).trackId).toBe(ID(3))
                 // Votes belong to the track: none on the next, and none on one that ended
                 expect((await skips.tally(await session(), await current())).count).toBe(0)
-                expect(await skips.vote(await session(), first.id, kim, true)).toBe('gone')
+                expect(await skips.vote(await session(), first.id, kim, true)).toBe("gone")
             })
 
-            it('takes at least the minimum, rounds the share up and caps both at the voters', async () => {
+            it("takes at least the minimum, rounds the share up and caps both at the voters", async () => {
                 const first = await current()
                 await db.update(sessionTable).set({ skipOwn: false, skipVotes: 3, skipPercent: 50 })
                 expect((await skips.tally(await session(), first)).needed).toBe(3)
@@ -743,57 +743,57 @@ describe('engine', () => {
                 expect((await skips.tally(await session(), first)).needed).toBe(1)
             })
 
-            it('lets vote only who was there when the track started and added something', async () => {
+            it("lets vote only who was there when the track started and added something", async () => {
                 const first = await current()
                 const profiles = createProfiles({ db, now: () => now })
-                const lee = (await profiles.create('Lee')).profile.id
-                const max = (await profiles.create('Max')).profile.id
+                const lee = (await profiles.create("Lee")).profile.id
+                const max = (await profiles.create("Max")).profile.id
                 await sessions.join(sessionId, max)
                 later(1000)
                 await sessions.join(sessionId, lee)
                 await pools.add(lee, [ID(4)])
                 there = new Set([alex, sam, kim, lee, max])
                 // Max has added nothing, Lee came during the track: neither votes nor counts
-                expect(await skips.vote(await session(), first.id, max, true)).toBe('contribute')
-                expect(await skips.vote(await session(), first.id, lee, true)).toBe('late')
-                expect(await skips.vote(await session(), first.id, 'stranger', true)).toBe('member')
+                expect(await skips.vote(await session(), first.id, max, true)).toBe("contribute")
+                expect(await skips.vote(await session(), first.id, lee, true)).toBe("late")
+                expect(await skips.vote(await session(), first.id, "stranger", true)).toBe("member")
                 expect(await skips.tally(await session(), first, lee)).toEqual({
                     count: 0,
                     needed: 2,
                     mine: false,
-                    blocked: 'late'
+                    blocked: "late",
                 })
                 // A wish in the session counts as adding something
                 await wishes.add(await session(), max, ID(5))
-                expect(await skips.vote(await session(), first.id, max, true)).toBe('ok')
+                expect(await skips.vote(await session(), first.id, max, true)).toBe("ok")
                 // 60 % of Sam, Kim and Max
                 expect((await skips.tally(await session(), first)).needed).toBe(2)
             })
 
-            it('votes on nothing but the track that plays', async () => {
+            it("votes on nothing but the track that plays", async () => {
                 player = playing(ID(1), DURATION - 10_000)
                 later(5000)
                 await engine.tick(sessionId)
                 const queued = (await rows()).find((row) => !row.startedAt)!
-                expect(await skips.vote(await session(), queued.id, kim, true)).toBe('gone')
-                expect(await skips.vote(await session(), 'other', kim, true)).toBe('gone')
+                expect(await skips.vote(await session(), queued.id, kim, true)).toBe("gone")
+                expect(await skips.vote(await session(), "other", kim, true)).toBe("gone")
             })
 
-            it('does not try again at every look when Spotify refuses', async () => {
+            it("does not try again at every look when Spotify refuses", async () => {
                 const first = await current()
                 await skips.vote(await session(), first.id, sam, true)
                 await skips.vote(await session(), first.id, kim, true)
-                api.play.mockRejectedValue(new SpotifyError('refused', 403))
+                api.play.mockRejectedValue(new SpotifyError("refused", 403))
                 later(5000)
                 expect(await engine.tick(sessionId)).not.toBeNull()
                 later(5000)
                 await engine.tick(sessionId)
                 expect(api.play).toHaveBeenCalledTimes(2)
                 expect(await current()).toMatchObject({ id: first.id })
-                expect(await engine.skip(sessionId, first.id)).toBe('refused')
+                expect(await engine.skip(sessionId, first.id)).toBe("refused")
             })
 
-            it('counts no votes while skip voting is off', async () => {
+            it("counts no votes while skip voting is off", async () => {
                 const first = await current()
                 await skips.vote(await session(), first.id, sam, true)
                 await skips.vote(await session(), first.id, kim, true)
@@ -807,13 +807,13 @@ describe('engine', () => {
     })
 })
 
-describe('leaving', () => {
-    it('keeps a profile that left out until it joins on purpose', async () => {
+describe("leaving", () => {
+    it("keeps a profile that left out until it joins on purpose", async () => {
         await sessions.leave(sessionId, alex)
         expect(await sessions.join(sessionId, alex)).toBe(false)
-        expect(await sessions.membership(sessionId, alex)).toBe('left')
-        expect((await sessions.members(sessionId)).map((member) => member.name)).toEqual(['Sam'])
+        expect(await sessions.membership(sessionId, alex)).toBe("left")
+        expect((await sessions.members(sessionId)).map((member) => member.name)).toEqual(["Sam"])
         await sessions.rejoin(sessionId, alex)
-        expect(await sessions.membership(sessionId, alex)).toBe('member')
+        expect(await sessions.membership(sessionId, alex)).toBe("member")
     })
 })

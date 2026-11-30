@@ -1,24 +1,24 @@
 <script lang="ts">
-    import LogInIcon from '@lucide/svelte/icons/log-in'
-    import LogOutIcon from '@lucide/svelte/icons/log-out'
-    import PlayIcon from '@lucide/svelte/icons/play'
-    import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw'
-    import SpeakerIcon from '@lucide/svelte/icons/speaker'
-    import Trash2Icon from '@lucide/svelte/icons/trash-2'
-    import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert'
-    import UnplugIcon from '@lucide/svelte/icons/unplug'
-    import { toast } from '#lib/components/ui/toast/index.js'
-    import { enhance } from '$app/forms'
-    import { resolve } from '$app/paths'
-    import type { SubmitFunction } from '$app/forms'
-    import AccountRow from '#lib/components/account-row.svelte'
-    import InboxCreate from '#lib/components/inbox-create.svelte'
-    import InboxSettings from '#lib/components/inbox-settings.svelte'
-    import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js'
-    import { Button } from '#lib/components/ui/button/index.js'
-    import * as Card from '#lib/components/ui/card/index.js'
-    import { m } from '#lib/paraglide/messages.js'
-    import type { PageProps } from './$types'
+    import LogInIcon from "@lucide/svelte/icons/log-in"
+    import LogOutIcon from "@lucide/svelte/icons/log-out"
+    import PlayIcon from "@lucide/svelte/icons/play"
+    import RefreshCwIcon from "@lucide/svelte/icons/refresh-cw"
+    import SpeakerIcon from "@lucide/svelte/icons/speaker"
+    import Trash2Icon from "@lucide/svelte/icons/trash-2"
+    import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert"
+    import UnplugIcon from "@lucide/svelte/icons/unplug"
+    import { toast } from "#lib/components/ui/toast/index.js"
+    import { enhance } from "$app/forms"
+    import { resolve } from "$app/paths"
+    import type { SubmitFunction } from "$app/forms"
+    import AccountRow from "#lib/components/account-row.svelte"
+    import InboxCreate from "#lib/components/inbox-create.svelte"
+    import InboxSettings from "#lib/components/inbox-settings.svelte"
+    import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js"
+    import { Button } from "#lib/components/ui/button/index.js"
+    import * as Card from "#lib/components/ui/card/index.js"
+    import { m } from "#lib/paraglide/messages.js"
+    import type { PageProps } from "./$types"
 
     let { data }: PageProps = $props()
 
@@ -33,7 +33,7 @@
             return async ({ result, update }) => {
                 busy = false
                 close()
-                if (result.type === 'success' || result.type === 'redirect')
+                if (result.type === "success" || result.type === "redirect")
                     toast.success(success())
                 else toast.error(m.action_failed())
                 await update()
@@ -41,7 +41,7 @@
         }
     }
 
-    const touch = 'h-11 w-full sm:h-8 sm:w-auto'
+    const touch = "h-11 w-full sm:h-8 sm:w-auto"
 </script>
 
 <svelte:head>
@@ -57,7 +57,7 @@
                 <Card.Description>{m.host_intro()}</Card.Description>
             </Card.Header>
             <Card.Footer>
-                <Button href={resolve('/auth/login')} class={touch}>
+                <Button href={resolve("/auth/login")} class={touch}>
                     <LogInIcon data-icon="inline-start" />
                     {m.sign_in_spotify()}
                 </Button>
@@ -73,7 +73,7 @@
                 <p class="text-sm text-muted-foreground">{m.account_renew_hint()}</p>
             </Card.Content>
             <Card.Footer class="flex-col gap-2 sm:flex-row">
-                <Button href={resolve('/auth/login')} variant="outline" class={touch}>
+                <Button href={resolve("/auth/login")} variant="outline" class={touch}>
                     <RefreshCwIcon data-icon="inline-start" />
                     {m.renewal_action_host()}
                 </Button>
@@ -113,7 +113,7 @@
             </Card.Content>
             <Card.Footer class="flex-col gap-2 sm:flex-row">
                 {#if data.player}
-                    <Button href={resolve('/auth/connect-player')} variant="outline" class={touch}>
+                    <Button href={resolve("/auth/connect-player")} variant="outline" class={touch}>
                         <RefreshCwIcon data-icon="inline-start" />
                         {m.account_player_swap()}
                     </Button>
@@ -136,7 +136,7 @@
                                 action="?/removePlayer"
                                 use:enhance={confirmed(
                                     m.account_player_removed,
-                                    () => (removeOpen = false)
+                                    () => (removeOpen = false),
                                 )}
                             >
                                 <AlertDialog.Footer>
@@ -157,13 +157,13 @@
                         </AlertDialog.Content>
                     </AlertDialog.Root>
                 {:else}
-                    <Button href={resolve('/auth/connect-player')} class={touch}>
+                    <Button href={resolve("/auth/connect-player")} class={touch}>
                         <SpeakerIcon data-icon="inline-start" />
                         {m.account_player_connect()}
                     </Button>
                     {#if !data.host.allowsPlayback}
                         <Button
-                            href={resolve('/auth/allow-playback')}
+                            href={resolve("/auth/allow-playback")}
                             variant="outline"
                             class={touch}
                         >
@@ -186,15 +186,15 @@
                         inbox={data.inbox}
                         allowed={data.inbox.allowed}
                         allowHref={data.inbox.inPlayer
-                            ? `${resolve('/auth/allow-inbox')}?player=1`
-                            : resolve('/auth/allow-inbox')}
+                            ? `${resolve("/auth/allow-inbox")}?player=1`
+                            : resolve("/auth/allow-inbox")}
                         player={data.inboxOwners.player?.name}
                     />
                 {:else}
                     <InboxCreate
                         owners={data.inboxOwners}
                         label={m.inbox_create()}
-                        allowHref={resolve('/auth/allow-inbox')}
+                        allowHref={resolve("/auth/allow-inbox")}
                     />
                 {/if}
             </Card.Content>

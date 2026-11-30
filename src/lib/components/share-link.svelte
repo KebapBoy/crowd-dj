@@ -1,18 +1,18 @@
 <script lang="ts">
-    import CopyIcon from '@lucide/svelte/icons/copy'
-    import Share2Icon from '@lucide/svelte/icons/share-2'
-    import { onMount } from 'svelte'
-    import { toast } from '#lib/components/ui/toast/index.js'
-    import QrCode from '#lib/components/qr-code.svelte'
-    import { Button } from '#lib/components/ui/button/index.js'
-    import { Input } from '#lib/components/ui/input/index.js'
-    import { m } from '#lib/paraglide/messages.js'
+    import CopyIcon from "@lucide/svelte/icons/copy"
+    import Share2Icon from "@lucide/svelte/icons/share-2"
+    import { onMount } from "svelte"
+    import { toast } from "#lib/components/ui/toast/index.js"
+    import QrCode from "#lib/components/qr-code.svelte"
+    import { Button } from "#lib/components/ui/button/index.js"
+    import { Input } from "#lib/components/ui/input/index.js"
+    import { m } from "#lib/paraglide/messages.js"
 
     /** A link with its QR code, to copy or hand to the system's share sheet. */
     let { url, title }: { url: string; title: string } = $props()
 
     let canShare = $state(false)
-    onMount(() => (canShare = typeof navigator.share === 'function'))
+    onMount(() => (canShare = typeof navigator.share === "function"))
 
     async function copy() {
         try {

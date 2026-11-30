@@ -8,20 +8,20 @@
  * like) loses to the app's own wherever the page puts it. */
 @layer ui-sdk;
 
-@import 'tailwindcss';
+@import "tailwindcss";
 
 @custom-variant dark (&:is(.dark *));
 
 /* ui-sdk marks state with attributes that Tailwind's data-* variants match as they are (data-open,
  * data-checked, data-selected, …); only the orientation has a value. */
 @custom-variant data-horizontal {
-    &:where([data-orientation='horizontal']) {
+    &:where([data-orientation="horizontal"]) {
         @slot;
     }
 }
 
 @custom-variant data-vertical {
-    &:where([data-orientation='vertical']) {
+    &:where([data-orientation="vertical"]) {
         @slot;
     }
 }
@@ -153,15 +153,15 @@
  * the ones behind it peeking out, all of them spread out while the pointer or focus is in the stack.
  */
 @layer components {
-    [data-slot='toast-region'] {
+    [data-slot="toast-region"] {
         height: var(--toast-front-height);
     }
 
-    [data-slot='toast-region'][data-expanded] {
+    [data-slot="toast-region"][data-expanded] {
         height: calc(var(--toast-stack-height) + (var(--toast-count) - 1) * 0.5rem);
     }
 
-    [data-slot='toast'] {
+    [data-slot="toast"] {
         --y: calc(var(--toast-index) * -0.5rem);
         position: absolute;
         inset-inline: 0;
@@ -176,30 +176,30 @@
         user-select: none;
     }
 
-    [data-slot='toast']:not([data-front], [data-expanded]) {
+    [data-slot="toast"]:not([data-front], [data-expanded]) {
         height: var(--toast-front-height);
     }
 
-    [data-slot='toast'][data-expanded] {
+    [data-slot="toast"][data-expanded] {
         --y: calc(-1 * (var(--toast-offset) + var(--toast-index) * 0.5rem));
         scale: 1;
     }
 
-    [data-slot='toast'][data-starting-style],
-    [data-slot='toast'][data-swiping] {
+    [data-slot="toast"][data-starting-style],
+    [data-slot="toast"][data-swiping] {
         transition: none;
     }
 
-    [data-slot='toast'][data-starting-style][data-front] {
+    [data-slot="toast"][data-starting-style][data-front] {
         --y: 100%;
     }
 
-    [data-slot='toast']:is([data-starting-style]:not([data-front]), [data-ending-style]) {
+    [data-slot="toast"]:is([data-starting-style]:not([data-front]), [data-ending-style]) {
         opacity: 0;
     }
 
     @media (prefers-reduced-motion: reduce) {
-        [data-slot='toast'] {
+        [data-slot="toast"] {
             transition-property: opacity;
         }
     }

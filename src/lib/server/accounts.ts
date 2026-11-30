@@ -1,7 +1,7 @@
-import { and, eq, gt, isNull, lt, ne, notExists, or } from 'drizzle-orm'
-import { decrypt, encrypt, hashToken, randomToken } from './crypto'
-import type { Database } from './db/open'
-import { login, spotifyAccount, type SpotifyAccount } from './db/schema'
+import { and, eq, gt, isNull, lt, ne, notExists, or } from "drizzle-orm"
+import { decrypt, encrypt, hashToken, randomToken } from "./crypto"
+import type { Database } from "./db/open"
+import { login, spotifyAccount, type SpotifyAccount } from "./db/schema"
 import {
     allowsInbox,
     allowsPlayback,
@@ -9,8 +9,8 @@ import {
     SpotifyError,
     type OAuthClient,
     type SpotifyProfile,
-    type TokenResponse
-} from './spotify/oauth'
+    type TokenResponse,
+} from "./spotify/oauth"
 
 /** Spotify refresh tokens expire 6 months after the sign-in that issued them. */
 export const REFRESH_TOKEN_LIFETIME_MS = 182 * 24 * 60 * 60 * 1000
@@ -21,7 +21,7 @@ export const LOGIN_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000
 /** Refresh access tokens this long before they expire. */
 const ACCESS_TOKEN_MARGIN_MS = 60 * 1000
 
-export type TokenStatus = 'ok' | 'expiring' | 'expired' | 'revoked'
+export type TokenStatus = "ok" | "expiring" | "expired" | "revoked"
 
 /** What pages may see of an account: never the tokens. */
 export interface AccountView {
@@ -46,7 +46,7 @@ export interface AccountsDeps {
 }
 
 /** Why an account cannot become a host's player. */
-export type PlayerProblem = 'self' | 'host' | 'taken'
+export type PlayerProblem = "self" | "host" | "taken"
 
 export function createAccounts({ db, key, client, now = () => new Date() }: AccountsDeps) {
     /** Refreshes running per account, so concurrent callers share one request. */
@@ -57,10 +57,10 @@ export function createAccounts({ db, key, client, now = () => new Date() }: Acco
     }
 
     function tokenStatus(account: SpotifyAccount): TokenStatus {
-        if (account.revokedAt) return 'revoked'
+        if (account.revokedAt) return "revoked"
         const left = tokenExpiresAt(account).getTime() - now().getTime()
-        if (left <= 0) return 'expired'
-        return left <= EXPIRY_WARNING_MS ? 'expiring' : 'ok'
+        if (left <= 0) return "expired"
+        return left <= EXPIRY_WARNING_MS ? "expiring" : "ok"
     }
 
     function find(accountId: string) {
@@ -76,7 +76,7 @@ export function createAccounts({ db, key, client, now = () => new Date() }: Acco
             allowsPlayback: allowsPlayback(account.scope),
             allowsInbox: allowsInbox(account.scope),
             tokenExpiresAt: tokenExpiresAt(account),
-            tokenStatus: tokenStatus(account)
+            tokenStatus: tokenStatus(account),
         }
     }
 
@@ -87,7 +87,7 @@ export function createAccounts({ db, key, client, now = () => new Date() }: Acco
     const unchanged = (account: SpotifyAccount) =>
         and(
             eq(spotifyAccount.id, account.id),
-            eq(spotifyAccount.refreshToken, account.refreshToken)
+            eq(spotifyAccount.refreshToken, account.refreshToken),
         )
 
     /** The account has to sign in again (Spotify rejected the token, or APP_SECRET changed). */
@@ -96,7 +96,7 @@ export function createAccounts({ db, key, client, now = () => new Date() }: Acco
             .update(spotifyAccount)
             .set({ revokedAt: now(), accessToken: null, accessTokenExpiresAt: null })
             .where(unchanged(account))
-        throw new SpotifyError('The Spotify account has to sign in again', 401, true)
+        throw new SpotifyError("The Spotify account has to sign in again", 401, true)
     }
 
     /** Decrypts a stored token; one encrypted with another APP_SECRET revokes the account. */
@@ -115,7 +115,7 @@ export function createAccounts({ db, key, client, now = () => new Date() }: Acco
      * condition is part of the statement, so a sign-in that happens meanwhile cannot slip past it.
      */
     function upsert(tokens: TokenResponse, profile: SpotifyProfile, playerOf: string | null) {
-        if (!tokens.refreshToken) throw new Error('Spotify sent no refresh token')
+        if (!tokens.refreshToken) throw new Error("Spotify sent no refresh token")
         const at = now()
         const values = {
             displayName: profile.displayName,
@@ -125,7 +125,7 @@ export function createAccounts({ db, key, client, now = () => new Date() }: Acco
             accessTokenExpiresAt: new Date(at.getTime() + tokens.expiresIn * 1000),
             scope: tokens.scope,
             authorizedAt: at,
-            revokedAt: null
+            revokedAt: null,
         }
         return db
             .insert(spotifyAccount)
@@ -135,7 +135,7 @@ export function createAccounts({ db, key, client, now = () => new Date() }: Acco
                 set: values,
                 setWhere: playerOf
                     ? eq(spotifyAccount.playerOf, playerOf)
-                    : isNull(spotifyAccount.playerOf)
+                    : isNull(spotifyAccount.playerOf),
             })
             .returning({ id: spotifyAccount.id })
     }
@@ -145,11 +145,11 @@ export function createAccounts({ db, key, client, now = () => new Date() }: Acco
      * account that signs in on its own), not another host's player.
      */
     async function playerProblem(hostId: string, accountId: string): Promise<PlayerProblem | null> {
-        if (accountId === hostId) return 'self'
+        if (accountId === hostId) return "self"
         const account = await find(accountId)
         if (!account) return null
-        if (account.playerOf === null) return 'host'
-        return account.playerOf === hostId ? null : 'taken'
+        if (account.playerOf === null) return "host"
+        return account.playerOf === hostId ? null : "taken"
     }
 
     /** Deletes an account; its sign-ins and its player go with it (ON DELETE CASCADE). */
@@ -172,7 +172,7 @@ export function createAccounts({ db, key, client, now = () => new Date() }: Acco
             .set({
                 accessToken: encrypt(tokens.accessToken, key),
                 accessTokenExpiresAt: new Date(now().getTime() + tokens.expiresIn * 1000),
-                ...(tokens.refreshToken && { refreshToken: encrypt(tokens.refreshToken, key) })
+                ...(tokens.refreshToken && { refreshToken: encrypt(tokens.refreshToken, key) }),
             })
             .where(unchanged(account))
         return tokens.accessToken
@@ -198,13 +198,13 @@ export function createAccounts({ db, key, client, now = () => new Date() }: Acco
         async connectPlayer(
             hostId: string,
             tokens: TokenResponse,
-            profile: SpotifyProfile
+            profile: SpotifyProfile,
         ): Promise<PlayerProblem | null> {
-            if (profile.id === hostId) return 'self'
+            if (profile.id === hostId) return "self"
             // The same condition as the upsert's: the account is new or already the host's player
             const otherRole = and(
                 eq(spotifyAccount.id, profile.id),
-                or(isNull(spotifyAccount.playerOf), ne(spotifyAccount.playerOf, hostId))
+                or(isNull(spotifyAccount.playerOf), ne(spotifyAccount.playerOf, hostId)),
             )
             // A batch is atomic like a transaction, but does not hold the database's only
             // connection across awaits, which would make every parallel query fail
@@ -216,13 +216,13 @@ export function createAccounts({ db, key, client, now = () => new Date() }: Acco
                         and(
                             eq(spotifyAccount.playerOf, hostId),
                             ne(spotifyAccount.id, profile.id),
-                            notExists(db.select().from(spotifyAccount).where(otherRole))
-                        )
+                            notExists(db.select().from(spotifyAccount).where(otherRole)),
+                        ),
                     ),
-                upsert(tokens, profile, hostId)
+                upsert(tokens, profile, hostId),
             ])
             if (saved.length > 0) return null
-            return (await playerProblem(hostId, profile.id)) ?? 'host'
+            return (await playerProblem(hostId, profile.id)) ?? "host"
         },
 
         /** A valid access token for the account, refreshed when needed. */
@@ -234,7 +234,7 @@ export function createAccounts({ db, key, client, now = () => new Date() }: Acco
                 const account = await find(accountId)
                 if (!account) throw new Error(`Unknown Spotify account ${accountId}`)
                 if (account.revokedAt)
-                    throw new SpotifyError('The Spotify account has to sign in again', 401, true)
+                    throw new SpotifyError("The Spotify account has to sign in again", 401, true)
                 if (
                     account.accessToken &&
                     account.accessTokenExpiresAt &&
@@ -264,7 +264,7 @@ export function createAccounts({ db, key, client, now = () => new Date() }: Acco
         /** The player a host connected, if any. */
         async player(hostId: string): Promise<AccountView | null> {
             const account = await db.query.spotifyAccount.findFirst({
-                where: eq(spotifyAccount.playerOf, hostId)
+                where: eq(spotifyAccount.playerOf, hostId),
             })
             return account ? view(account) : null
         },
@@ -300,7 +300,7 @@ export function createAccounts({ db, key, client, now = () => new Date() }: Acco
          */
         async login(token: string): Promise<{ account: AccountView; expiresAt: Date } | null> {
             const row = await db.query.login.findFirst({
-                where: and(eq(login.tokenHash, hashToken(token)), gt(login.expiresAt, now()))
+                where: and(eq(login.tokenHash, hashToken(token)), gt(login.expiresAt, now())),
             })
             const account = row && (await this.get(row.accountId))
             return account ? { account, expiresAt: row.expiresAt } : null
@@ -313,7 +313,7 @@ export function createAccounts({ db, key, client, now = () => new Date() }: Acco
 
         async deleteLogin(token: string) {
             await db.delete(login).where(eq(login.tokenHash, hashToken(token)))
-        }
+        },
     }
 }
 

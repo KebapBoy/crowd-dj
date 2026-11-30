@@ -1,7 +1,7 @@
-import { redirect, type Cookies } from '@sveltejs/kit'
-import { OAUTH_COOKIE, oauthClient } from './app'
-import { randomToken } from './crypto'
-import { authorizeUrl, INBOX_SCOPES, PLAYBACK_SCOPES } from './spotify/oauth'
+import { redirect, type Cookies } from "@sveltejs/kit"
+import { OAUTH_COOKIE, oauthClient } from "./app"
+import { randomToken } from "./crypto"
+import { authorizeUrl, INBOX_SCOPES, PLAYBACK_SCOPES } from "./spotify/oauth"
 
 /**
  * Why the browser goes to Spotify: a host signs in (no scope), a signed-in host connects their
@@ -9,7 +9,7 @@ import { authorizeUrl, INBOX_SCOPES, PLAYBACK_SCOPES } from './spotify/oauth'
  * (both with the scopes their own account needs, see `ownScopes`), or sets one up in the player's
  * account (`playerInbox`).
  */
-export type AuthPurpose = 'signin' | 'player' | 'playback' | 'inbox' | 'playerInbox'
+export type AuthPurpose = "signin" | "player" | "playback" | "inbox" | "playerInbox"
 
 /**
  * The scopes a host's own account asks for: Spotify replaces the scopes of an account with those
@@ -35,15 +35,15 @@ export function startAuthorization(
     {
         showDialog = true,
         scopes = [],
-        sessionId = ''
-    }: { showDialog?: boolean; scopes?: readonly string[]; sessionId?: string } = {}
+        sessionId = "",
+    }: { showDialog?: boolean; scopes?: readonly string[]; sessionId?: string } = {},
 ): never {
     const state = randomToken()
     cookies.set(OAUTH_COOKIE, `${purpose}:${state}:${sessionId}`, {
-        path: '/auth',
+        path: "/auth",
         httpOnly: true,
-        sameSite: 'lax',
-        maxAge: 10 * 60
+        sameSite: "lax",
+        maxAge: 10 * 60,
     })
     redirect(
         303,
@@ -55,8 +55,8 @@ export function startAuthorization(
             // stays signed in to it at spotify.com, and the host's next sign-in would silently be the
             // player. Only right after a sign-in, when spotify.com is signed in to the host, can it
             // be left out
-            showDialog
+            showDialog,
         }),
-        { external: ['https://accounts.spotify.com'] }
+        { external: ["https://accounts.spotify.com"] },
     )
 }

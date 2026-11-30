@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { Switch, SwitchThumb } from '@ui-sdk/svelte/switch'
-    import type { ComponentProps } from 'svelte'
-    import { cn } from '#lib/utils.js'
+    import { Switch, SwitchThumb } from "@ui-sdk/svelte/switch"
+    import type { ComponentProps } from "svelte"
+    import { cn } from "#lib/utils.js"
 
     let {
         class: className,
@@ -13,8 +13,8 @@
 <Switch
     bind:checked
     class={cn(
-        'data-checked:bg-primary data-unchecked:bg-input dark:data-unchecked:bg-input/80 focus-visible:border-ring focus-visible:ring-ring/50 peer group/switch relative inline-flex h-[18.4px] w-[32px] shrink-0 items-center rounded-full border border-transparent transition-all outline-none after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:ring-3 data-disabled:cursor-not-allowed data-disabled:opacity-50',
-        className
+        "data-checked:bg-primary data-unchecked:bg-input dark:data-unchecked:bg-input/80 focus-visible:border-ring focus-visible:ring-ring/50 peer group/switch relative inline-flex h-[18.4px] w-[32px] shrink-0 items-center rounded-full border border-transparent transition-all outline-none after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:ring-3 data-disabled:cursor-not-allowed data-disabled:opacity-50",
+        className,
     )}
     {...restProps}
 >

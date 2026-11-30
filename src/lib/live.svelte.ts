@@ -1,6 +1,6 @@
-import { invalidateAll } from '$app/navigation'
-import type { PoolEntry } from '#lib/server/pools.ts'
-import type { WishView } from '#lib/server/wishes.ts'
+import { invalidateAll } from "$app/navigation"
+import type { PoolEntry } from "#lib/server/pools.ts"
+import type { WishView } from "#lib/server/wishes.ts"
 
 /** Changes close together reload the data once; spread, so not every page asks at once. */
 const RELOAD_DELAY_MS = 300
@@ -16,22 +16,22 @@ export function keepLive(sessionId: () => string, enabled: () => boolean) {
         if (!enabled()) return
         let timer: ReturnType<typeof setTimeout> | undefined
         const source = new EventSource(`/s/${sessionId()}/events`)
-        source.addEventListener('change', () => {
+        source.addEventListener("change", () => {
             clearTimeout(timer)
             timer = setTimeout(
                 () => invalidateAll(),
-                RELOAD_DELAY_MS + Math.random() * RELOAD_SPREAD_MS
+                RELOAD_DELAY_MS + Math.random() * RELOAD_SPREAD_MS,
             )
         })
         // After the phone slept, the connection may have missed changes
         const visible = () => {
-            if (document.visibilityState === 'visible') invalidateAll()
+            if (document.visibilityState === "visible") invalidateAll()
         }
-        document.addEventListener('visibilitychange', visible)
+        document.addEventListener("visibilitychange", visible)
         return () => {
             clearTimeout(timer)
             source.close()
-            document.removeEventListener('visibilitychange', visible)
+            document.removeEventListener("visibilitychange", visible)
         }
     })
 }
@@ -54,8 +54,8 @@ export function trackStates(
         mode: string
         repeats: boolean
         wishes: WishView[]
-        pool: Pick<PoolEntry, 'track'>[]
-    }
+        pool: Pick<PoolEntry, "track">[]
+    },
 ): TrackStates {
     // Rebuilt from the data at every change, never mutated: plain collections are enough
     // eslint-disable-next-line svelte/prefer-svelte-reactivity
@@ -65,11 +65,11 @@ export function trackStates(
         new Map(
             get()
                 .wishes.filter((wish) => !get().repeats || !wish.playedAt)
-                .map((wish) => [wish.track.id, { id: wish.id, played: !!wish.playedAt }])
-        )
+                .map((wish) => [wish.track.id, { id: wish.id, played: !!wish.playedAt }]),
+        ),
     )
-    const canWish = $derived(get().mode !== 'pool_only')
-    const canPool = $derived(get().mode !== 'wishes_only')
+    const canWish = $derived(get().mode !== "pool_only")
+    const canPool = $derived(get().mode !== "wishes_only")
     return {
         get poolIds() {
             return poolIds
@@ -82,6 +82,6 @@ export function trackStates(
         },
         get canPool() {
             return canPool
-        }
+        },
     }
 }

@@ -1,11 +1,11 @@
 <script lang="ts">
-    import XIcon from '@lucide/svelte/icons/x'
-    import { runAction } from '#lib/actions.ts'
-    import StatusBadge from '#lib/components/status-badge.svelte'
-    import TrackCard from '#lib/components/track-card.svelte'
-    import { Button } from '#lib/components/ui/button/index.js'
-    import { m } from '#lib/paraglide/messages.js'
-    import type { WishView } from '#lib/server/wishes.ts'
+    import XIcon from "@lucide/svelte/icons/x"
+    import { runAction } from "#lib/actions.ts"
+    import StatusBadge from "#lib/components/status-badge.svelte"
+    import TrackCard from "#lib/components/track-card.svelte"
+    import { Button } from "#lib/components/ui/button/index.js"
+    import { m } from "#lib/paraglide/messages.js"
+    import type { WishView } from "#lib/server/wishes.ts"
 
     /** A participant's wishes in a session; open ones can be withdrawn. */
     let { wishes }: { wishes: WishView[] } = $props()
@@ -14,7 +14,7 @@
 
     async function withdraw(id: string) {
         busy = id
-        await runAction('withdraw', { wish: id }, m.wish_withdrawn())
+        await runAction("withdraw", { wish: id }, m.wish_withdrawn())
         busy = null
     }
 </script>
@@ -24,7 +24,7 @@
 {:else}
     <ul class="flex flex-col gap-2">
         {#each wishes as wish (wish.id)}
-            <li class={wish.playedAt ? 'opacity-60' : undefined}>
+            <li class={wish.playedAt ? "opacity-60" : undefined}>
                 <TrackCard track={wish.track}>
                     {#snippet actions()}
                         {#if wish.playedAt}
@@ -38,7 +38,7 @@
                                 aria-label={m.wish_withdraw({ title: wish.track.title })}
                                 title={m.wish_withdraw({ title: wish.track.title })}
                                 data-agent-confirm={m.agent_confirm_wish_withdraw({
-                                    title: wish.track.title
+                                    title: wish.track.title,
                                 })}
                                 onclick={() => withdraw(wish.id)}
                             >

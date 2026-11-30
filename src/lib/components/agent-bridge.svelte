@@ -1,10 +1,10 @@
 <script lang="ts">
-    import { createConfirm } from '@ui-sdk/svelte/alert-dialog'
-    import type { DialogContentState } from '@ui-sdk/svelte/dialog'
-    import { onMount } from 'svelte'
-    import { connectAgents } from '#lib/agent.ts'
-    import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js'
-    import { m } from '#lib/paraglide/messages.js'
+    import { createConfirm } from "@ui-sdk/svelte/alert-dialog"
+    import type { DialogContentState } from "@ui-sdk/svelte/dialog"
+    import { onMount } from "svelte"
+    import { connectAgents } from "#lib/agent.ts"
+    import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js"
+    import { m } from "#lib/paraglide/messages.js"
 
     /** Connects browser agents to the page and asks the person before a marked step, once in the layout. */
     type Question = { sentence: string }
@@ -15,9 +15,9 @@
     onMount(() =>
         connectAgents((sentence, signal) => {
             const answer = confirm({ sentence })
-            signal.addEventListener('abort', () => confirm.controller.close(), { once: true })
+            signal.addEventListener("abort", () => confirm.controller.close(), { once: true })
             return answer
-        })
+        }),
     )
 </script>
 

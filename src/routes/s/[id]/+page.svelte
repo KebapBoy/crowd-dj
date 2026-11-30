@@ -1,42 +1,42 @@
 <script lang="ts">
-    import LogOutIcon from '@lucide/svelte/icons/log-out'
-    import PlusIcon from '@lucide/svelte/icons/plus'
-    import SettingsIcon from '@lucide/svelte/icons/settings'
-    import SpeakerIcon from '@lucide/svelte/icons/speaker'
-    import SquareIcon from '@lucide/svelte/icons/square'
-    import UserPlusIcon from '@lucide/svelte/icons/user-plus'
-    import UsersIcon from '@lucide/svelte/icons/users'
-    import { toast } from '#lib/components/ui/toast/index.js'
-    import { enhance } from '$app/forms'
-    import { resolve } from '$app/paths'
-    import InboxLinks from '#lib/components/inbox-links.svelte'
-    import NameForm from '#lib/components/name-form.svelte'
-    import NowPlaying from '#lib/components/now-playing.svelte'
-    import PoolList from '#lib/components/pool-list.svelte'
-    import ShareLink from '#lib/components/share-link.svelte'
-    import StatusBadge from '#lib/components/status-badge.svelte'
-    import SessionTrackActions from '#lib/components/session-track-actions.svelte'
-    import WishList from '#lib/components/wish-list.svelte'
-    import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js'
-    import * as Avatar from '#lib/components/ui/avatar/index.js'
-    import { TooltipTrigger } from '@ui-sdk/svelte/tooltip'
-    import { Button } from '#lib/components/ui/button/index.js'
-    import * as Card from '#lib/components/ui/card/index.js'
-    import * as Popover from '#lib/components/ui/popover/index.js'
-    import * as Dialog from '#lib/components/ui/dialog/index.js'
-    import * as Tabs from '#lib/components/ui/tabs/index.js'
-    import * as Tooltip from '#lib/components/ui/tooltip/index.js'
-    import { keepLive, trackStates } from '#lib/live.svelte.ts'
-    import { m } from '#lib/paraglide/messages.js'
-    import type { TrackView } from '#lib/server/catalog.ts'
-    import type { PageProps } from './$types'
+    import LogOutIcon from "@lucide/svelte/icons/log-out"
+    import PlusIcon from "@lucide/svelte/icons/plus"
+    import SettingsIcon from "@lucide/svelte/icons/settings"
+    import SpeakerIcon from "@lucide/svelte/icons/speaker"
+    import SquareIcon from "@lucide/svelte/icons/square"
+    import UserPlusIcon from "@lucide/svelte/icons/user-plus"
+    import UsersIcon from "@lucide/svelte/icons/users"
+    import { toast } from "#lib/components/ui/toast/index.js"
+    import { enhance } from "$app/forms"
+    import { resolve } from "$app/paths"
+    import InboxLinks from "#lib/components/inbox-links.svelte"
+    import NameForm from "#lib/components/name-form.svelte"
+    import NowPlaying from "#lib/components/now-playing.svelte"
+    import PoolList from "#lib/components/pool-list.svelte"
+    import ShareLink from "#lib/components/share-link.svelte"
+    import StatusBadge from "#lib/components/status-badge.svelte"
+    import SessionTrackActions from "#lib/components/session-track-actions.svelte"
+    import WishList from "#lib/components/wish-list.svelte"
+    import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js"
+    import * as Avatar from "#lib/components/ui/avatar/index.js"
+    import { TooltipTrigger } from "@ui-sdk/svelte/tooltip"
+    import { Button } from "#lib/components/ui/button/index.js"
+    import * as Card from "#lib/components/ui/card/index.js"
+    import * as Popover from "#lib/components/ui/popover/index.js"
+    import * as Dialog from "#lib/components/ui/dialog/index.js"
+    import * as Tabs from "#lib/components/ui/tabs/index.js"
+    import * as Tooltip from "#lib/components/ui/tooltip/index.js"
+    import { keepLive, trackStates } from "#lib/live.svelte.ts"
+    import { m } from "#lib/paraglide/messages.js"
+    import type { TrackView } from "#lib/server/catalog.ts"
+    import type { PageProps } from "./$types"
 
     let { data, form }: PageProps = $props()
 
     let endOpen = $state(false)
     let leaveOpen = $state(false)
     let membersOpen = $state(false)
-    let tab = $state('wishes')
+    let tab = $state("wishes")
     let busy = $state(false)
 
     const title = $derived(m.session_title({ host: data.session.hostName }))
@@ -44,7 +44,7 @@
         mode: data.session.mode,
         repeats: data.session.repeats,
         wishes: data.wishes,
-        pool: data.pool
+        pool: data.pool,
     }))
     const openWishes = $derived(data.wishes.filter((wish) => !wish.playedAt).length)
     /** The host is the only one in the session: leaving ends it. */
@@ -54,18 +54,18 @@
 
     // A tab the session's mode does not take cannot stay selected (after a live change of the mode)
     $effect(() => {
-        if (tab === 'wishes' && !canWish) tab = 'pool'
-        else if (tab === 'pool' && !canPool) tab = 'wishes'
+        if (tab === "wishes" && !canWish) tab = "pool"
+        else if (tab === "pool" && !canPool) tab = "wishes"
     })
 
     /** First character, whole even when it is an emoji. */
-    const initial = (name: string) => (Array.from(name)[0] ?? '').toUpperCase()
+    const initial = (name: string) => (Array.from(name)[0] ?? "").toUpperCase()
 
     const live = $derived(data.member || data.isHost)
 
     keepLive(
         () => data.session.id,
-        () => live
+        () => live,
     )
 </script>
 
@@ -142,7 +142,7 @@
                                 return async ({ result, update }) => {
                                     busy = false
                                     endOpen = false
-                                    if (result.type === 'redirect')
+                                    if (result.type === "redirect")
                                         toast.success(m.session_ended_toast())
                                     else toast.error(m.action_failed())
                                     await update()
@@ -170,7 +170,7 @@
             {#if data.isHost}
                 <Button
                     variant="outline"
-                    href={resolve('/s/[id]/settings', { id: data.session.id })}
+                    href={resolve("/s/[id]/settings", { id: data.session.id })}
                     aria-label={m.session_settings()}
                     class="size-11 sm:h-8 sm:w-auto"
                 >
@@ -272,7 +272,7 @@
                         return async ({ result, update }) => {
                             busy = false
                             leaveOpen = false
-                            if (result.type === 'redirect') toast.success(m.session_left())
+                            if (result.type === "redirect") toast.success(m.session_left())
                             else toast.error(m.action_failed())
                             await update()
                         }
@@ -355,8 +355,8 @@
                     action="?/join"
                     use:enhance={() =>
                         async ({ result, update }) => {
-                            if (result.type === 'success') toast.success(m.session_joined())
-                            if (result.type === 'failure' && result.data?.tooManyProfiles)
+                            if (result.type === "success") toast.success(m.session_joined())
+                            if (result.type === "failure" && result.data?.tooManyProfiles)
                                 toast.error(m.profile_too_many())
                             await update({ reset: false })
                         }}
@@ -378,7 +378,7 @@
                     class="w-full sm:w-auto"
                     use:enhance={() =>
                         async ({ result, update }) => {
-                            if (result.type === 'success') toast.success(m.session_rejoined())
+                            if (result.type === "success") toast.success(m.session_rejoined())
                             else toast.error(m.action_failed())
                             await update()
                         }}
@@ -395,7 +395,7 @@
                 <Card.Title><h2>{m.music_heading()}</h2></Card.Title>
                 <Card.Action>
                     <Button
-                        href={resolve('/s/[id]/music', { id: data.session.id })}
+                        href={resolve("/s/[id]/music", { id: data.session.id })}
                         aria-label={m.music_find()}
                         class="h-11 sm:h-8"
                     >
@@ -411,14 +411,14 @@
                         class="w-full group-data-horizontal/tabs:h-11 sm:group-data-horizontal/tabs:h-8"
                     >
                         {@render modeTab(
-                            'wishes',
+                            "wishes",
                             m.wishes_tab({ count: openWishes }),
-                            canWish ? null : m.wish_unavailable()
+                            canWish ? null : m.wish_unavailable(),
                         )}
                         {@render modeTab(
-                            'pool',
+                            "pool",
                             m.pool_tab({ count: data.pool.length }),
-                            canPool ? null : m.pool_unavailable()
+                            canPool ? null : m.pool_unavailable(),
                         )}
                     </Tabs.List>
                     <Tabs.Panel value="wishes" class="flex flex-col gap-4">
@@ -427,16 +427,16 @@
                             {@render note(
                                 m.wishes_open_of({
                                     count: openWishes,
-                                    max: data.session.maxOpenWishes
-                                })
+                                    max: data.session.maxOpenWishes,
+                                }),
                             )}
                         {/if}
                         {#if data.session.maxSessionWishes !== null}
                             {@render note(
                                 m.wishes_session_of({
                                     count: data.wishes.length,
-                                    max: data.session.maxSessionWishes
-                                })
+                                    max: data.session.maxSessionWishes,
+                                }),
                             )}
                         {/if}
                         <WishList wishes={data.wishes} />

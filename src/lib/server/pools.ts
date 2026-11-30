@@ -1,7 +1,7 @@
-import { and, desc, eq } from 'drizzle-orm'
-import { trackView, type TrackView } from './catalog'
-import type { Database } from './db/open'
-import { poolItem, track } from './db/schema'
+import { and, desc, eq } from "drizzle-orm"
+import { trackView, type TrackView } from "./catalog"
+import type { Database } from "./db/open"
+import { poolItem, track } from "./db/schema"
 
 export interface PoolEntry {
     track: TrackView
@@ -21,7 +21,7 @@ export function createPools({ db, now = () => new Date() }: { db: Database; now?
             const rows = trackIds.map((trackId, i) => ({
                 profileId,
                 trackId,
-                addedAt: new Date(at - i)
+                addedAt: new Date(at - i),
             }))
             for (const row of rows)
                 await db
@@ -29,7 +29,7 @@ export function createPools({ db, now = () => new Date() }: { db: Database; now?
                     .values(row)
                     .onConflictDoUpdate({
                         target: [poolItem.profileId, poolItem.trackId],
-                        set: { addedAt: row.addedAt }
+                        set: { addedAt: row.addedAt },
                     })
         },
 
@@ -48,7 +48,7 @@ export function createPools({ db, now = () => new Date() }: { db: Database; now?
                 .where(eq(poolItem.profileId, profileId))
                 .orderBy(desc(poolItem.addedAt))
             return rows.map((row) => ({ track: trackView(row.track), addedAt: row.addedAt }))
-        }
+        },
     }
 }
 

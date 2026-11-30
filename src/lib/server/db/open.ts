@@ -1,6 +1,6 @@
-import { createClient } from '@libsql/client'
-import { drizzle } from 'drizzle-orm/libsql'
-import * as schema from './schema'
+import { createClient } from "@libsql/client"
+import { drizzle } from "drizzle-orm/libsql"
+import * as schema from "./schema"
 
 /**
  * Opens a database by libsql URL; tests pass `file::memory:`. One connection, as SQLite writes one

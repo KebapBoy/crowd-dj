@@ -1,7 +1,7 @@
 // See https://svelte.dev/docs/kit/types#app.d.ts
 // for information about these interfaces
-import type { AccountView } from '#lib/server/accounts.ts'
-import type { ProfileView } from '#lib/server/profiles.ts'
+import type { AccountView } from "#lib/server/accounts.ts"
+import type { ProfileView } from "#lib/server/profiles.ts"
 
 declare global {
     /** Version from package.json, set by vite.config.ts. */

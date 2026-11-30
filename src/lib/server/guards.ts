@@ -1,4 +1,4 @@
-import { error, isHttpError } from '@sveltejs/kit'
+import { error, isHttpError } from "@sveltejs/kit"
 import {
     accounts,
     actionRateLimit,
@@ -6,16 +6,16 @@ import {
     events,
     inboxes,
     profileRateLimit,
-    sessions
-} from './app'
-import type { AccountView } from './accounts'
-import type { InboxOwners } from './inboxes'
-import { errorSummary } from './errors'
-import { addressKey } from './rate-limit'
-import type { Charge } from './catalog'
-import { SpotifyError } from './spotify/oauth'
-import { m } from '#lib/paraglide/messages.js'
-import { getLocale } from '#lib/paraglide/runtime.js'
+    sessions,
+} from "./app"
+import type { AccountView } from "./accounts"
+import type { InboxOwners } from "./inboxes"
+import { errorSummary } from "./errors"
+import { addressKey } from "./rate-limit"
+import type { Charge } from "./catalog"
+import { SpotifyError } from "./spotify/oauth"
+import { m } from "#lib/paraglide/messages.js"
+import { getLocale } from "#lib/paraglide/runtime.js"
 
 /** The open session of a link; an unknown or ended one is an error page. */
 export async function openSession(id: string) {
@@ -36,7 +36,7 @@ export async function hostSession(id: string, locals: App.Locals) {
 export async function memberSession(id: string, locals: App.Locals) {
     const session = await openSession(id)
     if (!locals.profile) error(403, m.error_request())
-    if ((await sessions.membership(session.id, locals.profile.id)) !== 'member')
+    if ((await sessions.membership(session.id, locals.profile.id)) !== "member")
         error(403, m.error_request())
     return { session, profile: locals.profile }
 }
@@ -64,10 +64,10 @@ export function mayCreateProfile(getClientAddress: () => string): boolean {
         if (!addressMissingLogged) {
             addressMissingLogged = true
             console.warn(
-                `No client address (${errorSummary(caught)}); check ADDRESS_HEADER and the reverse proxy`
+                `No client address (${errorSummary(caught)}); check ADDRESS_HEADER and the reverse proxy`,
             )
         }
-        address = 'unknown'
+        address = "unknown"
     }
     return profileRateLimit([`address:${address}`])
 }
@@ -80,14 +80,14 @@ export function mayCreateProfile(getClientAddress: () => string): boolean {
 export async function createInbox(
     hostId: string,
     sessionId: string | null,
-    ownerId: string | null = null
+    ownerId: string | null = null,
 ) {
     const playlist = sessionId
         ? {
               name: m.inbox_session_playlist_name({
-                  date: new Date().toLocaleDateString(getLocale())
+                  date: new Date().toLocaleDateString(getLocale()),
               }),
-              description: m.inbox_session_playlist_description()
+              description: m.inbox_session_playlist_description(),
           }
         : { name: m.inbox_playlist_name(), description: m.inbox_playlist_description() }
     try {
@@ -106,7 +106,7 @@ export async function inboxOwners(host: AccountView): Promise<InboxOwners> {
     const player = await accounts.player(host.id)
     return {
         host: host.allowsInbox,
-        player: player && { name: player.displayName ?? player.id, allowed: player.allowsInbox }
+        player: player && { name: player.displayName ?? player.id, allowed: player.allowsInbox },
     }
 }
 
@@ -117,9 +117,9 @@ export async function inboxOwners(host: AccountView): Promise<InboxOwners> {
  */
 export async function chosenOwner(
     host: AccountView,
-    form: FormData
+    form: FormData,
 ): Promise<string | null | undefined> {
-    if (form.get('owner') !== 'player') return host.allowsInbox ? null : undefined
+    if (form.get("owner") !== "player") return host.allowsInbox ? null : undefined
     const player = await accounts.player(host.id)
     return player?.allowsInbox ? player.id : undefined
 }
@@ -146,14 +146,14 @@ export function inboxAllowed(inbox: { inPlayer: boolean }, owners: InboxOwners):
 export async function catalogCall<T>(
     session: { id: string; hostId: string },
     profileId: string,
-    call: (charge: Charge) => Promise<T>
+    call: (charge: Charge) => Promise<T>,
 ): Promise<T> {
     const charge: Charge = (calls) => {
         const keys = [
             `profile:${profileId}`,
             `session:${session.id}`,
             `host:${session.hostId}`,
-            'all'
+            "all",
         ]
         if (calls > 0 && !catalogRateLimit(keys, calls)) error(429, m.catalog_too_many())
     }

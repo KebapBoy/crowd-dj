@@ -21,7 +21,7 @@ export function createRateLimit({
     windowMs,
     shares = {},
     maxKeys = MAX_KEYS,
-    now = () => Date.now()
+    now = () => Date.now(),
 }: {
     /** Units per window for keys that start with each prefix, e.g. `{ profile: 100, all: 300 }`. */
     limits: Record<string, number>
@@ -37,7 +37,7 @@ export function createRateLimit({
     const groups = new Map(Object.values(shares).map((group) => [group, new Set<string>()]))
     let sweptAt = 0
 
-    const prefix = (key: string) => key.split(':')[0]
+    const prefix = (key: string) => key.split(":")[0]
 
     function forget(key: string) {
         windows.delete(key)
@@ -86,7 +86,7 @@ export function createRateLimit({
         const refused = keys.some(
             (key) =>
                 used(key, at) + cost > (limits[prefix(key)] ?? 0) &&
-                !withinShare(key, keys, at, cost)
+                !withinShare(key, keys, at, cost),
         )
         if (refused) return false
         for (const key of keys) take(key, at, cost)
@@ -101,16 +101,16 @@ export function createRateLimit({
 export function addressKey(address: string): string {
     const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)
     if (mapped) return mapped[1]
-    if (!address.includes(':')) return address
-    const [head, tail] = address.toLowerCase().split('%')[0].split('::')
-    const left = head ? head.split(':') : []
-    const right = tail ? tail.split(':') : []
+    if (!address.includes(":")) return address
+    const [head, tail] = address.toLowerCase().split("%")[0].split("::")
+    const left = head ? head.split(":") : []
+    const right = tail ? tail.split(":") : []
     const groups =
         tail === undefined
             ? left
-            : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right]
+            : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right]
     return `${groups
         .slice(0, 4)
-        .map((group) => group.replace(/^0+(?=.)/, ''))
-        .join(':')}::/64`
+        .map((group) => group.replace(/^0+(?=.)/, ""))
+        .join(":")}::/64`
 }

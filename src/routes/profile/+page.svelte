@@ -1,20 +1,20 @@
 <script lang="ts">
-    import ListMinusIcon from '@lucide/svelte/icons/list-minus'
-    import UnlinkIcon from '@lucide/svelte/icons/unlink'
-    import { toast } from '#lib/components/ui/toast/index.js'
-    import { enhance } from '$app/forms'
-    import { runAction } from '#lib/actions.ts'
-    import BackToSession from '#lib/components/back-to-session.svelte'
-    import NameForm from '#lib/components/name-form.svelte'
-    import PoolList from '#lib/components/pool-list.svelte'
-    import ShareLink from '#lib/components/share-link.svelte'
-    import { Button } from '#lib/components/ui/button/index.js'
-    import * as Card from '#lib/components/ui/card/index.js'
-    import { Input } from '#lib/components/ui/input/index.js'
-    import { Label } from '#lib/components/ui/label/index.js'
-    import { m } from '#lib/paraglide/messages.js'
-    import type { TrackView } from '#lib/server/catalog.ts'
-    import type { PageProps } from './$types'
+    import ListMinusIcon from "@lucide/svelte/icons/list-minus"
+    import UnlinkIcon from "@lucide/svelte/icons/unlink"
+    import { toast } from "#lib/components/ui/toast/index.js"
+    import { enhance } from "$app/forms"
+    import { runAction } from "#lib/actions.ts"
+    import BackToSession from "#lib/components/back-to-session.svelte"
+    import NameForm from "#lib/components/name-form.svelte"
+    import PoolList from "#lib/components/pool-list.svelte"
+    import ShareLink from "#lib/components/share-link.svelte"
+    import { Button } from "#lib/components/ui/button/index.js"
+    import * as Card from "#lib/components/ui/card/index.js"
+    import { Input } from "#lib/components/ui/input/index.js"
+    import { Label } from "#lib/components/ui/label/index.js"
+    import { m } from "#lib/paraglide/messages.js"
+    import type { TrackView } from "#lib/server/catalog.ts"
+    import type { PageProps } from "./$types"
 
     let { data, form }: PageProps = $props()
 
@@ -22,7 +22,7 @@
 
     async function remove(id: string) {
         removing = id
-        await runAction('unpool', { track: id }, m.pool_removed())
+        await runAction("unpool", { track: id }, m.pool_removed())
         removing = null
     }
 </script>
@@ -66,16 +66,16 @@
                     use:enhance={() => {
                         const created = !data.profile
                         return async ({ result, update }) => {
-                            if (result.type === 'success')
+                            if (result.type === "success")
                                 toast.success(created ? m.profile_created() : m.profile_renamed())
-                            if (result.type === 'failure' && result.data?.tooManyProfiles)
+                            if (result.type === "failure" && result.data?.tooManyProfiles)
                                 toast.error(m.profile_too_many())
                             await update({ reset: false })
                         }
                     }}
                 >
                     <NameForm
-                        name={data.profile?.name ?? ''}
+                        name={data.profile?.name ?? ""}
                         invalid={form?.invalid}
                         submit={data.profile ? m.save() : m.profile_create()}
                     />
@@ -106,7 +106,7 @@
                         action="?/unlinkSpotify"
                         use:enhance={() =>
                             async ({ result, update }) => {
-                                if (result.type === 'success')
+                                if (result.type === "success")
                                     toast.success(m.profile_spotify_unlinked())
                                 else toast.error(m.action_failed())
                                 await update()
@@ -128,14 +128,14 @@
                         class="flex flex-col gap-2"
                         use:enhance={() =>
                             async ({ result, update }) => {
-                                if (result.type === 'success')
+                                if (result.type === "success")
                                     toast.success(m.profile_spotify_saved())
                                 else if (
-                                    result.type === 'failure' &&
-                                    typeof result.data?.error === 'string'
+                                    result.type === "failure" &&
+                                    typeof result.data?.error === "string"
                                 )
                                     toast.error(result.data.error)
-                                else if (result.type !== 'failure') toast.error(m.action_failed())
+                                else if (result.type !== "failure") toast.error(m.action_failed())
                                 await update({ reset: false })
                             }}
                     >
@@ -150,7 +150,7 @@
                                 placeholder="https://open.spotify.com/user/…"
                                 aria-invalid={form?.spotifyInvalid || undefined}
                                 aria-describedby={form?.spotifyInvalid
-                                    ? 'profile-spotify-error'
+                                    ? "profile-spotify-error"
                                     : undefined}
                                 class="h-11 sm:h-8"
                             />

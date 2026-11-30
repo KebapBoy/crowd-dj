@@ -4,8 +4,8 @@
  */
 export function errorSummary(error: unknown): string {
     if (!(error instanceof Error)) return String(error)
-    if (error.name === 'DrizzleQueryError') {
-        const cause = error.cause instanceof Error ? error.cause.message : 'unknown cause'
+    if (error.name === "DrizzleQueryError") {
+        const cause = error.cause instanceof Error ? error.cause.message : "unknown cause"
         return `${error.name}: ${cause}`
     }
     return `${error.name}: ${error.message}`

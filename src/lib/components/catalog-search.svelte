@@ -1,32 +1,32 @@
 <script lang="ts">
-    import type { Snippet } from 'svelte'
-    import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left'
-    import ChevronRightIcon from '@lucide/svelte/icons/chevron-right'
-    import DiscIcon from '@lucide/svelte/icons/disc-3'
-    import ListPlusIcon from '@lucide/svelte/icons/list-plus'
-    import MicVocalIcon from '@lucide/svelte/icons/mic-vocal'
-    import SearchIcon from '@lucide/svelte/icons/search'
-    import { toast } from '#lib/components/ui/toast/index.js'
-    import { resolve } from '$app/paths'
-    import { errorMessage, runAction } from '#lib/actions.ts'
-    import TrackCard from '#lib/components/track-card.svelte'
-    import { Button } from '#lib/components/ui/button/index.js'
-    import { Input } from '#lib/components/ui/input/index.js'
-    import { Skeleton } from '#lib/components/ui/skeleton/index.js'
-    import * as Tabs from '#lib/components/ui/tabs/index.js'
-    import * as Tooltip from '#lib/components/ui/tooltip/index.js'
-    import { QUERY_MAX_LENGTH } from '#lib/limits.ts'
-    import { m } from '#lib/paraglide/messages.js'
-    import { getLocale } from '#lib/paraglide/runtime.js'
-    import type { AlbumView, ArtistView, SearchResult, TrackView } from '#lib/server/catalog.ts'
-    import { LINKS_MAX, parseAlbumId, parseTrackIds } from '#lib/spotify-links.ts'
-    import { cn } from '#lib/utils.ts'
+    import type { Snippet } from "svelte"
+    import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left"
+    import ChevronRightIcon from "@lucide/svelte/icons/chevron-right"
+    import DiscIcon from "@lucide/svelte/icons/disc-3"
+    import ListPlusIcon from "@lucide/svelte/icons/list-plus"
+    import MicVocalIcon from "@lucide/svelte/icons/mic-vocal"
+    import SearchIcon from "@lucide/svelte/icons/search"
+    import { toast } from "#lib/components/ui/toast/index.js"
+    import { resolve } from "$app/paths"
+    import { errorMessage, runAction } from "#lib/actions.ts"
+    import TrackCard from "#lib/components/track-card.svelte"
+    import { Button } from "#lib/components/ui/button/index.js"
+    import { Input } from "#lib/components/ui/input/index.js"
+    import { Skeleton } from "#lib/components/ui/skeleton/index.js"
+    import * as Tabs from "#lib/components/ui/tabs/index.js"
+    import * as Tooltip from "#lib/components/ui/tooltip/index.js"
+    import { QUERY_MAX_LENGTH } from "#lib/limits.ts"
+    import { m } from "#lib/paraglide/messages.js"
+    import { getLocale } from "#lib/paraglide/runtime.js"
+    import type { AlbumView, ArtistView, SearchResult, TrackView } from "#lib/server/catalog.ts"
+    import { LINKS_MAX, parseAlbumId, parseTrackIds } from "#lib/spotify-links.ts"
+    import { cn } from "#lib/utils.ts"
 
     /** Search, pasted links and browsing artists and albums, for a session's participants. */
     let {
         sessionId,
         trackActions,
-        canPool
+        canPool,
     }: {
         sessionId: string
         /** The buttons for each track found. */
@@ -35,7 +35,7 @@
         canPool: boolean
     } = $props()
 
-    type SearchType = 'track' | 'artist' | 'album'
+    type SearchType = "track" | "artist" | "album"
     /** What a search found so far: a type is loaded when its tab is opened the first time. */
     interface Found {
         track?: TrackView[]
@@ -44,21 +44,21 @@
     }
 
     type View =
-        | { kind: 'search'; query: string; tab: SearchType; found: Found }
-        | { kind: 'links'; tracks: TrackView[]; dropped: number }
-        | { kind: 'album'; album: AlbumView; tracks: TrackView[] }
-        | { kind: 'artist'; name: string; id: string; tracks: TrackView[]; albums: AlbumView[] }
+        | { kind: "search"; query: string; tab: SearchType; found: Found }
+        | { kind: "links"; tracks: TrackView[]; dropped: number }
+        | { kind: "album"; album: AlbumView; tracks: TrackView[] }
+        | { kind: "artist"; name: string; id: string; tracks: TrackView[]; albums: AlbumView[] }
 
-    let query = $state('')
+    let query = $state("")
     /** What was opened, the last one is shown; going back returns to the one before. */
     let views = $state<View[]>([])
     let loading = $state(false)
     let adding = $state(false)
 
     const view = $derived(views.at(-1))
-    const base = $derived(resolve('/s/[id]', { id: sessionId }))
+    const base = $derived(resolve("/s/[id]", { id: sessionId }))
     const list = (items: string[]) =>
-        new Intl.ListFormat(getLocale(), { type: 'conjunction' }).format(items)
+        new Intl.ListFormat(getLocale(), { type: "conjunction" }).format(items)
 
     /** Fetches JSON from an endpoint of the session; shows the error and returns null on failure. */
     async function get<T>(path: string): Promise<T | null> {
@@ -84,9 +84,9 @@
         if (!text) return
         const ids = parseTrackIds(text)
         if (ids.length > 0) {
-            const tracks = await get<TrackView[]>(`tracks?ids=${ids.slice(0, LINKS_MAX).join(',')}`)
+            const tracks = await get<TrackView[]>(`tracks?ids=${ids.slice(0, LINKS_MAX).join(",")}`)
             if (tracks)
-                views = [{ kind: 'links', tracks, dropped: Math.max(0, ids.length - LINKS_MAX) }]
+                views = [{ kind: "links", tracks, dropped: Math.max(0, ids.length - LINKS_MAX) }]
             return
         }
         const albumId = parseAlbumId(text)
@@ -100,17 +100,17 @@
         }
         const result = await get<SearchResult>(`search?q=${encodeURIComponent(text)}&type=track`)
         if (result)
-            views = [{ kind: 'search', query: text, tab: 'track', found: { track: result.tracks } }]
+            views = [{ kind: "search", query: text, tab: "track", found: { track: result.tracks } }]
     }
 
-    const LISTS = { track: 'tracks', artist: 'artists', album: 'albums' } as const
+    const LISTS = { track: "tracks", artist: "artists", album: "albums" } as const
 
     /** Shows a tab of the search; its results are fetched the first time it is opened. */
-    async function openTab(current: Extract<View, { kind: 'search' }>, tab: SearchType) {
+    async function openTab(current: Extract<View, { kind: "search" }>, tab: SearchType) {
         current.tab = tab
         if (current.found[tab]) return
         const result = await get<SearchResult>(
-            `search?q=${encodeURIComponent(current.query)}&type=${tab}`
+            `search?q=${encodeURIComponent(current.query)}&type=${tab}`,
         )
         if (result) current.found = { ...current.found, [tab]: result[LISTS[tab]] }
     }
@@ -118,29 +118,29 @@
     /** Opens an album on top of what is shown, or instead of it (`replace`, for a pasted link). */
     async function openAlbum(id: string, replace = false) {
         const found = await get<{ album: AlbumView; tracks: TrackView[] }>(`albums/${id}`)
-        if (found) views = [...(replace ? [] : views), { kind: 'album', ...found }]
+        if (found) views = [...(replace ? [] : views), { kind: "album", ...found }]
     }
 
     async function openArtist(id: string, name: string) {
         const page = await get<{ tracks: TrackView[]; albums: AlbumView[] }>(
-            `artists/${id}?name=${encodeURIComponent(name)}`
+            `artists/${id}?name=${encodeURIComponent(name)}`,
         )
-        if (page) views = [...views, { kind: 'artist', id, name, ...page }]
+        if (page) views = [...views, { kind: "artist", id, name, ...page }]
     }
 
     async function addAll(tracks: TrackView[]) {
         adding = true
         await runAction(
-            'pool',
+            "pool",
             { track: tracks.map((track) => track.id) },
             m.pool_added({ count: tracks.length }),
-            { path: base }
+            { path: base },
         )
         adding = false
     }
 
     const row =
-        'flex min-h-14 w-full items-center gap-3 rounded-lg p-1 text-left hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50'
+        "flex min-h-14 w-full items-center gap-3 rounded-lg p-1 text-left hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
 </script>
 
 {#snippet tracks(items: TrackView[], onlyArtist = false)}
@@ -190,16 +190,16 @@
                         <span class="truncate font-medium">{album.name}</span>
                         <span class="truncate text-sm text-muted-foreground">
                             {[
-                                showArtists ? list(album.artists) : '',
-                                album.year ?? '',
+                                showArtists ? list(album.artists) : "",
+                                album.year ?? "",
                                 showType
-                                    ? album.type === 'single'
+                                    ? album.type === "single"
                                         ? m.album_type_single()
                                         : m.album_type_album()
-                                    : ''
+                                    : "",
                             ]
                                 .filter(Boolean)
-                                .join(' · ')}
+                                .join(" · ")}
                         </span>
                     </span>
                     <ChevronRightIcon class="size-4 shrink-0 text-muted-foreground" />
@@ -311,10 +311,10 @@
         </Button>
     {/if}
 
-    <div class={cn('flex flex-col gap-5', loading && 'opacity-60')} aria-busy={loading}>
+    <div class={cn("flex flex-col gap-5", loading && "opacity-60")} aria-busy={loading}>
         {#if loading && !view}
             {@render skeleton()}
-        {:else if view?.kind === 'search'}
+        {:else if view?.kind === "search"}
             {@const search = view}
             <Tabs.Root
                 value={search.tab}
@@ -329,16 +329,16 @@
                     <Tabs.Tab value="artist">{m.search_artists()}</Tabs.Tab>
                     <Tabs.Tab value="album">{m.search_albums()}</Tabs.Tab>
                 </Tabs.List>
-                {#each ['track', 'artist', 'album'] as const as type (type)}
+                {#each ["track", "artist", "album"] as const as type (type)}
                     <Tabs.Panel value={type} class="flex flex-col gap-2">
                         {@const items = search.found[type]}
                         {#if !items}
                             {@render skeleton()}
                         {:else if items.length === 0}
                             <p class="text-sm text-muted-foreground">{m.search_nothing()}</p>
-                        {:else if type === 'track'}
+                        {:else if type === "track"}
                             {@render tracks(search.found.track ?? [])}
-                        {:else if type === 'artist'}
+                        {:else if type === "artist"}
                             {@render artistRows(search.found.artist ?? [])}
                         {:else}
                             {@render albums(search.found.album ?? [], true)}
@@ -346,7 +346,7 @@
                     </Tabs.Panel>
                 {/each}
             </Tabs.Root>
-        {:else if view?.kind === 'links'}
+        {:else if view?.kind === "links"}
             <section class="flex flex-col gap-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     {@render heading(m.links_found({ count: view.tracks.length }))}
@@ -364,15 +364,15 @@
                 {/if}
                 {@render tracks(view.tracks)}
             </section>
-        {:else if view?.kind === 'album'}
+        {:else if view?.kind === "album"}
             <section class="flex flex-col gap-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="grid min-w-0 gap-0.5">
                         <h3 class="truncate font-semibold">{view.album.name}</h3>
                         <p class="truncate text-sm text-muted-foreground">
-                            {[list(view.album.artists), view.album.year ?? '']
+                            {[list(view.album.artists), view.album.year ?? ""]
                                 .filter(Boolean)
-                                .join(' · ')}
+                                .join(" · ")}
                         </p>
                     </div>
                     {#if view.tracks.length > 1}
@@ -381,7 +381,7 @@
                 </div>
                 {@render tracks(view.tracks, true)}
             </section>
-        {:else if view?.kind === 'artist'}
+        {:else if view?.kind === "artist"}
             {@const artist = view}
             <section class="flex flex-col gap-3">
                 <h3 class="truncate font-semibold">{artist.name}</h3>

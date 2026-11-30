@@ -1,15 +1,15 @@
 <script lang="ts">
-    import type { Snippet } from 'svelte'
-    import TrackCard from '#lib/components/track-card.svelte'
-    import { m } from '#lib/paraglide/messages.js'
-    import type { TrackView } from '#lib/server/catalog.ts'
-    import type { PoolEntry } from '#lib/server/pools.ts'
+    import type { Snippet } from "svelte"
+    import TrackCard from "#lib/components/track-card.svelte"
+    import { m } from "#lib/paraglide/messages.js"
+    import type { TrackView } from "#lib/server/catalog.ts"
+    import type { PoolEntry } from "#lib/server/pools.ts"
 
     /** A participant's pool, newest first; beyond a session's limit the older tracks do not count. */
     let {
         pool,
         limit = null,
-        trackActions
+        trackActions,
     }: {
         pool: PoolEntry[]
         /** The session's pool limit, if any. */

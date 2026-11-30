@@ -1,8 +1,8 @@
-import { createHash } from 'node:crypto'
-import { and, asc, desc, eq, isNull } from 'drizzle-orm'
-import type { Database } from './db/open'
-import { play, poolItem, sessionMember, wish, type Session } from './db/schema'
-import { limitsOf } from './sessions'
+import { createHash } from "node:crypto"
+import { and, asc, desc, eq, isNull } from "drizzle-orm"
+import type { Database } from "./db/open"
+import { play, poolItem, sessionMember, wish, type Session } from "./db/schema"
+import { limitsOf } from "./sessions"
 
 /** The track that plays next, and for whom. */
 export interface NextTrack {
@@ -19,7 +19,7 @@ export interface NextTrack {
  * changes, so "up next" does not jump around on every reload.
  */
 function rank(seed: string, trackId: string) {
-    return createHash('sha256').update(`${seed}\n${trackId}`).digest('hex')
+    return createHash("sha256").update(`${seed}\n${trackId}`).digest("hex")
 }
 
 export function createPicker({ db }: { db: Database }) {
@@ -46,7 +46,7 @@ export function createPicker({ db }: { db: Database }) {
                     trackId: play.trackId,
                     profileId: play.profileId,
                     at: play.queuedAt,
-                    endedAt: play.endedAt
+                    endedAt: play.endedAt,
                 })
                 .from(play)
                 .where(eq(play.sessionId, session.id))
@@ -63,7 +63,7 @@ export function createPicker({ db }: { db: Database }) {
                 if (row.profileId)
                     lastTurn.set(
                         row.profileId,
-                        Math.max(lastTurn.get(row.profileId) ?? 0, row.at.getTime())
+                        Math.max(lastTurn.get(row.profileId) ?? 0, row.at.getTime()),
                     )
             // Stable sort: equal turns keep the order of joining
             const order = members
@@ -76,31 +76,31 @@ export function createPicker({ db }: { db: Database }) {
                     profileId: wish.profileId,
                     trackId: wish.trackId,
                     playedAt: wish.playedAt,
-                    anonymous: wish.anonymous
+                    anonymous: wish.anonymous,
                 })
                 .from(wish)
                 .where(eq(wish.sessionId, session.id))
                 .orderBy(asc(wish.createdAt))
-            if (session.mode !== 'pool_only') {
+            if (session.mode !== "pool_only") {
                 for (const profileId of order) {
                     const open = wishes.find(
                         (row) =>
-                            row.profileId === profileId && !row.playedAt && !blocked(row.trackId)
+                            row.profileId === profileId && !row.playedAt && !blocked(row.trackId),
                     )
                     if (open)
                         return {
                             profileId,
                             trackId: open.trackId,
                             wishId: open.id,
-                            anonymous: open.anonymous
+                            anonymous: open.anonymous,
                         }
                 }
-                if (session.mode === 'wishes_only') return null
+                if (session.mode === "wishes_only") return null
             }
 
             // Where tracks repeat, a track wished before may come from a pool again
             const wished = new Set(
-                wishes.filter((row) => !session.repeats || !row.playedAt).map((row) => row.trackId)
+                wishes.filter((row) => !session.repeats || !row.playedAt).map((row) => row.trackId),
             )
             for (const profileId of order) {
                 const pool = await db
@@ -117,13 +117,13 @@ export function createPicker({ db }: { db: Database }) {
                 const ranked = candidates.map((trackId) => ({
                     trackId,
                     times: times.get(trackId) ?? 0,
-                    rank: rank(seed, trackId)
+                    rank: rank(seed, trackId),
                 }))
                 ranked.sort((a, b) => a.times - b.times || (a.rank < b.rank ? -1 : 1))
                 return { profileId, trackId: ranked[0].trackId, wishId: null, anonymous: false }
             }
             return null
-        }
+        },
     }
 }
 

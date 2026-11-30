@@ -1,15 +1,15 @@
 <script lang="ts">
-    import { Button } from '#lib/components/ui/button/index.js'
-    import { Input } from '#lib/components/ui/input/index.js'
-    import { Label } from '#lib/components/ui/label/index.js'
-    import { NAME_MAX_LENGTH } from '#lib/limits.ts'
-    import { m } from '#lib/paraglide/messages.js'
+    import { Button } from "#lib/components/ui/button/index.js"
+    import { Input } from "#lib/components/ui/input/index.js"
+    import { Label } from "#lib/components/ui/label/index.js"
+    import { NAME_MAX_LENGTH } from "#lib/limits.ts"
+    import { m } from "#lib/paraglide/messages.js"
 
     /** The fields for a participant's name, inside a form of the page. */
     let {
-        name = '',
+        name = "",
         invalid = false,
-        submit
+        submit,
     }: { name?: string; invalid?: boolean; submit: string } = $props()
 </script>
 
@@ -25,7 +25,7 @@
             autocomplete="nickname"
             placeholder={m.profile_name_placeholder()}
             aria-invalid={invalid || undefined}
-            aria-describedby={invalid ? 'profile-name-error' : undefined}
+            aria-describedby={invalid ? "profile-name-error" : undefined}
             class="h-11 sm:h-8"
         />
         <Button type="submit" class="h-11 sm:h-8">{submit}</Button>

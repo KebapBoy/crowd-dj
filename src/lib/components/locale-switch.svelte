@@ -1,14 +1,14 @@
 <script lang="ts">
-    import LanguagesIcon from '@lucide/svelte/icons/languages'
-    import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js'
-    import { m } from '#lib/paraglide/messages.js'
-    import { getLocale, isLocale, locales, setLocale } from '#lib/paraglide/runtime.js'
+    import LanguagesIcon from "@lucide/svelte/icons/languages"
+    import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.js"
+    import { m } from "#lib/paraglide/messages.js"
+    import { getLocale, isLocale, locales, setLocale } from "#lib/paraglide/runtime.js"
 
     const current = getLocale()
 
     /** Each language in its own language ("Deutsch", "English"), so everyone finds theirs. */
     const name = (locale: string) =>
-        new Intl.DisplayNames([locale], { type: 'language' }).of(locale) ?? locale
+        new Intl.DisplayNames([locale], { type: "language" }).of(locale) ?? locale
 </script>
 
 <DropdownMenu.Root>

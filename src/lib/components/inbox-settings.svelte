@@ -1,17 +1,17 @@
 <script lang="ts">
-    import ExternalLinkIcon from '@lucide/svelte/icons/external-link'
-    import ShieldCheckIcon from '@lucide/svelte/icons/shield-check'
-    import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert'
-    import Trash2Icon from '@lucide/svelte/icons/trash-2'
-    import { toast } from '#lib/components/ui/toast/index.js'
-    import { enhance } from '$app/forms'
-    import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js'
-    import { Button } from '#lib/components/ui/button/index.js'
-    import { Input } from '#lib/components/ui/input/index.js'
-    import { Label } from '#lib/components/ui/label/index.js'
-    import { m } from '#lib/paraglide/messages.js'
-    import { getLocale } from '#lib/paraglide/runtime.js'
-    import type { InboxView } from '#lib/server/inboxes.ts'
+    import ExternalLinkIcon from "@lucide/svelte/icons/external-link"
+    import ShieldCheckIcon from "@lucide/svelte/icons/shield-check"
+    import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert"
+    import Trash2Icon from "@lucide/svelte/icons/trash-2"
+    import { toast } from "#lib/components/ui/toast/index.js"
+    import { enhance } from "$app/forms"
+    import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js"
+    import { Button } from "#lib/components/ui/button/index.js"
+    import { Input } from "#lib/components/ui/input/index.js"
+    import { Label } from "#lib/components/ui/label/index.js"
+    import { m } from "#lib/paraglide/messages.js"
+    import { getLocale } from "#lib/paraglide/runtime.js"
+    import type { InboxView } from "#lib/server/inboxes.ts"
 
     /**
      * An inbox playlist for its host: open it in Spotify, store its invitation link, see when it
@@ -21,7 +21,7 @@
         inbox,
         allowed,
         allowHref,
-        player = null
+        player = null,
     }: {
         inbox: InboxView
         /** Whether the account that holds it still allows crowd-dj to read and change it. */
@@ -42,13 +42,13 @@
             ? m.inbox_status({
                   count: inbox.tracks,
                   time: new Intl.DateTimeFormat(getLocale(), {
-                      dateStyle: 'short',
-                      timeStyle: 'short'
-                  }).format(inbox.syncedAt)
+                      dateStyle: "short",
+                      timeStyle: "short",
+                  }).format(inbox.syncedAt),
               })
-            : m.inbox_status_never()
+            : m.inbox_status_never(),
     )
-    const touch = 'h-11 w-full sm:h-8 sm:w-auto'
+    const touch = "h-11 w-full sm:h-8 sm:w-auto"
 </script>
 
 <div class="flex flex-col gap-4">
@@ -61,7 +61,7 @@
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div class="grid gap-0.5 text-sm text-muted-foreground">
             {#if inbox.inPlayer}
-                <p>{m.inbox_in_player({ name: player ?? '' })}</p>
+                <p>{m.inbox_in_player({ name: player ?? "" })}</p>
             {/if}
             <p>{synced}</p>
         </div>
@@ -83,13 +83,13 @@
         class="flex flex-col gap-2"
         use:enhance={() =>
             async ({ result, update }) => {
-                invalid = result.type === 'failure' && !!result.data?.inviteInvalid
-                if (result.type === 'success') toast.success(m.inbox_invite_saved())
+                invalid = result.type === "failure" && !!result.data?.inviteInvalid
+                if (result.type === "success") toast.success(m.inbox_invite_saved())
                 else if (!invalid)
                     toast.error(
-                        result.type === 'failure' && typeof result.data?.error === 'string'
+                        result.type === "failure" && typeof result.data?.error === "string"
                             ? result.data.error
-                            : m.action_failed()
+                            : m.action_failed(),
                     )
                 await update({ reset: false })
             }}
@@ -105,7 +105,7 @@
                 name="invite"
                 type="url"
                 inputmode="url"
-                value={inbox.inviteUrl ?? ''}
+                value={inbox.inviteUrl ?? ""}
                 placeholder="https://open.spotify.com/playlist/…"
                 aria-invalid={invalid || undefined}
                 aria-describedby={invalid ? `${fieldId}-error` : undefined}
@@ -145,7 +145,7 @@
                         return async ({ result, update }) => {
                             busy = false
                             forgetOpen = false
-                            if (result.type === 'success') toast.success(m.inbox_forgotten())
+                            if (result.type === "success") toast.success(m.inbox_forgotten())
                             else toast.error(m.action_failed())
                             await update()
                         }

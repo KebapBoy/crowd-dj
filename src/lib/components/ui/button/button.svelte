@@ -1,14 +1,14 @@
 <script lang="ts">
-    import { Button } from '@ui-sdk/svelte/button'
-    import type { ComponentProps } from 'svelte'
-    import { cn } from '#lib/utils.js'
-    import { buttonVariants, type ButtonLook } from './variants.ts'
+    import { Button } from "@ui-sdk/svelte/button"
+    import type { ComponentProps } from "svelte"
+    import { cn } from "#lib/utils.js"
+    import { buttonVariants, type ButtonLook } from "./variants.ts"
 
     /** A ui-sdk Button in the app's look; with `href` it renders a link. */
     let {
         class: className,
-        variant = 'default',
-        size = 'default',
+        variant = "default",
+        size = "default",
         href,
         children,
         ...restProps

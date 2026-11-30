@@ -1,12 +1,12 @@
-import { and, asc, count, eq, isNull, sql } from 'drizzle-orm'
-import { trackView, type TrackView } from './catalog'
-import { randomId } from './crypto'
-import type { Database } from './db/open'
-import { play, track, wish, type Session } from './db/schema'
-import { limitsOf } from './sessions'
+import { and, asc, count, eq, isNull, sql } from "drizzle-orm"
+import { trackView, type TrackView } from "./catalog"
+import { randomId } from "./crypto"
+import type { Database } from "./db/open"
+import { play, track, wish, type Session } from "./db/schema"
+import { limitsOf } from "./sessions"
 
 /** Why a wish was not taken. */
-export type WishProblem = 'mode' | 'openLimit' | 'sessionLimit' | 'taken' | 'played'
+export type WishProblem = "mode" | "openLimit" | "sessionLimit" | "taken" | "played"
 
 export interface WishView {
     id: string
@@ -30,7 +30,7 @@ export function createWishes({ db, now = () => new Date() }: { db: Database; now
             .select({
                 total: count(),
                 // count() skips nulls, and the case is null for played wishes
-                open: count(sql`case when ${wish.playedAt} is null then 1 end`)
+                open: count(sql`case when ${wish.playedAt} is null then 1 end`),
             })
             .from(wish)
             .where(ofProfile(sessionId, profileId))
@@ -46,9 +46,9 @@ export function createWishes({ db, now = () => new Date() }: { db: Database; now
         async add(
             session: Session,
             profileId: string,
-            trackId: string
+            trackId: string,
         ): Promise<WishProblem | null> {
-            if (session.mode === 'pool_only') return 'mode'
+            if (session.mode === "pool_only") return "mode"
             const { maxOpenWishes, maxSessionWishes } = limitsOf(session)
             const mine = sql`session_id = ${session.id} and profile_id = ${profileId}`
             // Counting and inserting in one statement, so two quick wishes cannot both slip under a
@@ -73,14 +73,14 @@ export function createWishes({ db, now = () => new Date() }: { db: Database; now
             if (result.rowsAffected > 0) return null
             // Not inserted: a limit was reached, or the track is wished or has played already
             const { open, total } = await counts(session.id, profileId)
-            if (maxOpenWishes !== null && open >= maxOpenWishes) return 'openLimit'
-            if (maxSessionWishes !== null && total >= maxSessionWishes) return 'sessionLimit'
-            if (session.repeats) return 'taken'
+            if (maxOpenWishes !== null && open >= maxOpenWishes) return "openLimit"
+            if (maxSessionWishes !== null && total >= maxSessionWishes) return "sessionLimit"
+            if (session.repeats) return "taken"
             const played = await db.query.play.findFirst({
                 columns: { id: true },
-                where: and(eq(play.sessionId, session.id), eq(play.trackId, trackId))
+                where: and(eq(play.sessionId, session.id), eq(play.trackId, trackId)),
             })
-            return played ? 'played' : 'taken'
+            return played ? "played" : "taken"
         },
 
         /**
@@ -91,7 +91,11 @@ export function createWishes({ db, now = () => new Date() }: { db: Database; now
             const result = await db
                 .delete(wish)
                 .where(
-                    and(ofProfile(sessionId, profileId), eq(wish.id, wishId), isNull(wish.playedAt))
+                    and(
+                        ofProfile(sessionId, profileId),
+                        eq(wish.id, wishId),
+                        isNull(wish.playedAt),
+                    ),
                 )
             return result.rowsAffected > 0
         },
@@ -112,9 +116,9 @@ export function createWishes({ db, now = () => new Date() }: { db: Database; now
                 id: row.wish.id,
                 track: trackView(row.track),
                 createdAt: row.wish.createdAt,
-                playedAt: row.wish.playedAt
+                playedAt: row.wish.playedAt,
             }))
-        }
+        },
     }
 }
 

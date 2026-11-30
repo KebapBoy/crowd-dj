@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { HTMLAttributes } from 'svelte/elements'
-    import Div from '#lib/components/ui/dialog/div.svelte'
+    import type { HTMLAttributes } from "svelte/elements"
+    import Div from "#lib/components/ui/dialog/div.svelte"
 
     let props: HTMLAttributes<HTMLDivElement> = $props()
 </script>

@@ -1,10 +1,10 @@
 <script lang="ts">
-    import HouseIcon from '@lucide/svelte/icons/house'
-    import { page } from '$app/state'
-    import { resolve } from '$app/paths'
-    import { Button } from '#lib/components/ui/button/index.js'
-    import * as Card from '#lib/components/ui/card/index.js'
-    import { m } from '#lib/paraglide/messages.js'
+    import HouseIcon from "@lucide/svelte/icons/house"
+    import { page } from "$app/state"
+    import { resolve } from "$app/paths"
+    import { Button } from "#lib/components/ui/button/index.js"
+    import * as Card from "#lib/components/ui/card/index.js"
+    import { m } from "#lib/paraglide/messages.js"
 </script>
 
 <svelte:head>
@@ -22,7 +22,7 @@
             </Card.Title>
         </Card.Header>
         <Card.Footer>
-            <Button href={resolve('/')} variant="outline" class="h-11 w-full sm:h-9 sm:w-auto">
+            <Button href={resolve("/")} variant="outline" class="h-11 w-full sm:h-9 sm:w-auto">
                 <HouseIcon data-icon="inline-start" />
                 {m.back_home()}
             </Button>

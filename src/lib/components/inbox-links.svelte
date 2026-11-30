@@ -1,8 +1,8 @@
 <script lang="ts">
-    import ExternalLinkIcon from '@lucide/svelte/icons/external-link'
-    import { resolve } from '$app/paths'
-    import { Button } from '#lib/components/ui/button/index.js'
-    import { m } from '#lib/paraglide/messages.js'
+    import ExternalLinkIcon from "@lucide/svelte/icons/external-link"
+    import { resolve } from "$app/paths"
+    import { Button } from "#lib/components/ui/button/index.js"
+    import { m } from "#lib/paraglide/messages.js"
 
     /**
      * The inbox playlists of a session that people can add to in the Spotify app, and whether what
@@ -10,7 +10,7 @@
      */
     let {
         links,
-        linked
+        linked,
     }: {
         links: { id: string; session: boolean; url: string }[]
         /** Whether the visitor's profile is linked to their Spotify user. */
@@ -37,7 +37,7 @@
     {#if !linked}
         <p class="text-sm text-muted-foreground">
             {m.inbox_link_profile_before()}
-            <a href={resolve('/profile')} class="underline underline-offset-4">
+            <a href={resolve("/profile")} class="underline underline-offset-4">
                 {m.inbox_link_profile_link()}</a
             >{m.inbox_link_profile_after()}
         </p>

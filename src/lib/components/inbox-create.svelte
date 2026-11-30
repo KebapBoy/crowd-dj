@@ -1,12 +1,12 @@
 <script lang="ts">
-    import InboxIcon from '@lucide/svelte/icons/inbox'
-    import { toast } from '#lib/components/ui/toast/index.js'
-    import { enhance } from '$app/forms'
-    import { Button } from '#lib/components/ui/button/index.js'
-    import { Label } from '#lib/components/ui/label/index.js'
-    import * as RadioGroup from '#lib/components/ui/radio-group/index.js'
-    import { m } from '#lib/paraglide/messages.js'
-    import type { InboxOwners } from '#lib/server/inboxes.ts'
+    import InboxIcon from "@lucide/svelte/icons/inbox"
+    import { toast } from "#lib/components/ui/toast/index.js"
+    import { enhance } from "$app/forms"
+    import { Button } from "#lib/components/ui/button/index.js"
+    import { Label } from "#lib/components/ui/label/index.js"
+    import * as RadioGroup from "#lib/components/ui/radio-group/index.js"
+    import { m } from "#lib/paraglide/messages.js"
+    import type { InboxOwners } from "#lib/server/inboxes.ts"
 
     /**
      * Sets up an inbox in the account the host picks: their own, or their player's when they have
@@ -16,7 +16,7 @@
     let {
         owners,
         label,
-        allowHref
+        allowHref,
     }: {
         owners: InboxOwners
         /** What the button says. */
@@ -25,16 +25,16 @@
         allowHref: string
     } = $props()
 
-    let owner = $state<'host' | 'player'>('host')
+    let owner = $state<"host" | "player">("host")
     let busy = $state(false)
 
-    const allowed = $derived(owner === 'player' ? (owners.player?.allowed ?? false) : owners.host)
+    const allowed = $derived(owner === "player" ? (owners.player?.allowed ?? false) : owners.host)
     const href = $derived(
-        owner === 'player'
-            ? `${allowHref}${allowHref.includes('?') ? '&' : '?'}player=1`
-            : allowHref
+        owner === "player"
+            ? `${allowHref}${allowHref.includes("?") ? "&" : "?"}player=1`
+            : allowHref,
     )
-    const touch = 'h-11 w-full sm:h-8 sm:w-auto'
+    const touch = "h-11 w-full sm:h-8 sm:w-auto"
 </script>
 
 <div class="flex w-full flex-col gap-3">
@@ -54,7 +54,7 @@
     {/if}
     {#if !allowed}
         <p class="text-sm text-muted-foreground">
-            {owner === 'player' ? m.inbox_owner_player_hint() : m.inbox_scopes_hint()}
+            {owner === "player" ? m.inbox_owner_player_hint() : m.inbox_scopes_hint()}
         </p>
         <Button {href} class={touch}>
             <InboxIcon data-icon="inline-start" />
@@ -69,8 +69,8 @@
                 busy = true
                 return async ({ result, update }) => {
                     busy = false
-                    if (result.type === 'success') toast.success(m.inbox_created())
-                    else if (result.type === 'error')
+                    if (result.type === "success") toast.success(m.inbox_created())
+                    else if (result.type === "error")
                         toast.error(result.error?.message ?? m.action_failed())
                     else toast.error(m.action_failed())
                     await update()

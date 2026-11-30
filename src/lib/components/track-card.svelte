@@ -16,26 +16,26 @@
 </script>
 
 <script lang="ts">
-    import type { Snippet } from 'svelte'
-    import DiscIcon from '@lucide/svelte/icons/disc-3'
-    import ExternalLinkIcon from '@lucide/svelte/icons/external-link'
-    import { Button } from '#lib/components/ui/button/index.js'
-    import { m } from '#lib/paraglide/messages.js'
-    import { getLocale } from '#lib/paraglide/runtime.js'
-    import { cn } from '#lib/utils.ts'
+    import type { Snippet } from "svelte"
+    import DiscIcon from "@lucide/svelte/icons/disc-3"
+    import ExternalLinkIcon from "@lucide/svelte/icons/external-link"
+    import { Button } from "#lib/components/ui/button/index.js"
+    import { m } from "#lib/paraglide/messages.js"
+    import { getLocale } from "#lib/paraglide/runtime.js"
+    import { cn } from "#lib/utils.ts"
 
     let {
         track,
-        size = 'default',
+        size = "default",
         class: className,
         showAlbum = false,
         onArtist,
         onAlbum,
-        actions
+        actions,
     }: {
         track: TrackInfo
         /** `lg` for the track that is playing, `default` for lists. */
-        size?: 'default' | 'lg'
+        size?: "default" | "lg"
         class?: string
         /** Shows the album after the artists. */
         showAlbum?: boolean
@@ -50,23 +50,23 @@
     /** The artists joined as the language does it ("A, B and C"); `index` is set for the names. */
     const artistParts = $derived.by(() => {
         let index = 0
-        return new Intl.ListFormat(getLocale(), { type: 'conjunction' })
+        return new Intl.ListFormat(getLocale(), { type: "conjunction" })
             .formatToParts(track.artists)
             .map((part) => ({
                 text: part.value,
-                index: part.type === 'element' ? index++ : -1
+                index: part.type === "element" ? index++ : -1,
             }))
     })
 
     const link =
-        'inline rounded-sm py-1.5 underline-offset-2 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none'
+        "inline rounded-sm py-1.5 underline-offset-2 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
 </script>
 
-<div class={cn('flex min-w-0 items-center gap-3', size === 'lg' && 'gap-4', className)}>
+<div class={cn("flex min-w-0 items-center gap-3", size === "lg" && "gap-4", className)}>
     <div
         class={cn(
-            'grid shrink-0 place-items-center overflow-hidden rounded-md bg-muted text-muted-foreground',
-            size === 'lg' ? 'size-24 sm:size-32' : 'size-12'
+            "grid shrink-0 place-items-center overflow-hidden rounded-md bg-muted text-muted-foreground",
+            size === "lg" ? "size-24 sm:size-32" : "size-12",
         )}
     >
         {#if track.coverUrl}
@@ -77,11 +77,11 @@
                 loading="lazy"
             />
         {:else}
-            <DiscIcon class={size === 'lg' ? 'size-10' : 'size-5'} aria-hidden="true" />
+            <DiscIcon class={size === "lg" ? "size-10" : "size-5"} aria-hidden="true" />
         {/if}
     </div>
     <div class="grid min-w-0 flex-1 gap-0.5">
-        <p class={cn('truncate font-medium', size === 'lg' && 'text-lg')}>{track.title}</p>
+        <p class={cn("truncate font-medium", size === "lg" && "text-lg")}>{track.title}</p>
         <p class="truncate text-sm text-muted-foreground">
             {#each artistParts as part, i (i)}
                 {@const id = part.index >= 0 ? track.artistIds?.[part.index] : undefined}
@@ -109,7 +109,7 @@
                 {/if}
             {/if}
         </p>
-        {#if size === 'lg' && !showAlbum}
+        {#if size === "lg" && !showAlbum}
             <p class="truncate text-sm text-muted-foreground">{track.album}</p>
         {/if}
     </div>

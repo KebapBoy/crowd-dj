@@ -1,12 +1,12 @@
-import { resolve } from 'node:path'
-import { migrate } from 'drizzle-orm/libsql/migrator'
-import type { Database } from './open'
+import { resolve } from "node:path"
+import { migrate } from "drizzle-orm/libsql/migrator"
+import type { Database } from "./open"
 
 /**
  * Migrations made by `npm run db:generate`. Relative to the working directory: the repository in
  * development, /app in the image (the Dockerfile copies them there).
  */
-export const MIGRATIONS_FOLDER = resolve('drizzle')
+export const MIGRATIONS_FOLDER = resolve("drizzle")
 
 /** Brings the database up to date; runs once when the server starts (`init` in hooks.server.ts). */
 export async function migrateDatabase(database: Database, migrationsFolder = MIGRATIONS_FOLDER) {

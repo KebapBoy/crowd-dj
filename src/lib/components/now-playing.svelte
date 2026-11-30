@@ -1,28 +1,28 @@
 <script lang="ts">
-    import CirclePauseIcon from '@lucide/svelte/icons/circle-pause'
-    import PlayIcon from '@lucide/svelte/icons/play'
-    import SkipForwardIcon from '@lucide/svelte/icons/skip-forward'
-    import ThumbsDownIcon from '@lucide/svelte/icons/thumbs-down'
-    import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert'
-    import { runAction } from '#lib/actions.ts'
-    import DevicePicker from '#lib/components/device-picker.svelte'
-    import StatusBadge from '#lib/components/status-badge.svelte'
-    import TrackCard from '#lib/components/track-card.svelte'
-    import * as Alert from '#lib/components/ui/alert/index.js'
-    import { Button } from '#lib/components/ui/button/index.js'
-    import * as Card from '#lib/components/ui/card/index.js'
-    import { Progress } from '#lib/components/ui/progress/index.js'
-    import { Separator } from '#lib/components/ui/separator/index.js'
-    import { problemMessage } from '#lib/playing-messages.ts'
-    import { m } from '#lib/paraglide/messages.js'
-    import type { PlayingView, SessionTrack } from '#lib/server/playing.ts'
+    import CirclePauseIcon from "@lucide/svelte/icons/circle-pause"
+    import PlayIcon from "@lucide/svelte/icons/play"
+    import SkipForwardIcon from "@lucide/svelte/icons/skip-forward"
+    import ThumbsDownIcon from "@lucide/svelte/icons/thumbs-down"
+    import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert"
+    import { runAction } from "#lib/actions.ts"
+    import DevicePicker from "#lib/components/device-picker.svelte"
+    import StatusBadge from "#lib/components/status-badge.svelte"
+    import TrackCard from "#lib/components/track-card.svelte"
+    import * as Alert from "#lib/components/ui/alert/index.js"
+    import { Button } from "#lib/components/ui/button/index.js"
+    import * as Card from "#lib/components/ui/card/index.js"
+    import { Progress } from "#lib/components/ui/progress/index.js"
+    import { Separator } from "#lib/components/ui/separator/index.js"
+    import { problemMessage } from "#lib/playing-messages.ts"
+    import { m } from "#lib/paraglide/messages.js"
+    import type { PlayingView, SessionTrack } from "#lib/server/playing.ts"
 
     /** "Now playing" and "up next" of a session; the host also starts the music and picks a device. */
     let {
         playing,
         sessionId,
         isHost,
-        account
+        account,
     }: {
         playing: PlayingView
         sessionId: string
@@ -42,21 +42,21 @@
         current
             ? Math.min(
                   current.durationMs,
-                  current.progressMs + (current.isPlaying ? Math.max(0, clock - loadedAt) : 0)
+                  current.progressMs + (current.isPlaying ? Math.max(0, clock - loadedAt) : 0),
               )
-            : 0
+            : 0,
     )
     const status = $derived.by(() => {
-        if (playing.playback === 'stopped')
+        if (playing.playback === "stopped")
             return isHost ? m.playing_stopped_host() : m.playing_stopped()
-        if (playing.playback === 'paused')
+        if (playing.playback === "paused")
             return isHost ? m.playing_paused_host({ account }) : m.playing_paused({ account })
         if (playing.elsewhere) return m.playing_elsewhere()
         return m.playing_waiting()
     })
     // Whether the host's play button helps: the music has not started, was paused, or nothing of the
     // session plays; while the session's track plays, it would only skip it
-    const canPlay = $derived(isHost && (playing.playback !== 'playing' || !current))
+    const canPlay = $derived(isHost && (playing.playback !== "playing" || !current))
 
     $effect(() => {
         void playing
@@ -72,27 +72,27 @@
 
     function time(ms: number) {
         const seconds = Math.floor(ms / 1000)
-        return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+        return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
     }
 
     async function skip(playId: string) {
         busy = true
-        await runAction('skip', { play: playId }, m.skip_done())
+        await runAction("skip", { play: playId }, m.skip_done())
         busy = false
     }
 
     async function vote(playId: string, on: boolean) {
         busy = true
-        await runAction('vote', { play: playId, on: String(on) }, (data) =>
-            data?.skipped ? m.skip_done() : on ? m.skip_voted() : m.skip_unvoted()
+        await runAction("vote", { play: playId, on: String(on) }, (data) =>
+            data?.skipped ? m.skip_done() : on ? m.skip_voted() : m.skip_unvoted(),
         )
         busy = false
     }
 
     async function start() {
         busy = true
-        await runAction('play', {}, (data) =>
-            data?.played === 'nothing' ? m.playing_nothing() : m.playing_started()
+        await runAction("play", {}, (data) =>
+            data?.played === "nothing" ? m.playing_nothing() : m.playing_started(),
         )
         busy = false
     }
@@ -134,7 +134,7 @@
                 {/if}
                 {#if canPlay}
                     {@const label =
-                        playing.playback === 'paused' ? m.playing_resume() : m.playing_start()}
+                        playing.playback === "paused" ? m.playing_resume() : m.playing_start()}
                     <Button
                         aria-label={label}
                         class="size-11 sm:h-8 sm:w-auto"
@@ -169,7 +169,7 @@
                         getValueLabel={(value: number | null) =>
                             m.playing_progress({
                                 position: time(value ?? 0),
-                                duration: time(current.durationMs)
+                                duration: time(current.durationMs),
                             })}
                     />
                     <div
@@ -204,9 +204,9 @@
                     <span class="text-sm text-muted-foreground tabular-nums">
                         {m.skip_votes({ count: current.votes.count, needed: current.votes.needed })}
                     </span>
-                    {#if current.votes.blocked === 'late'}
+                    {#if current.votes.blocked === "late"}
                         <span class="text-sm text-muted-foreground">{m.skip_vote_late()}</span>
-                    {:else if current.votes.blocked === 'contribute'}
+                    {:else if current.votes.blocked === "contribute"}
                         <span class="text-sm text-muted-foreground">
                             {m.skip_vote_contribute()}
                         </span>

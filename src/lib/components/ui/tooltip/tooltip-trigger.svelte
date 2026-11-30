@@ -1,8 +1,8 @@
 <script lang="ts">
-    import { TooltipTrigger } from '@ui-sdk/svelte/tooltip'
-    import type { ComponentProps } from 'svelte'
-    import { buttonVariants, type ButtonLook } from '#lib/components/ui/button/index.js'
-    import { cn } from '#lib/utils.js'
+    import { TooltipTrigger } from "@ui-sdk/svelte/tooltip"
+    import type { ComponentProps } from "svelte"
+    import { buttonVariants, type ButtonLook } from "#lib/components/ui/button/index.js"
+    import { cn } from "#lib/utils.js"
 
     /**
      * A button that a tooltip names or describes. With `disabled` and `focusableWhenDisabled` it
@@ -14,8 +14,8 @@
      */
     let {
         class: className,
-        variant = 'default',
-        size = 'default',
+        variant = "default",
+        size = "default",
         disabled,
         focusableWhenDisabled = false,
         onclick,
@@ -31,12 +31,12 @@
     class={cn(
         buttonVariants({ variant, size }),
         // data-disabled switches off pointer events, which the tooltip needs to open
-        soft && 'data-disabled:pointer-events-auto data-disabled:cursor-not-allowed',
-        className
+        soft && "data-disabled:pointer-events-auto data-disabled:cursor-not-allowed",
+        className,
     )}
     disabled={soft ? undefined : disabled}
-    aria-disabled={soft ? 'true' : undefined}
-    data-disabled={soft ? '' : undefined}
+    aria-disabled={soft ? "true" : undefined}
+    data-disabled={soft ? "" : undefined}
     onclick={soft ? ondisabledpress : onclick}
     {...restProps}
 />

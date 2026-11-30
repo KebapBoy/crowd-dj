@@ -1,20 +1,20 @@
 <script lang="ts">
-    import LogInIcon from '@lucide/svelte/icons/log-in'
-    import PlayIcon from '@lucide/svelte/icons/play'
-    import UserIcon from '@lucide/svelte/icons/user'
-    import UserRoundIcon from '@lucide/svelte/icons/user-round'
-    import { enhance } from '$app/forms'
-    import { resolve } from '$app/paths'
-    import BackToSession from '#lib/components/back-to-session.svelte'
-    import * as Alert from '#lib/components/ui/alert/index.js'
-    import { Button } from '#lib/components/ui/button/index.js'
-    import * as Card from '#lib/components/ui/card/index.js'
-    import { m } from '#lib/paraglide/messages.js'
-    import type { PageProps } from './$types'
+    import LogInIcon from "@lucide/svelte/icons/log-in"
+    import PlayIcon from "@lucide/svelte/icons/play"
+    import UserIcon from "@lucide/svelte/icons/user"
+    import UserRoundIcon from "@lucide/svelte/icons/user-round"
+    import { enhance } from "$app/forms"
+    import { resolve } from "$app/paths"
+    import BackToSession from "#lib/components/back-to-session.svelte"
+    import * as Alert from "#lib/components/ui/alert/index.js"
+    import { Button } from "#lib/components/ui/button/index.js"
+    import * as Card from "#lib/components/ui/card/index.js"
+    import { m } from "#lib/paraglide/messages.js"
+    import type { PageProps } from "./$types"
 
     let { data, form }: PageProps = $props()
 
-    const touch = 'h-11 w-full sm:h-9 sm:w-auto'
+    const touch = "h-11 w-full sm:h-9 sm:w-auto"
 </script>
 
 <svelte:head>
@@ -39,7 +39,7 @@
         </Card.Header>
         <Card.Footer class="flex-col gap-2 sm:flex-row">
             <BackToSession sessions={data.joined} />
-            <Button href={resolve('/profile')} variant="outline" class={touch}>
+            <Button href={resolve("/profile")} variant="outline" class={touch}>
                 <UserRoundIcon data-icon="inline-start" />
                 {data.profile ? m.profile_title() : m.participant_choose_name()}
             </Button>
@@ -52,7 +52,7 @@
             <Card.Description>
                 {#if data.account}
                     {m.host_signed_in_as({
-                        name: data.account.displayName ?? data.account.id
+                        name: data.account.displayName ?? data.account.id,
                     })}
                     {#if data.openSession}{m.session_running()}{/if}
                 {:else}
@@ -70,7 +70,7 @@
         <Card.Footer class="flex-col gap-2 sm:flex-row">
             {#if data.account}
                 {#if data.openSession}
-                    <Button href={resolve('/s/[id]', { id: data.openSession })} class={touch}>
+                    <Button href={resolve("/s/[id]", { id: data.openSession })} class={touch}>
                         <PlayIcon data-icon="inline-start" />
                         {m.session_open()}
                     </Button>
@@ -87,12 +87,12 @@
                         </Button>
                     </form>
                 {/if}
-                <Button href={resolve('/account')} variant="outline" class={touch}>
+                <Button href={resolve("/account")} variant="outline" class={touch}>
                     <UserIcon data-icon="inline-start" />
                     {m.account_title()}
                 </Button>
             {:else}
-                <Button href={resolve('/auth/login')} class={touch}>
+                <Button href={resolve("/auth/login")} class={touch}>
                     <LogInIcon data-icon="inline-start" />
                     {m.sign_in_spotify()}
                 </Button>

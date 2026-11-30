@@ -1,18 +1,18 @@
 <script lang="ts">
-    import CircleCheckIcon from '@lucide/svelte/icons/circle-check'
-    import InfoIcon from '@lucide/svelte/icons/info'
-    import Loader2Icon from '@lucide/svelte/icons/loader-2'
-    import OctagonXIcon from '@lucide/svelte/icons/octagon-x'
-    import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert'
-    import XIcon from '@lucide/svelte/icons/x'
+    import CircleCheckIcon from "@lucide/svelte/icons/circle-check"
+    import InfoIcon from "@lucide/svelte/icons/info"
+    import Loader2Icon from "@lucide/svelte/icons/loader-2"
+    import OctagonXIcon from "@lucide/svelte/icons/octagon-x"
+    import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert"
+    import XIcon from "@lucide/svelte/icons/x"
     import {
         Toast,
         ToastClose,
         ToastDescription,
         ToastRegion,
-        ToastTitle
-    } from '@ui-sdk/svelte/toast'
-    import { m } from '#lib/paraglide/messages.js'
+        ToastTitle,
+    } from "@ui-sdk/svelte/toast"
+    import { m } from "#lib/paraglide/messages.js"
 
     /** The place where `toast()` shows its messages, once in the layout; stacking is in app.css. */
 
@@ -21,7 +21,7 @@
         error: OctagonXIcon,
         info: InfoIcon,
         warning: TriangleAlertIcon,
-        loading: Loader2Icon
+        loading: Loader2Icon,
     }
 </script>
 
@@ -31,7 +31,7 @@
     class="fixed right-4 bottom-[calc(1rem_+_var(--keyboard-inset,0px))] z-[100] w-[min(356px,calc(100vw_-_2rem))]"
 >
     {#snippet children(item)}
-        {@const Icon = item.type && item.type !== 'default' ? icons[item.type] : undefined}
+        {@const Icon = item.type && item.type !== "default" ? icons[item.type] : undefined}
         <Toast
             class="bg-popover text-popover-foreground flex items-center gap-2 rounded-lg border p-4 text-sm shadow-lg"
         >

@@ -1,14 +1,14 @@
-import { inArray, sql } from 'drizzle-orm'
-import type { Database } from './db/open'
-import { track, type Track } from './db/schema'
+import { inArray, sql } from "drizzle-orm"
+import type { Database } from "./db/open"
+import { track, type Track } from "./db/schema"
 import {
     SPOTIFY_ID,
     type SpotifyAlbum,
     type SpotifyApi,
     type SearchType,
     type SpotifyArtist,
-    type SpotifyTrack
-} from './spotify/api'
+    type SpotifyTrack,
+} from "./spotify/api"
 
 /** How long search results, albums and artists are reused. */
 const BROWSE_CACHE_MS = 10 * 60 * 1000
@@ -59,15 +59,15 @@ export interface ArtistPage {
     albums: AlbumView[]
 }
 
-const spotifyUrl = (kind: 'track' | 'album' | 'artist', id: string) =>
+const spotifyUrl = (kind: "track" | "album" | "artist", id: string) =>
     `https://open.spotify.com/${kind}/${id}`
 
 const albumView = (album: SpotifyAlbum): AlbumView => ({
     ...album,
-    spotifyUrl: spotifyUrl('album', album.id)
+    spotifyUrl: spotifyUrl("album", album.id),
 })
 
-export function trackView(row: Omit<Track, 'fetchedAt'>): TrackView {
+export function trackView(row: Omit<Track, "fetchedAt">): TrackView {
     return {
         id: row.id,
         title: row.title,
@@ -76,12 +76,12 @@ export function trackView(row: Omit<Track, 'fetchedAt'>): TrackView {
         albumId: row.albumId,
         artistIds: row.artistIds ?? [],
         coverUrl: row.coverUrl,
-        spotifyUrl: spotifyUrl('track', row.id)
+        spotifyUrl: spotifyUrl("track", row.id),
     }
 }
 
 export const isSpotifyId = (value: unknown): value is string =>
-    typeof value === 'string' && SPOTIFY_ID.test(value)
+    typeof value === "string" && SPOTIFY_ID.test(value)
 
 /**
  * Accounts for calls about to be made to Spotify; throws when the caller has made too many. Cached
@@ -94,7 +94,7 @@ const free: Charge = () => {}
 export function createCatalog({
     db,
     api,
-    now = () => new Date()
+    now = () => new Date(),
 }: {
     db: Database
     api: SpotifyApi
@@ -156,8 +156,8 @@ export function createCatalog({
                     artistIds: sql`excluded.artist_ids`,
                     coverUrl: sql`excluded.cover_url`,
                     durationMs: sql`excluded.duration_ms`,
-                    fetchedAt: sql`excluded.fetched_at`
-                }
+                    fetchedAt: sql`excluded.fetched_at`,
+                },
             })
     }
 
@@ -179,10 +179,10 @@ export function createCatalog({
             const ids = [...new Set(trackIds.filter(isSpotifyId))]
             const known = await cached(ids)
             const missing = ids.filter(
-                (id) => !known.has(id) && !fresh(unknown.get(id), UNKNOWN_CACHE_MS)
+                (id) => !known.has(id) && !fresh(unknown.get(id), UNKNOWN_CACHE_MS),
             )
             charge(missing.length)
-            const all = new Map<string, Omit<Track, 'fetchedAt'>>(known)
+            const all = new Map<string, Omit<Track, "fetchedAt">>(known)
             for (let i = 0; i < missing.length; i += LOOKUP_CONCURRENCY) {
                 const batch = missing.slice(i, i + LOOKUP_CONCURRENCY)
                 const results = await Promise.all(batch.map((id) => api.track(accountId, id)))
@@ -207,7 +207,7 @@ export function createCatalog({
             accountId: string,
             query: string,
             type: SearchType,
-            charge = free
+            charge = free,
         ): Promise<SearchResult> {
             return searches(
                 `${accountId}\n${type}\n${query.toLowerCase()}`,
@@ -221,10 +221,10 @@ export function createCatalog({
                         albums: found.albums.map(albumView),
                         artists: found.artists.map((artist) => ({
                             ...artist,
-                            spotifyUrl: spotifyUrl('artist', artist.id)
-                        }))
+                            spotifyUrl: spotifyUrl("artist", artist.id),
+                        })),
                     }
-                }
+                },
             )
         },
 
@@ -235,7 +235,7 @@ export function createCatalog({
         async album(
             accountId: string,
             albumId: string,
-            charge = free
+            charge = free,
         ): Promise<AlbumWithTracks | null> {
             if (!isSpotifyId(albumId)) return null
             return albums(`${accountId}\n${albumId}`, 2, charge, async () => {
@@ -258,7 +258,7 @@ export function createCatalog({
             accountId: string,
             artistId: string,
             name: string,
-            charge = free
+            charge = free,
         ): Promise<ArtistPage | null> {
             if (!isSpotifyId(artistId)) return null
             const key = `${accountId}\n${artistId}`
@@ -268,16 +268,16 @@ export function createCatalog({
                     return found && found.map(albumView)
                 }),
                 popular(`${key}\n${name.toLowerCase()}`, 1, charge, async () => {
-                    const query = `artist:"${name.replaceAll('"', '')}"`
-                    const found = (await api.search(accountId, query, 'track')).tracks
+                    const query = `artist:"${name.replaceAll('"', "")}"`
+                    const found = (await api.search(accountId, query, "track")).tracks
                         .filter((item) => item.artistIds.includes(artistId))
                         .slice(0, POPULAR_TRACKS)
                     await save(found)
                     return found.map(trackView)
-                })
+                }),
             ])
             return albums && { tracks, albums }
-        }
+        },
     }
 }
 

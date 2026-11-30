@@ -1,13 +1,13 @@
-import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm'
-import type { Database } from './db/open'
-import { play, sessionMember, skipVote, type Play, type Session } from './db/schema'
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm"
+import type { Database } from "./db/open"
+import { play, sessionMember, skipVote, type Play, type Session } from "./db/schema"
 
 /**
  * Why a participant cannot vote on the track that plays: it plays for them and they skip it
  * directly (`own`), they joined after it started (`late`), or they have not added anything yet
  * (`contribute`). The last two keep profiles made just to vote from counting.
  */
-export type VoteBlock = 'own' | 'late' | 'contribute'
+export type VoteBlock = "own" | "late" | "contribute"
 
 /** Skip votes on the track that plays, as a page shows them. */
 export interface VoteTally {
@@ -21,7 +21,7 @@ export interface VoteTally {
 }
 
 /** What a vote gave: `gone` when the track no longer plays. */
-export type VoteResult = 'ok' | 'gone' | VoteBlock | 'member'
+export type VoteResult = "ok" | "gone" | VoteBlock | "member"
 
 /**
  * Who may skip the track that plays, and the votes to skip it. Votes belong to a play, so they
@@ -36,7 +36,7 @@ export type VoteResult = 'ok' | 'gone' | VoteBlock | 'member'
 export function createSkips({
     db,
     present,
-    now = () => new Date()
+    now = () => new Date(),
 }: {
     db: Database
     /** Profiles with the session's page open. */
@@ -50,8 +50,8 @@ export function createSkips({
                 eq(play.id, playId),
                 eq(play.sessionId, sessionId),
                 isNotNull(play.startedAt),
-                isNull(play.endedAt)
-            )
+                isNull(play.endedAt),
+            ),
         })
         return row ?? null
     }
@@ -71,7 +71,7 @@ export function createSkips({
                         where wish.session_id = ${session.id}
                             and wish.profile_id = session_member.profile_id)
                     or exists (select 1 from pool_item
-                        where pool_item.profile_id = session_member.profile_id)`
+                        where pool_item.profile_id = session_member.profile_id)`,
             })
             .from(sessionMember)
             .where(and(eq(sessionMember.sessionId, session.id), isNull(sessionMember.leftAt)))
@@ -79,18 +79,18 @@ export function createSkips({
             members.map((member) => {
                 let block: VoteBlock | null = null
                 if (session.skipVoting && session.skipOwn && row.profileId === member.id)
-                    block = 'own'
-                else if (row.startedAt && member.joinedAt > row.startedAt) block = 'late'
-                else if (!member.contributed) block = 'contribute'
+                    block = "own"
+                else if (row.startedAt && member.joinedAt > row.startedAt) block = "late"
+                else if (!member.contributed) block = "contribute"
                 return [member.id, block]
-            })
+            }),
         )
     }
 
     async function tally(
         session: Session,
         row: Play,
-        viewerId: string | null = null
+        viewerId: string | null = null,
     ): Promise<VoteTally> {
         const blocked = await blocks(session, row)
         const canVote = (id: string) => blocked.get(id) === null
@@ -108,7 +108,7 @@ export function createSkips({
             count: voters.length,
             needed: Math.max(1, Math.min(there, Math.max(session.skipVotes, share))),
             mine: viewerId !== null && voters.includes(viewerId),
-            blocked: (viewerId !== null && blocked.get(viewerId)) || null
+            blocked: (viewerId !== null && blocked.get(viewerId)) || null,
         }
     }
 
@@ -130,12 +130,12 @@ export function createSkips({
             session: Session,
             playId: string,
             profileId: string,
-            on: boolean
+            on: boolean,
         ): Promise<VoteResult> {
             const row = await current(session.id, playId)
-            if (!row) return 'gone'
+            if (!row) return "gone"
             const block = (await blocks(session, row)).get(profileId)
-            if (block === undefined) return 'member'
+            if (block === undefined) return "member"
             // Taking a vote back always works
             if (on && block) return block
             if (on)
@@ -147,8 +147,8 @@ export function createSkips({
                 await db
                     .delete(skipVote)
                     .where(and(eq(skipVote.playId, playId), eq(skipVote.profileId, profileId)))
-            return 'ok'
-        }
+            return "ok"
+        },
     }
 }
 

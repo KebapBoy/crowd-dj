@@ -30,8 +30,8 @@
  *         <Tooltip.Content>Files in the trash still use storage.</Tooltip.Content>
  *     </Tooltip.Root>
  */
-import { Tooltip as Root } from '@ui-sdk/svelte/tooltip'
-import Content from './tooltip-content.svelte'
-import Trigger from './tooltip-trigger.svelte'
+import { Tooltip as Root } from "@ui-sdk/svelte/tooltip"
+import Content from "./tooltip-content.svelte"
+import Trigger from "./tooltip-trigger.svelte"
 
 export { Root, Trigger, Content }

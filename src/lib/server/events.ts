@@ -30,7 +30,7 @@ export function createEvents({ delayMs = 500 }: { delayMs?: number } = {}) {
             sessionId: string,
             key: string,
             listener: Listener,
-            { reserved = false }: { reserved?: boolean } = {}
+            { reserved = false }: { reserved?: boolean } = {},
         ): (() => void) | null {
             const listeners = sessions.get(sessionId) ?? new Map<Listener, string>()
             const ofKey = [...listeners.values()].filter((other) => other === key).length
@@ -56,7 +56,7 @@ export function createEvents({ delayMs = 500 }: { delayMs?: number } = {}) {
             const timer = setTimeout(() => flush(sessionId), delayMs)
             timer.unref?.()
             pending.set(sessionId, timer)
-        }
+        },
     }
 }
 

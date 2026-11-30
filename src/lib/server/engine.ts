@@ -1,13 +1,13 @@
-import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm'
-import { randomId } from './crypto'
-import type { Database } from './db/open'
-import { play, spotifyAccount, wish, type Play, type Session } from './db/schema'
-import { errorSummary } from './errors'
-import type { Events } from './events'
-import type { Picker } from './picker'
-import type { Sessions } from './sessions'
-import type { PlayerDevice, PlayerState, SpotifyApi } from './spotify/api'
-import { allowsPlayback, SpotifyError } from './spotify/oauth'
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm"
+import { randomId } from "./crypto"
+import type { Database } from "./db/open"
+import { play, spotifyAccount, wish, type Play, type Session } from "./db/schema"
+import { errorSummary } from "./errors"
+import type { Events } from "./events"
+import type { Picker } from "./picker"
+import type { Sessions } from "./sessions"
+import type { PlayerDevice, PlayerState, SpotifyApi } from "./spotify/api"
+import { allowsPlayback, SpotifyError } from "./spotify/oauth"
 
 /** The next track goes to Spotify's queue this long before the current one ends. */
 export const QUEUE_AHEAD_MS = 15 * 1000
@@ -27,13 +27,13 @@ const START_GRACE_MS = 8000
 const SEEK_TOLERANCE_MS = 4000
 
 /** Why the engine cannot play: shown to the host with what to do about it. */
-export type PlayerProblem = 'no_device' | 'refused' | 'signin' | 'not_allowed' | 'busy' | 'failed'
+export type PlayerProblem = "no_device" | "refused" | "signin" | "not_allowed" | "busy" | "failed"
 
 /** The playing account has not allowed crowd-dj to read and control its playback. */
 class PlaybackNotAllowed extends Error {
     constructor() {
-        super('The playing account has not allowed playback')
-        this.name = 'PlaybackNotAllowed'
+        super("The playing account has not allowed playback")
+        this.name = "PlaybackNotAllowed"
     }
 }
 
@@ -50,17 +50,17 @@ export interface Live {
 }
 
 /** What a host's request to play gave. */
-export type PlayResult = 'ok' | 'nothing' | PlayerProblem
+export type PlayResult = "ok" | "nothing" | PlayerProblem
 
 /**
  * What a request to skip gave: `gone` when the track no longer plays, `paused` while it is paused
  * in Spotify (a skip would start the music again).
  */
-export type SkipResult = 'ok' | 'gone' | 'paused' | PlayerProblem
+export type SkipResult = "ok" | "gone" | "paused" | PlayerProblem
 
 export type PlayerApi = Pick<
     SpotifyApi,
-    'playerState' | 'devices' | 'play' | 'queue' | 'userQueue' | 'transfer' | 'next'
+    "playerState" | "devices" | "play" | "queue" | "userQueue" | "transfer" | "next"
 >
 
 interface Memory {
@@ -84,14 +84,14 @@ interface Memory {
 }
 
 function problemOf(error: unknown): PlayerProblem {
-    if (error instanceof PlaybackNotAllowed) return 'not_allowed'
-    if (!(error instanceof SpotifyError)) return 'failed'
-    if (error.invalidGrant) return 'signin'
-    if (error.status === 404) return 'no_device'
+    if (error instanceof PlaybackNotAllowed) return "not_allowed"
+    if (!(error instanceof SpotifyError)) return "failed"
+    if (error.invalidGrant) return "signin"
+    if (error.status === 404) return "no_device"
     // No Premium, a restricted device, or the account is not on the app's allowlist
-    if (error.status === 403) return 'refused'
-    if (error.status === 429) return 'busy'
-    return 'failed'
+    if (error.status === 403) return "refused"
+    if (error.status === 429) return "busy"
+    return "failed"
 }
 
 /**
@@ -108,7 +108,7 @@ export function createEngine({
     events,
     votesReached = async () => false,
     now = () => new Date(),
-    schedule = true
+    schedule = true,
 }: {
     db: Database
     api: PlayerApi
@@ -135,7 +135,7 @@ export function createEngine({
                 refused: null,
                 timer: null,
                 dueAt: 0,
-                queue: Promise.resolve()
+                queue: Promise.resolve(),
             }
             memory.set(sessionId, entry)
         }
@@ -199,11 +199,11 @@ export function createEngine({
         const account =
             (await db.query.spotifyAccount.findFirst({
                 columns,
-                where: eq(spotifyAccount.playerOf, hostId)
+                where: eq(spotifyAccount.playerOf, hostId),
             })) ??
             (await db.query.spotifyAccount.findFirst({
                 columns,
-                where: eq(spotifyAccount.id, hostId)
+                where: eq(spotifyAccount.id, hostId),
             }))
         if (!account || !allowsPlayback(account.scope)) throw new PlaybackNotAllowed()
         return account.id
@@ -217,7 +217,7 @@ export function createEngine({
             .where(and(eq(play.sessionId, sessionId), isNull(play.endedAt)))
         return {
             current: rows.find((row) => row.startedAt),
-            queued: rows.find((row) => !row.startedAt)
+            queued: rows.find((row) => !row.startedAt),
         }
     }
 
@@ -234,11 +234,11 @@ export function createEngine({
     async function handOver(
         session: Session,
         accountId: string,
-        how: 'queue' | 'play',
-        deviceId?: string
-    ): Promise<Play | 'nothing' | 'retry'> {
+        how: "queue" | "play",
+        deviceId?: string,
+    ): Promise<Play | "nothing" | "retry"> {
         const next = await picker.next(session)
-        if (!next) return 'nothing'
+        if (!next) return "nothing"
         const at = now()
         if (next.wishId) {
             // Only while the wish is still open: taking it back and handing it over exclude each other
@@ -246,7 +246,7 @@ export function createEngine({
                 .update(wish)
                 .set({ playedAt: at })
                 .where(and(eq(wish.id, next.wishId), isNull(wish.playedAt)))
-            if (marked.rowsAffected === 0) return 'retry'
+            if (marked.rowsAffected === 0) return "retry"
         }
         /**
          * Opens the wish again. Where tracks repeat, the track may have been wished anew meanwhile:
@@ -268,7 +268,7 @@ export function createEngine({
             anonymous: next.anonymous || session.anonymous,
             queuedAt: at,
             startedAt: null,
-            endedAt: null
+            endedAt: null,
         }
         // Checked and inserted in one statement, with the session's settings as they are now
         const inserted = await db.run(sql`
@@ -281,10 +281,10 @@ export function createEngine({
                     where session_id = ${session.id} and track_id = ${row.trackId})`)
         if (inserted.rowsAffected === 0) {
             await unmark()
-            return 'retry'
+            return "retry"
         }
         try {
-            if (how === 'queue') await api.queue(accountId, next.trackId)
+            if (how === "queue") await api.queue(accountId, next.trackId)
             else await api.play(accountId, next.trackId, deviceId)
         } catch (error) {
             try {
@@ -307,7 +307,7 @@ export function createEngine({
         accountId: string,
         queued: Play,
         upcoming: string[],
-        deviceId?: string
+        deviceId?: string,
     ) {
         if (upcoming[0] === queued.trackId) {
             if (deviceId) await api.transfer(accountId, deviceId, false)
@@ -324,13 +324,13 @@ export function createEngine({
         const { queued } = await ours(session.id)
         if (queued) await playQueued(accountId, queued, await api.userQueue(accountId))
         else {
-            let result: Play | 'nothing' | 'retry' = 'retry'
+            let result: Play | "nothing" | "retry" = "retry"
             // A wish taken back or a track taken meanwhile: ask again
-            for (let i = 0; i < 3 && result === 'retry'; i++)
-                result = await handOver(session, accountId, 'play')
+            for (let i = 0; i < 3 && result === "retry"; i++)
+                result = await handOver(session, accountId, "play")
             // Tracks keep being taken from under the picker: better keep this one than play another
-            if (result === 'retry') throw new Error('The next track kept changing while skipping')
-            if (result === 'nothing') await api.next(accountId)
+            if (result === "retry") throw new Error("The next track kept changing while skipping")
+            if (result === "nothing") await api.next(accountId)
         }
         await endPlay(current, now())
         entry.dry = null
@@ -361,9 +361,9 @@ export function createEngine({
             .update(play)
             .set({ endedAt: now() })
             .where(
-                and(eq(play.sessionId, sessionId), isNull(play.endedAt), isNotNull(play.startedAt))
+                and(eq(play.sessionId, sessionId), isNull(play.endedAt), isNotNull(play.startedAt)),
             )
-        await sessions.setPlayback(sessionId, 'paused')
+        await sessions.setPlayback(sessionId, "paused")
         forget(sessionId)
         events.publish(sessionId)
     }
@@ -373,7 +373,7 @@ export function createEngine({
         if (!trackId) return false
         const row = await db.query.play.findFirst({
             columns: { id: true },
-            where: and(eq(play.sessionId, sessionId), eq(play.trackId, trackId))
+            where: and(eq(play.sessionId, sessionId), eq(play.trackId, trackId)),
         })
         return row !== undefined
     }
@@ -384,7 +384,7 @@ export function createEngine({
      */
     async function tick(sessionId: string): Promise<number | null> {
         const session = await sessions.get(sessionId)
-        if (!session || session.endedAt || session.playback !== 'playing') {
+        if (!session || session.endedAt || session.playback !== "playing") {
             forget(sessionId)
             return null
         }
@@ -397,7 +397,7 @@ export function createEngine({
             const accountId = await playingAccount(session.hostId)
             state = await api.playerState(accountId)
             if (!state?.device) {
-                problem = 'no_device'
+                problem = "no_device"
                 return IDLE_POLL_MS
             }
             const delay = await follow(session, accountId, state, entry, () => (changed = true))
@@ -405,8 +405,8 @@ export function createEngine({
             return delay
         } catch (error) {
             problem = problemOf(error)
-            if (problem === 'failed') console.error(errorSummary(error))
-            return problem === 'no_device' ? IDLE_POLL_MS : ERROR_POLL_MS
+            if (problem === "failed") console.error(errorSummary(error))
+            return problem === "no_device" ? IDLE_POLL_MS : ERROR_POLL_MS
         } finally {
             // Once per look, so a problem that keeps coming back tells the pages only once
             if (!stopped)
@@ -417,7 +417,7 @@ export function createEngine({
                     isPlaying: state?.isPlaying ?? false,
                     progressMs: state?.progressMs ?? 0,
                     durationMs: state?.durationMs ?? 0,
-                    at: now()
+                    at: now(),
                 })
             if (changed) events.publish(sessionId)
         }
@@ -429,7 +429,7 @@ export function createEngine({
         accountId: string,
         state: PlayerState,
         entry: Memory,
-        changed: () => void
+        changed: () => void,
     ): Promise<number | null> {
         const at = now()
         let { current, queued } = await ours(session.id)
@@ -442,9 +442,9 @@ export function createEngine({
         /** Queues the next track when the one that plays is about to end. */
         const queueIfDue = async () => {
             if (queued || !state.isPlaying || remaining > QUEUE_AHEAD_MS) return
-            const result = await handOver(session, accountId, 'queue')
-            if (result === 'retry') return
-            if (result === 'nothing') entry.dry = true
+            const result = await handOver(session, accountId, "queue")
+            if (result === "retry") return
+            if (result === "nothing") entry.dry = true
             else {
                 queued = result
                 entry.dry = false
@@ -466,8 +466,8 @@ export function createEngine({
                 entry.startedAt = at.getTime()
                 return POLL_MS
             }
-            const result = await handOver(session, accountId, 'play')
-            if (typeof result === 'string') return result === 'retry' ? MIN_DELAY_MS : POLL_MS
+            const result = await handOver(session, accountId, "play")
+            if (typeof result === "string") return result === "retry" ? MIN_DELAY_MS : POLL_MS
             entry.startedAt = at.getTime()
             changed()
             return MIN_DELAY_MS
@@ -601,16 +601,16 @@ export function createEngine({
         play(sessionId: string, deviceId?: string): Promise<PlayResult> {
             return serial(sessionId, async () => {
                 const session = await sessions.get(sessionId)
-                if (!session || session.endedAt) return 'failed'
+                if (!session || session.endedAt) return "failed"
                 const { current, queued } = await ours(sessionId)
-                const playing = session.playback === 'playing'
+                const playing = session.playback === "playing"
                 const entry = remember(sessionId)
-                let result: PlayResult = 'ok'
+                let result: PlayResult = "ok"
                 try {
                     const accountId = await playingAccount(session.hostId)
                     if (playing && current) {
                         if (deviceId) await api.transfer(accountId, deviceId, true)
-                        return 'ok'
+                        return "ok"
                     }
                     let next = queued
                     if (next) {
@@ -633,23 +633,23 @@ export function createEngine({
                         }
                     }
                     if (!next) {
-                        const row = await handOver(session, accountId, 'play', deviceId)
-                        if (typeof row === 'string') {
+                        const row = await handOver(session, accountId, "play", deviceId)
+                        if (typeof row === "string") {
                             // Nothing to play yet: make the device the active one, so it is ready
                             if (deviceId) await api.transfer(accountId, deviceId, false)
-                            result = 'nothing'
+                            result = "nothing"
                         }
                     }
                     await endPlay(current, now())
                 } catch (error) {
                     const problem = problemOf(error)
-                    if (problem === 'failed') console.error(errorSummary(error))
+                    if (problem === "failed") console.error(errorSummary(error))
                     if (!entry.timer && !playing) memory.delete(sessionId)
                     return problem
                 }
-                if (!playing) await sessions.setPlayback(sessionId, 'playing')
+                if (!playing) await sessions.setPlayback(sessionId, "playing")
                 entry.dry = null
-                entry.startedAt = result === 'ok' ? now().getTime() : null
+                entry.startedAt = result === "ok" ? now().getTime() : null
                 events.publish(sessionId)
                 plan(sessionId, MIN_DELAY_MS)
                 return result
@@ -663,26 +663,26 @@ export function createEngine({
         skip(sessionId: string, playId: string): Promise<SkipResult> {
             return serial(sessionId, async () => {
                 const session = await sessions.get(sessionId)
-                if (!session || session.endedAt || session.playback !== 'playing') return 'gone'
+                if (!session || session.endedAt || session.playback !== "playing") return "gone"
                 const { current } = await ours(sessionId)
-                if (current?.id !== playId) return 'gone'
+                if (current?.id !== playId) return "gone"
                 const entry = remember(sessionId)
                 try {
                     const accountId = await playingAccount(session.hostId)
                     // As it is now: the last look may be seconds old, and a skip must neither start
                     // music paused in Spotify nor skip a track Spotify has already moved on from
                     const state = await api.playerState(accountId)
-                    if (state?.trackId !== current.trackId) return 'gone'
-                    if (!state.isPlaying) return 'paused'
+                    if (state?.trackId !== current.trackId) return "gone"
+                    if (!state.isPlaying) return "paused"
                     await skipCurrent(session, accountId, current, entry)
                 } catch (error) {
                     const problem = problemOf(error)
-                    if (problem === 'failed') console.error(errorSummary(error))
+                    if (problem === "failed") console.error(errorSummary(error))
                     return problem
                 }
                 events.publish(sessionId)
                 plan(sessionId, MIN_DELAY_MS)
-                return 'ok'
+                return "ok"
             })
         },
 
@@ -706,7 +706,7 @@ export function createEngine({
             })
             await Promise.all(running)
             memory.clear()
-        }
+        },
     }
 }
 

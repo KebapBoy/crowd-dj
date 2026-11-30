@@ -1,10 +1,10 @@
 <script lang="ts">
-    import SmartphoneIcon from '@lucide/svelte/icons/smartphone'
-    import { resolve } from '$app/paths'
-    import { Button } from '#lib/components/ui/button/index.js'
-    import * as Card from '#lib/components/ui/card/index.js'
-    import { m } from '#lib/paraglide/messages.js'
-    import type { PageProps } from './$types'
+    import SmartphoneIcon from "@lucide/svelte/icons/smartphone"
+    import { resolve } from "$app/paths"
+    import { Button } from "#lib/components/ui/button/index.js"
+    import * as Card from "#lib/components/ui/card/index.js"
+    import { m } from "#lib/paraglide/messages.js"
+    import type { PageProps } from "./$types"
 
     let { data }: PageProps = $props()
 </script>
@@ -38,7 +38,7 @@
         </Card.Header>
         <Card.Footer>
             {#if data.same || data.signedIn}
-                <Button href={resolve('/profile')} class="h-11 w-full sm:h-8 sm:w-auto">
+                <Button href={resolve("/profile")} class="h-11 w-full sm:h-8 sm:w-auto">
                     {m.profile_title()}
                 </Button>
             {:else}

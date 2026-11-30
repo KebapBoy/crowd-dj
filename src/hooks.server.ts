@@ -1,5 +1,5 @@
-import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks'
-import { sequence } from '@sveltejs/kit/hooks'
+import type { Handle, HandleServerError, ServerInit } from "@sveltejs/kit/hooks"
+import { sequence } from "@sveltejs/kit/hooks"
 import {
     accounts,
     engine,
@@ -10,23 +10,23 @@ import {
     profiles,
     sessions,
     setProfileCookie,
-    syncInboxes
-} from '#lib/server/app.ts'
-import { INBOX_SYNC_MS } from '#lib/server/inboxes.ts'
-import { mayCreateProfile } from '#lib/server/guards.ts'
-import { spotifyProfileName } from '#lib/server/profiles.ts'
-import { db } from '#lib/server/db/index.ts'
-import { migrateDatabase } from '#lib/server/db/migrate.ts'
-import { errorSummary } from '#lib/server/errors.ts'
-import { m } from '#lib/paraglide/messages.js'
-import { getTextDirection } from '#lib/paraglide/runtime.js'
-import { paraglideMiddleware } from '#lib/paraglide/server.js'
+    syncInboxes,
+} from "#lib/server/app.ts"
+import { INBOX_SYNC_MS } from "#lib/server/inboxes.ts"
+import { mayCreateProfile } from "#lib/server/guards.ts"
+import { spotifyProfileName } from "#lib/server/profiles.ts"
+import { db } from "#lib/server/db/index.ts"
+import { migrateDatabase } from "#lib/server/db/migrate.ts"
+import { errorSummary } from "#lib/server/errors.ts"
+import { m } from "#lib/paraglide/messages.js"
+import { getTextDirection } from "#lib/paraglide/runtime.js"
+import { paraglideMiddleware } from "#lib/paraglide/server.js"
 
 /** How often idle sessions are ended. */
 const IDLE_CHECK_MS = 60 * 1000
 
 /** Where `init` leaves how to stop what it started, across loads of this module. */
-const STOP = Symbol.for('crowd-dj.stop')
+const STOP = Symbol.for("crowd-dj.stop")
 const started = globalThis as typeof globalThis & { [STOP]?: () => Promise<void> }
 
 /**
@@ -59,9 +59,9 @@ const handleParaglide: Handle = ({ event, resolve }) =>
             {
                 transformPageChunk: ({ html }) =>
                     html
-                        .replace('%paraglide.lang%', locale)
-                        .replace('%paraglide.dir%', getTextDirection(locale))
-            }
+                        .replace("%paraglide.lang%", locale)
+                        .replace("%paraglide.dir%", getTextDirection(locale)),
+            },
         )
     })
 
@@ -71,7 +71,7 @@ const handleLogin: Handle = async ({ event, resolve }) => {
     const login = token ? await accounts.login(token) : null
     event.locals.account = login?.account ?? null
     event.locals.loginExpiresAt = login?.expiresAt ?? null
-    if (token && !event.locals.account) event.cookies.delete(LOGIN_COOKIE, { path: '/' })
+    if (token && !event.locals.account) event.cookies.delete(LOGIN_COOKIE, { path: "/" })
     return resolve(event)
 }
 
@@ -84,7 +84,7 @@ const handleProfile: Handle = async ({ event, resolve }) => {
     const { cookies, locals } = event
     const token = cookies.get(PROFILE_COOKIE)
     locals.profile = token ? await profiles.forToken(token) : null
-    if (token && !locals.profile) cookies.delete(PROFILE_COOKIE, { path: '/' })
+    if (token && !locals.profile) cookies.delete(PROFILE_COOKIE, { path: "/" })
     if (locals.account) {
         const name = spotifyProfileName(locals.account)
         if (!locals.profile && mayCreateProfile(event.getClientAddress)) {
@@ -126,11 +126,11 @@ export const handle: Handle = sequence(handleLogin, handleProfile, handleParagli
  * get one here; unexpected ones are logged without query parameters or tokens.
  */
 export const handleError: HandleServerError = (caught) => {
-    if (caught.kind === 'app') return
-    if (caught.kind === 'unknown') {
+    if (caught.kind === "app") return
+    if (caught.kind === "unknown") {
         const { error } = caught
         const stack =
-            error instanceof Error ? (error.stack?.split('\n').slice(1, 6).join('\n') ?? '') : ''
+            error instanceof Error ? (error.stack?.split("\n").slice(1, 6).join("\n") ?? "") : ""
         console.error(errorSummary(error), stack)
         return { message: m.error_internal() }
     }
