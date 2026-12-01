@@ -1,7 +1,7 @@
 <script lang="ts">
     import LogInIcon from "@lucide/svelte/icons/log-in"
     import PlayIcon from "@lucide/svelte/icons/play"
-    import UserIcon from "@lucide/svelte/icons/user"
+    import SpeakerIcon from "@lucide/svelte/icons/speaker"
     import UserRoundIcon from "@lucide/svelte/icons/user-round"
     import { enhance } from "$app/forms"
     import { resolve } from "$app/paths"
@@ -57,6 +57,7 @@
                     {#if data.openSession}{m.session_running()}{/if}
                 {:else}
                     {m.host_intro()}
+                    {m.signin_allowlist_hint()}
                 {/if}
             </Card.Description>
         </Card.Header>
@@ -87,9 +88,9 @@
                         </Button>
                     </form>
                 {/if}
-                <Button href={resolve("/account")} variant="outline" class={touch}>
-                    <UserIcon data-icon="inline-start" />
-                    {m.account_title()}
+                <Button href={`${resolve("/profile")}#player`} variant="outline" class={touch}>
+                    <SpeakerIcon data-icon="inline-start" />
+                    {m.host_player_inbox()}
                 </Button>
             {:else}
                 <Button href={resolve("/auth/login")} class={touch}>

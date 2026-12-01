@@ -32,7 +32,7 @@ These shape every decision below. Sources at the end.
 
 | Role        | Signs in with Spotify           | What they do                                                                                   |
 | ----------- | ------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Host        | Yes (Premium, on the allowlist) | Starts sessions; manages their sign-in and player on "My account"                              |
+| Host        | Yes (Premium, on the allowlist) | Starts sessions; manages their sign-in, player and inbox on "My profile"                       |
 | Player      | Connected by its host           | Optional second Premium account that plays the host's sessions instead of the host's own       |
 | Participant | No                              | Profile per browser (a name and a cookie); a personal link moves the profile to another device |
 

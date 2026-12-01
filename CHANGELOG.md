@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **My account** is part of **My profile** now: one page, under the person icon at the top, holds your name, your Spotify link, the personal link and your pool, and for hosts the sign-in, the player, the inbox and deleting the Spotify connection. The address `/account` is gone. On the start page, hosts find **Player and inbox** there.
+- Anyone can sign in with Spotify on **My profile** to host sessions. The page and the start page say first that only accounts on the allowlist of the installation's Spotify app can sign in, and when Spotify refuses an account, as a host or as a player, the page says why and what to do instead of showing an error page.
+- **Delete my account** is now **Delete Spotify connection** and says that your profile and your pool stay; afterwards you stay on **My profile**.
+
 ## [0.5.1] - 2026-11-29
 
 ### Changed

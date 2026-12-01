@@ -1,7 +1,8 @@
-import { fail } from "@sveltejs/kit"
+import { error, fail, redirect } from "@sveltejs/kit"
 import {
     accounts,
     inboxes,
+    LOGIN_COOKIE,
     pools,
     poolsChanged,
     PROFILE_COOKIE,
@@ -9,15 +10,45 @@ import {
     sessions,
     setProfileCookie,
 } from "#lib/server/app.ts"
+import type { AccountView } from "#lib/server/accounts.ts"
 import { isSpotifyId } from "#lib/server/catalog.ts"
-import { mayChange, mayCreateProfile } from "#lib/server/guards.ts"
+import {
+    chosenOwner,
+    createInbox,
+    inboxAllowed,
+    inboxOwners,
+    mayChange,
+    mayCreateProfile,
+    playerChanged,
+} from "#lib/server/guards.ts"
 import { normalizeName, parseSpotifyUser } from "#lib/server/profiles.ts"
 import { accountName } from "#lib/playing-messages.ts"
 import { m } from "#lib/paraglide/messages.js"
 import type { Actions, PageServerLoad } from "./$types"
 
+function requireHost(locals: App.Locals) {
+    if (!locals.account) error(401, m.sign_in_required())
+    return locals.account
+}
+
+/** What a signed-in host manages here: their player and their lasting inbox. */
+async function hosting(host: AccountView) {
+    const owners = await inboxOwners(host)
+    const inbox = await inboxes.lasting(host.id)
+    return {
+        account: host,
+        player: await accounts.player(host.id),
+        inbox: inbox && { ...inbox, allowed: inboxAllowed(inbox, owners) },
+        inboxOwners: owners,
+        /** Whether disconnecting or swapping the player makes crowd-dj forget an inbox. */
+        playerHoldsInbox: await inboxes.hasAny(host.id, { inPlayer: true }),
+    }
+}
+
 export const load: PageServerLoad = async ({ locals, cookies, url }) => {
     const token = cookies.get(PROFILE_COOKIE)
+    // Spotify refused an account that is not on the app's allowlist (`/auth/callback`)
+    const refused = url.searchParams.get("refused")
     return {
         profile: locals.profile,
         // Signed in with Spotify: the name follows the account (hooks.server.ts)
@@ -33,6 +64,8 @@ export const load: PageServerLoad = async ({ locals, cookies, url }) => {
                 }),
             ),
         ),
+        refused: refused === "signin" || refused === "player" ? refused : null,
+        hosting: locals.account ? await hosting(locals.account) : null,
     }
 }
 
@@ -69,5 +102,43 @@ export const actions: Actions = {
         const trackId = (await request.formData()).get("track")
         if (!locals.profile || !isSpotifyId(trackId)) return fail(400, { error: m.error_request() })
         await pools.remove(locals.profile.id, trackId)
+    },
+    removePlayer: async ({ locals }) => {
+        const host = requireHost(locals)
+        await accounts.removePlayer(host.id)
+        await playerChanged(host.id)
+    },
+    /** Deletes the host's Spotify connection; the profile and its pool stay. */
+    deleteAccount: async ({ locals, cookies }) => {
+        const host = requireHost(locals)
+        await accounts.removeHost(host.id)
+        // No profile keeps getting the inbox tracks of an account that is gone
+        await profiles.releaseAccount(host.id)
+        cookies.delete(LOGIN_COOKIE, { path: "/" })
+        redirect(303, "/profile")
+    },
+    /**
+     * Creates the host's lasting inbox in the account they chose, once it allows that (else
+     * `/auth/allow-inbox`).
+     */
+    createInbox: async ({ request, locals }) => {
+        const host = requireHost(locals)
+        const owner = await chosenOwner(host, await request.formData())
+        if (owner === undefined) return fail(409, { error: m.error_request() })
+        await createInbox(host.id, null, owner)
+    },
+    inboxInvite: async ({ request, locals }) => {
+        const host = requireHost(locals)
+        const form = await request.formData()
+        const inbox = await inboxes.lasting(host.id)
+        if (!inbox || form.get("inbox") !== inbox.id) return fail(409, { error: m.error_request() })
+        if (!(await inboxes.setInvite(host.id, inbox.id, form.get("invite"))))
+            return fail(400, { inviteInvalid: true })
+    },
+    inboxForget: async ({ request, locals }) => {
+        const host = requireHost(locals)
+        const inbox = (await request.formData()).get("inbox")
+        if (typeof inbox !== "string") return fail(400, { error: m.error_request() })
+        await inboxes.forget(host.id, inbox)
     },
 }

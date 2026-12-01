@@ -27,9 +27,13 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
         tokens = await exchangeCode(oauthClient, code, `${url.origin}/auth/callback`)
         profile = await getProfile(tokens.accessToken)
     } catch (cause) {
-        // 403 from GET /me: the account is not on the Spotify app's allowlist
-        if (cause instanceof SpotifyError && cause.status === 403)
+        // 403 from GET /me: the account is not on the Spotify app's allowlist. "My profile" says so
+        // where the sign-in and the player are; the other purposes use accounts that are on it
+        if (cause instanceof SpotifyError && cause.status === 403) {
+            if (purpose === "signin") redirect(303, "/profile?refused=signin#spotify")
+            if (purpose === "player") redirect(303, "/profile?refused=player#player")
             error(403, m.auth_not_allowlisted())
+        }
         console.error("Spotify sign-in failed:", errorSummary(cause))
         error(502, m.auth_failed())
     }
@@ -41,7 +45,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
         if (problem === "taken") error(409, m.auth_player_taken())
         if (problem) error(409, m.auth_player_is_host())
         await playerChanged(host.id)
-        redirect(303, "/account")
+        redirect(303, "/profile#player")
     }
 
     // The player allows inbox playlists too, and one is created in its account right away
@@ -57,7 +61,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
             redirect(303, `/s/${session.id}/settings`)
         }
         await createInbox(host.id, null, player.id)
-        redirect(303, "/account")
+        redirect(303, "/profile#inbox")
     }
 
     // The host's own account allows more: playing, or inbox playlists (one is created right away)
@@ -71,13 +75,17 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
             await createInbox(host.id, session.id)
             redirect(303, `/s/${session.id}/settings`)
         }
-        if (purpose === "inbox") await createInbox(host.id, null)
-        redirect(303, "/account")
+        if (purpose === "inbox") {
+            await createInbox(host.id, null)
+            redirect(303, "/profile#inbox")
+        }
+        // Also the second step of a sign-in, so not to the player
+        redirect(303, "/profile")
     }
 
     // A sign-in asks for no scope, so a host whose own account plays or holds inboxes goes on to
     // Spotify once more for those scopes, which Spotify grants without asking again. Should that
-    // fail, "My account" offers to allow them again
+    // fail, "My profile" offers to allow them again
     const existing = await accounts.get(profile.id)
     const scopes = ownScopes({
         playback: !!existing?.allowsPlayback && !(await accounts.player(profile.id)),
@@ -96,5 +104,5 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
     })
     if (scopes.length > 0)
         startAuthorization(url, cookies, "playback", { showDialog: false, scopes })
-    redirect(303, "/account")
+    redirect(303, "/profile")
 }
