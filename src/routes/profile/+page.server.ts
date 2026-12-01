@@ -45,7 +45,9 @@ async function hosting(host: AccountView) {
     }
 }
 
-export const load: PageServerLoad = async ({ locals, cookies, url }) => {
+export const load: PageServerLoad = async ({ locals, cookies, url, setHeaders }) => {
+    // The page holds the personal link and the host's player and inbox: never kept by a cache
+    setHeaders({ "cache-control": "private, no-store" })
     const token = cookies.get(PROFILE_COOKIE)
     // Spotify refused an account that is not on the app's allowlist (`/auth/callback`)
     const refused = url.searchParams.get("refused")
