@@ -15,6 +15,7 @@
     import type { SubmitFunction } from "$app/forms"
     import { runAction } from "#lib/actions.ts"
     import AccountRow from "#lib/components/account-row.svelte"
+    import AllowlistNotice from "#lib/components/allowlist-notice.svelte"
     import BackToSession from "#lib/components/back-to-session.svelte"
     import InboxCreate from "#lib/components/inbox-create.svelte"
     import InboxSettings from "#lib/components/inbox-settings.svelte"
@@ -92,7 +93,7 @@
 
 <div class="mx-auto flex max-w-2xl flex-col gap-4 sm:gap-6">
     <h1 class="text-2xl font-semibold tracking-tight">{m.profile_title()}</h1>
-    <BackToSession sessions={data.joined} />
+    <BackToSession session={data.current} />
 
     <Card.Root>
         <Card.Header>
@@ -215,9 +216,10 @@
                 {/if}
                 <h3 class="font-medium">{m.profile_signin_heading()}</h3>
                 <p class="text-sm text-muted-foreground">{m.profile_signin_intro()}</p>
-                <p class="text-sm text-muted-foreground">{m.signin_allowlist_hint()}</p>
                 {#if data.refused === "signin"}
                     {@render refusedAlert(m.signin_refused())}
+                {:else}
+                    <AllowlistNotice />
                 {/if}
             {/if}
         </Card.Content>

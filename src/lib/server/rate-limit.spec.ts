@@ -84,3 +84,14 @@ it("counts an IPv6 address by its /64", () => {
     expect(addressKey("fe80::1%eth0")).toBe("fe80:0:0:0::/64")
     expect(addressKey("::1")).toBe("0:0:0:0::/64")
 })
+
+it("says whether a call would pass, without taking from it", () => {
+    const now = 0
+    const take = createRateLimit({ limits: { address: 2 }, windowMs: 1000, now: () => now })
+    expect(take.allows(["address:a"])).toBe(true)
+    expect(take.allows(["address:a"])).toBe(true)
+    expect(take(["address:a"])).toBe(true)
+    expect(take(["address:a"])).toBe(true)
+    expect(take.allows(["address:a"])).toBe(false)
+    expect(take.allows(["address:b"])).toBe(true)
+})

@@ -1,10 +1,11 @@
 # crowd-dj
 
-A shared music queue for a room full of people. Someone starts a session, everyone joins with a link or QR code and adds music, and crowd-dj plays it **in turns** through one Spotify account on the room's speaker. Participants do not need a Spotify account.
+A shared music queue for a room full of people. Someone starts a session, everyone joins with a link, a QR code or a short number and adds music, and crowd-dj plays it **in turns** through one Spotify account on the room's speaker. Participants do not need a Spotify account.
 
 ## What it does
 
-- **Sessions** with a join link and QR code. Participants pick a name once and are in: no account, no sign-in, no app to install.
+- **A guided start:** the start page asks whether you want to join or host a session and leads you through it step by step.
+- **Sessions** with a join link, a QR code, and a six-digit code to type in that works only while someone shows it. Participants pick a name once and are in: no account, no sign-in, no app to install.
 - **A pool for everyone:** tracks you like, kept with your profile for every later session. When it is your turn, one of them plays at random.
 - **Wishes:** a track you want to hear soon in this session.
 - **In turns:** whoever has waited longest for a track of theirs comes next, so nobody takes over the music.
@@ -18,8 +19,8 @@ A shared music queue for a room full of people. Someone starts a session, everyo
 
 ## How it works
 
-1. **The host** signs in with Spotify and starts a session. The music plays through the host's Spotify account, or through a second "player" account they connected (for example to keep their own listening history clean). Spotify has to be open on the device at the speaker.
-2. **Everyone else** opens the join link or scans the QR code, picks a name and adds music: tracks to their pool, or wishes for right now.
+1. **The host** chooses **Host a session** on the start page, signs in with Spotify, decides where the music plays and starts the session. The music plays through the host's Spotify account, or through a second "player" account they connected (for example to keep their own listening history clean). Spotify has to be open on the device at the speaker.
+2. **Everyone else** chooses **Join a session**, picks a name, scans the QR code or types in the code the host shows, and adds music: tracks to their pool, or wishes for right now. Opening the join link directly works too.
 3. **The host presses Play.** From then on crowd-dj picks the next track shortly before the current one ends and hands it to Spotify: in turns, by the session's mode, and each track once per session, unless the host lets tracks play again.
 4. **When the evening is over**, the host ends the session, or it ends by itself after 30 minutes without music and without anyone having it open.
 
@@ -49,9 +50,10 @@ Spotify's own [Jam](https://support.spotify.com/article/jam/) also lets a group 
 
 ### Joining and profiles
 
-- Open the join link or scan the QR code, pick a name, done. Everyone in a session can show the link and QR code to others (**Invite**).
-- Your name is kept in your browser (**My profile**, the person icon at the top). Signed in with Spotify (as a host), you do not pick a name: your profile takes your first name from Spotify, or your Spotify username if there is none. The personal link and QR code there let you use the same profile on another device, for example your laptop. Anyone with that link can act as you, so only use it for your own devices. While you are in an open session, the start page and **My profile** have a button that leads back to it.
-- **My profile** is also where you sign in with Spotify to host sessions. Only accounts on the allowlist of the installation's Spotify app can sign in; the page says so before, and says what to do when Spotify refuses an account.
+- On the start page, choose **Join a session**: first who you are (a name, or **Continue as** the name this browser knows), then which session: **Scan QR code** opens the camera right in the page, or type in the six-digit code. Opening the join link, or scanning the QR code with the camera app, leads to the session directly. Everyone in a session can show the link, the QR code and the code to others (**Invite**). The code only works while an invitation showing it is open, and changes the next time one is opened, so it cannot be noted down and used later.
+- You are in one session at a time. Opening another session asks before you join it, since that leaves the one you are in (your pool stays). While you are in a session, the start page leads you back there first; **Something else** shows the choice again.
+- Your name is kept in your browser (**My profile**, the person icon at the top). Signed in with Spotify (as a host), you do not pick a name: your profile takes your first name from Spotify, or your Spotify username if there is none. The personal link and QR code there let you use the same profile on another device, for example your laptop. Anyone with that link can act as you, so only use it for your own devices. While you are in an open session, **My profile** has a button that leads back to it.
+- **Host a session** on the start page leads you through hosting: sign in with Spotify, choose where the music plays (connect a player, or let your own account play) and start the session. If you are in someone else's session, starting yours asks first and leaves it. You can also sign in on **My profile**, where you manage the player and the inbox later. Only accounts on the allowlist of the installation's Spotify app can sign in; the page says so before, and says what to do when Spotify refuses an account.
 - The buttons at the top of a session: **Participants** (who is in; the number is how many) with **Leave** at the bottom, and **Invite**, the main button on the right. The host also has **End** and **Settings**. **Leave** takes you out of the turns; your open wishes no longer play, your pool stays. **Join again** brings you back.
 
 ### Music
@@ -98,6 +100,8 @@ The session page shows **Now playing** (cover, title, artists, for whom it plays
 - **At most 5 Spotify accounts per installation.** Spotify allows a self-made app only 5 users, hosts and players together. Participants do not count.
 - **No other playlists.** crowd-dj reads only the inbox playlists it created; Spotify does not let it read other people's playlists. To bring a whole playlist, copy its track links as described above.
 - **Linked Spotify profiles are not checked.** Anyone can paste any profile link, and the first profile to claim it keeps it (a host signing in with that account takes it back). Someone in a host's session who claims another person's profile gets the tracks that person adds to that host's inboxes into their own pool instead, and with a pool limit can get them tidied out of the playlist. Whoever has been in a host's session and claims a profile also sees in their pool what that person added to the host's inbox and has not come into a pool yet, like the playlist's collaborators see it in Spotify.
+- **One session at a time.** A profile takes part in one session; joining another leaves the first.
+- **The QR scanner needs a camera and a secure page** (https). Without them, type in the code or scan with the camera app.
 - **Inboxes are looked at only while a session is open.** Tracks added meanwhile come in with the next session.
 - **The personal link of a profile cannot be revoked yet.** Whoever has it can use that profile.
 

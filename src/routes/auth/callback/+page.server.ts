@@ -1,6 +1,6 @@
 import { error, redirect } from "@sveltejs/kit"
 import { accounts, inboxes, LOGIN_COOKIE, OAUTH_COOKIE, oauthClient } from "#lib/server/app.ts"
-import { ownScopes, startAuthorization } from "#lib/server/auth.ts"
+import { ownScopes, startAuthorization, type AuthReturn } from "#lib/server/auth.ts"
 import { errorSummary } from "#lib/server/errors.ts"
 import { createInbox, hostChanged } from "#lib/server/guards.ts"
 import { exchangeCode, getProfile, SpotifyError } from "#lib/server/spotify/oauth.ts"
@@ -9,7 +9,10 @@ import type { PageServerLoad } from "./$types"
 
 /** Spotify sends the browser back here after a host signed in or connected their player. */
 export const load: PageServerLoad = async ({ url, cookies, locals }) => {
-    const [purpose, expectedState] = (cookies.get(OAUTH_COOKIE) ?? "").split(":")
+    const [purpose, expectedState, back] = (cookies.get(OAUTH_COOKIE) ?? "").split(":")
+    // Where the step started: "My profile" or the steps of hosting
+    const returnTo: AuthReturn = back === "host" ? "host" : "profile"
+    const toHost = returnTo === "host"
     cookies.delete(OAUTH_COOKIE, { path: "/auth" })
 
     const state = url.searchParams.get("state")
@@ -30,8 +33,13 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
         // 403 from GET /me: the account is not on the Spotify app's allowlist. "My profile" says so
         // where the sign-in and the player are; the other purposes use accounts that are on it
         if (cause instanceof SpotifyError && cause.status === 403) {
-            if (purpose === "signin") redirect(303, "/profile?refused=signin#spotify")
-            if (purpose === "player") redirect(303, "/profile?refused=player#player")
+            if (purpose === "signin")
+                redirect(303, toHost ? "/host?refused=signin" : "/profile?refused=signin#spotify")
+            if (purpose === "player")
+                redirect(
+                    303,
+                    toHost ? "/host?step=player&refused=player" : "/profile?refused=player#player",
+                )
             error(403, m.auth_not_allowlisted())
         }
         console.error("Spotify sign-in failed:", errorSummary(cause))
@@ -45,7 +53,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
         if (problem === "taken") error(409, m.auth_player_taken())
         if (problem) error(409, m.auth_player_is_host())
         await hostChanged(host.id)
-        redirect(303, "/profile#player")
+        redirect(303, toHost ? "/host?step=player" : "/profile#player")
     }
 
     // The player allows inbox playlists too, and one is created in its account right away
@@ -70,7 +78,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
             redirect(303, "/profile#inbox")
         }
         // Also the second step of a sign-in, so not to the player
-        redirect(303, "/profile")
+        redirect(303, toHost ? "/host?step=player" : "/profile")
     }
 
     // A sign-in asks for no scope, so a host whose own account plays or holds inboxes goes on to
@@ -93,6 +101,6 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
         expires: login.expiresAt,
     })
     if (scopes.length > 0)
-        startAuthorization(url, cookies, "playback", { showDialog: false, scopes })
-    redirect(303, "/profile")
+        startAuthorization(url, cookies, "playback", { showDialog: false, scopes, returnTo })
+    redirect(303, toHost ? "/host" : "/profile")
 }

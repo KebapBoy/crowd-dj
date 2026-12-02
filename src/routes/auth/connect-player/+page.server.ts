@@ -1,6 +1,6 @@
 import { error } from "@sveltejs/kit"
 import { inboxes } from "#lib/server/app.ts"
-import { playerScopes, startAuthorization } from "#lib/server/auth.ts"
+import { authReturn, playerScopes, startAuthorization } from "#lib/server/auth.ts"
 import { m } from "#lib/paraglide/messages.js"
 import type { PageServerLoad } from "./$types"
 
@@ -11,5 +11,8 @@ import type { PageServerLoad } from "./$types"
 export const load: PageServerLoad = async ({ url, cookies, locals }) => {
     if (!locals.account) error(401, m.sign_in_required())
     const inbox = await inboxes.has(locals.account.id, { inPlayer: true })
-    return startAuthorization(url, cookies, "player", { scopes: playerScopes({ inbox }) })
+    return startAuthorization(url, cookies, "player", {
+        scopes: playerScopes({ inbox }),
+        returnTo: authReturn(url),
+    })
 }

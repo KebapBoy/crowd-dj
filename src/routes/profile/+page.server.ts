@@ -7,7 +7,6 @@ import {
     poolsChanged,
     PROFILE_COOKIE,
     profiles,
-    sessions,
     setProfileCookie,
 } from "#lib/server/app.ts"
 import type { AccountView } from "#lib/server/accounts.ts"
@@ -15,6 +14,7 @@ import { isSpotifyId } from "#lib/server/catalog.ts"
 import {
     chosenOwner,
     createInbox,
+    currentSession,
     inboxAllowed,
     inboxOwners,
     mayChange,
@@ -22,7 +22,6 @@ import {
     hostChanged,
 } from "#lib/server/guards.ts"
 import { normalizeName, parseSpotifyUser } from "#lib/server/profiles.ts"
-import { accountName } from "#lib/playing-messages.ts"
 import { m } from "#lib/paraglide/messages.js"
 import type { Actions, PageServerLoad } from "./$types"
 
@@ -60,14 +59,7 @@ export const load: PageServerLoad = async ({ locals, cookies, url, setHeaders })
         pool: locals.profile ? await pools.list(locals.profile.id) : [],
         /** Tracks the person added to an inbox that are not in their pool yet. */
         poolWaiting: locals.profile ? await inboxes.waiting(locals.profile.id) : [],
-        joined: await Promise.all(
-            (locals.profile ? await sessions.openOf(locals.profile.id) : []).map(
-                async ({ id, hostId }) => ({
-                    id,
-                    hostName: accountName(await accounts.get(hostId)),
-                }),
-            ),
-        ),
+        current: await currentSession(locals.profile),
         refused: refused === "signin" || refused === "player" ? refused : null,
         hosting: locals.account ? await hosting(locals.account) : null,
     }

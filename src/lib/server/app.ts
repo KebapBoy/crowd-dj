@@ -6,6 +6,7 @@ import { db } from "./db"
 import { createEngine } from "./engine"
 import { createEvents } from "./events"
 import { createInboxes } from "./inboxes"
+import { createJoinCodes } from "./join-codes"
 import { createPicker } from "./picker"
 import { createPlayingView } from "./playing"
 import { createPools } from "./pools"
@@ -141,6 +142,22 @@ export const profileRateLimit = createRateLimit({
     limits: { address: 30 },
     windowMs: 60 * 60 * 1000,
 })
+
+/**
+ * Wrong join codes per 10 minutes, for one client address, an IPv6 /48 and everyone together.
+ * Only wrong ones count, so a room behind one router can join by code. A code is valid only while
+ * an invitation shows it, so a handful of the million are valid at a time: within these limits a
+ * guess hardly ever hits. Once everyone's limit ran out, addresses that guessed less than an equal
+ * share go on, so someone guessing from many addresses cannot keep the others from joining.
+ */
+export const codeRateLimit = createRateLimit({
+    limits: { address: 20, network: 60, all: 300 },
+    shares: { all: "address" },
+    windowMs: 10 * 60 * 1000,
+})
+
+/** Join codes while an invitation shows them (`join-codes.ts`). */
+export const joinCodes = createJoinCodes()
 
 /** Cookie with the sign-in token of a host. */
 export const LOGIN_COOKIE = "crowd_dj_login"

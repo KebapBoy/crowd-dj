@@ -151,7 +151,7 @@ describe("inboxes", () => {
         expect(await inboxes.importFor("ana")).toEqual([])
         expect(await poolOf(eve.id)).toEqual([])
         // Joined, the next look imports
-        await sessions.join(session.id, eve.id)
+        await sessions.enter(session.id, eve.id)
         await inboxes.syncOpen()
         expect(await poolOf(eve.id)).toEqual([ID(1)])
     })
@@ -190,7 +190,7 @@ describe("inboxes", () => {
         expect(await marked(ana.id)).toContainEqual([ID(1), false])
 
         // Back in the session, the waiting tracks come in
-        await sessions.rejoin(session.id, ana.id)
+        await sessions.enter(session.id, ana.id)
         await inboxes.syncOpen()
         expect(await inboxes.waiting(ana.id)).toEqual([])
         expect(await poolOf(ana.id)).toEqual(expect.arrayContaining([ID(3), ID(6)]))

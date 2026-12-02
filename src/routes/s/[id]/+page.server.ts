@@ -19,6 +19,7 @@ import { isSpotifyId } from "#lib/server/catalog.ts"
 import {
     catalogCall,
     hostSession,
+    leftSession,
     mayChange,
     mayCreateProfile,
     memberSession,
@@ -37,13 +38,15 @@ import type { Actions, PageServerLoad } from "./$types"
 export const load: PageServerLoad = async ({ params, locals, url }) => {
     const session = await openSession(params.id)
     await sessions.touch(session.id)
-    // The first visit joins; after leaving, only joining on purpose does
+    // The first visit joins; after leaving, or while in another session, only joining on purpose
+    // does (and leaves the other one)
     if (locals.profile && (await sessions.join(session.id, locals.profile.id)))
         sessionChanged(session.id)
     const membership = locals.profile
         ? await sessions.membership(session.id, locals.profile.id)
         : null
     const member = membership === "member"
+    const elsewhere = locals.profile && !member ? await sessions.current(locals.profile.id) : null
 
     const host = await accounts.get(session.hostId)
     const player = await accounts.player(session.hostId)
@@ -55,14 +58,22 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
             hostName: accountName(host),
             playingName: accountName(player ?? host),
             joinUrl: `${url.origin}/s/${session.id}`,
+            origin: url.host,
             mode: session.mode,
             repeats: session.repeats,
             ...limitsOf(session),
         },
         isHost,
         profile,
-        /** Whether the profile is in the session; false after it left. */
+        /** Whether the profile is in the session; false after it left or before it joined. */
         member,
+        /** Whether the profile left the session (and may join again). */
+        left: membership === "left",
+        /** The other session the visitor is in, which joining this one leaves. */
+        elsewhere: elsewhere && {
+            id: elsewhere.id,
+            hostName: accountName(await accounts.get(elsewhere.hostId)),
+        },
         playing: await playing.view(session, { profileId: profile?.id ?? null, isHost, member }),
         members: member ? await sessions.members(session.id) : [],
         wishes: member && profile ? await wishes.list(session.id, profile.id) : [],
@@ -120,7 +131,11 @@ export const actions: Actions = {
     join: async ({ params, request, locals, cookies, getClientAddress }) => {
         const session = await openSession(params.id)
         if (locals.profile) {
-            await sessions.rejoin(session.id, locals.profile.id)
+            // Joining may leave another session, which reloads its pages too
+            if (!mayChange(locals.profile.id)) return fail(429, { error: m.session_too_many() })
+            // In one session at a time: joining this one leaves the other
+            const left = await sessions.enter(session.id, locals.profile.id)
+            for (const other of left) await leftSession(other, locals.account?.id ?? null)
             sessionChanged(session.id)
             return
         }
@@ -129,7 +144,7 @@ export const actions: Actions = {
         if (!mayCreateProfile(getClientAddress)) return fail(429, { tooManyProfiles: true })
         const { profile, token } = await profiles.create(name)
         setProfileCookie(cookies, token)
-        await sessions.join(session.id, profile.id)
+        await sessions.enter(session.id, profile.id)
         sessionChanged(session.id)
     },
     /**
@@ -139,16 +154,9 @@ export const actions: Actions = {
     leave: async ({ params, request, locals }) => {
         const { session, profile } = await memberSession(params.id, locals)
         if (!mayChange(profile.id)) return fail(429, { error: m.session_too_many() })
-        const wantsEnd = (await request.formData()).get("end") === "true"
+        const end = (await request.formData()).get("end") === "true"
         await sessions.leave(session.id, profile.id)
-        if (
-            session.hostId === locals.account?.id &&
-            (wantsEnd || (await sessions.members(session.id)).length === 0)
-        ) {
-            await sessions.end(session.id)
-            engine.stop(session.id)
-            events.publish(session.id)
-        } else sessionChanged(session.id)
+        await leftSession(session, locals.account?.id ?? null, { end })
         redirect(303, "/")
     },
     end: async ({ params, locals }) => {

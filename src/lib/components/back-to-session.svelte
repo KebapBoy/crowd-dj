@@ -4,12 +4,13 @@
     import { Button } from "#lib/components/ui/button/index.js"
     import { m } from "#lib/paraglide/messages.js"
 
-    let { sessions }: { sessions: { id: string; hostName: string }[] } = $props()
+    /** A button back to the open session the visitor is in, if any. */
+    let { session }: { session: { id: string; hostName: string } | null } = $props()
 </script>
 
-{#each sessions as { id, hostName } (id)}
-    <Button href={resolve("/s/[id]", { id })} class="h-11 w-full sm:h-9 sm:w-auto">
+{#if session}
+    <Button href={resolve("/s/[id]", { id: session.id })} class="h-11 w-full sm:h-9 sm:w-auto">
         <ArrowLeftIcon data-icon="inline-start" />
-        {m.session_back({ host: hostName })}
+        {m.session_back({ host: session.hostName })}
     </Button>
-{/each}
+{/if}

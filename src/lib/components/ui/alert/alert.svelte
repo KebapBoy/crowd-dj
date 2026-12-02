@@ -6,6 +6,8 @@
         variants: {
             variant: {
                 default: "bg-card text-card-foreground",
+                warning:
+                    "border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-400 *:data-[slot=alert-description]:text-current/90",
                 destructive:
                     "text-destructive bg-card *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
             },

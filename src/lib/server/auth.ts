@@ -25,17 +25,32 @@ export function playerScopes({ inbox }: { inbox: boolean }): string[] {
 }
 
 /**
- * Remembers the purpose and a random state in a cookie and sends the browser to Spotify. The state
- * is base64url, so `:` separates them.
+ * Where the browser goes after Spotify: "My profile", or the steps of hosting (`/host`) when it
+ * started there. A fixed set, so the `to` of a link cannot send anyone elsewhere.
+ */
+export type AuthReturn = "profile" | "host"
+
+/** The return of a link to a sign-in step (`?to=host`); "My profile" otherwise. */
+export function authReturn(url: URL): AuthReturn {
+    return url.searchParams.get("to") === "host" ? "host" : "profile"
+}
+
+/**
+ * Remembers the purpose, a random state and where to return in a cookie and sends the browser to
+ * Spotify. The state is base64url, so `:` separates them.
  */
 export function startAuthorization(
     url: URL,
     cookies: Cookies,
     purpose: AuthPurpose,
-    { showDialog = true, scopes = [] }: { showDialog?: boolean; scopes?: readonly string[] } = {},
+    {
+        showDialog = true,
+        scopes = [],
+        returnTo = "profile",
+    }: { showDialog?: boolean; scopes?: readonly string[]; returnTo?: AuthReturn } = {},
 ): never {
     const state = randomToken()
-    cookies.set(OAUTH_COOKIE, `${purpose}:${state}`, {
+    cookies.set(OAUTH_COOKIE, `${purpose}:${state}:${returnTo}`, {
         path: "/auth",
         httpOnly: true,
         sameSite: "lax",

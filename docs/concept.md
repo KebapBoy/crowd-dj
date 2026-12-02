@@ -79,7 +79,10 @@ An example in "wishes before pools", with Ana, Ben and Cem joined in that order:
 
 ## In a session
 
+- **Getting there:** the start page asks first whether to join or host, then leads through the steps: joining asks who you are, then for the session (QR code or code); hosting asks for the Spotify sign-in, where the music plays, then starts the session. The sign-in steps at Spotify come back to where they started (a fixed set of targets, so no link can send the browser elsewhere).
 - **Joining:** the session's random id is its join link. A visitor picks a name and is in. **Leaving** ends the person's turns (their pool stays); opening the session again does not rejoin by itself.
+- **One session at a time:** a profile is in at most one open session, because a person is in one room. A visit to another session does not join it; joining on purpose leaves the old one in the same statement, and a host's own session that is left empty that way ends, as if they had left it.
+- **Join codes:** the join link is too long to type, so a session also has a six-digit code, but only while an invitation shows it. Every open invite dialog keeps saying so; the code is valid until the last one closes or goes quiet for 90 seconds, and the next invitation gets a new one. An invitation that went quiet because its tab slept in the background gets the same code back when it wakes up, so the code on screen changes only when the dialog closes. So few codes are valid at a time and none can be noted down for later, which makes six digits enough against guessing within the limits on wrong codes (per client address, per IPv6 /48 and for everyone). Codes live in memory: a restart only makes the open invitations show a new one.
 - **Anonymous sessions:** nobody sees whom a track plays for; everyone sees their own tracks marked. What was wished or played while the session was anonymous stays so when the host switches it off.
 - **Settings:** mode, anonymity, repeating tracks, limits and skipping can be changed by the host at any time; the next pick uses them.
 - **Starting:** the music starts only when the host presses play (on a chosen device); the same resumes a paused session.
@@ -102,7 +105,7 @@ Play, skip and resume check the player first and go to the queued track by skipp
 
 ## Architecture
 
-- **One process, one container:** SvelteKit with adapter-node, SQLite through Drizzle and the libsql client. What only needs to last as long as the process (live updates, rate limits, the engine's view of each player) lives in memory.
+- **One process, one container:** SvelteKit with adapter-node, SQLite through Drizzle and the libsql client. What only needs to last as long as the process (live updates, rate limits, join codes, the engine's view of each player) lives in memory.
 - **Server modules** get their dependencies passed in and are wired once in `app.ts`, so tests use an in-memory database and a fake Spotify API. Spotify is reached only through `spotify/api.ts` and `spotify/oauth.ts`.
 - **Live updates** (`events.ts`): every session page holds a server-sent events connection and reloads its data on `change`; changes close together are sent once.
 - **"Now playing" and "up next"** (`playing.ts`): the current track from the engine's last look, the next one from the picker (or the one already queued).

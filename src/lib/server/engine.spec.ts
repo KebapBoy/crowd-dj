@@ -813,7 +813,7 @@ describe("leaving", () => {
         expect(await sessions.join(sessionId, alex)).toBe(false)
         expect(await sessions.membership(sessionId, alex)).toBe("left")
         expect((await sessions.members(sessionId)).map((member) => member.name)).toEqual(["Sam"])
-        await sessions.rejoin(sessionId, alex)
+        await sessions.enter(sessionId, alex)
         expect(await sessions.membership(sessionId, alex)).toBe("member")
     })
 })

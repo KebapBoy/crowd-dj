@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, lt } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNull, lt, ne, sql } from "drizzle-orm"
 import { randomId } from "./crypto"
 import type { Database } from "./db/open"
 import {
@@ -221,26 +221,59 @@ export function createSessions({ db, now = () => new Date() }: { db: Database; n
 
         /**
          * Joins the profile to the session on its first visit; true when it was not in it yet. One
-         * that left stays out (see `rejoin`).
+         * that left stays out, and so does one that is in another open session: a profile is in
+         * one session at a time, and only joining on purpose leaves the other (see `enter`).
          */
         async join(sessionId: string, profileId: string): Promise<boolean> {
-            const result = await db
-                .insert(sessionMember)
-                .values({ sessionId, profileId, joinedAt: now() })
-                .onConflictDoNothing()
+            // One statement, so two visits at once cannot join two sessions
+            const result = await db.run(sql`
+                insert into session_member (session_id, profile_id, joined_at)
+                select ${sessionId}, ${profileId}, ${now().getTime()}
+                where not exists (
+                    select 1 from session_member m
+                    join session s on s.id = m.session_id
+                    where m.profile_id = ${profileId} and m.session_id != ${sessionId}
+                        and m.left_at is null and s.ended_at is null
+                )
+                on conflict do nothing`)
             return result.rowsAffected > 0
         },
 
-        /** Joins on purpose, also after leaving; the profile's turns start again. */
-        async rejoin(sessionId: string, profileId: string) {
+        /**
+         * Joins on purpose, also after leaving; the profile's turns start again. It leaves the
+         * other open sessions it is in, which are returned.
+         */
+        async enter(
+            sessionId: string,
+            profileId: string,
+        ): Promise<{ id: string; hostId: string }[]> {
             const at = now()
-            await db
-                .insert(sessionMember)
-                .values({ sessionId, profileId, joinedAt: at })
-                .onConflictDoUpdate({
-                    target: [sessionMember.sessionId, sessionMember.profileId],
-                    set: { joinedAt: at, leftAt: null },
-                })
+            const elsewhere = and(
+                eq(sessionMember.profileId, profileId),
+                ne(sessionMember.sessionId, sessionId),
+                isNull(sessionMember.leftAt),
+                inArray(
+                    sessionMember.sessionId,
+                    db.select({ id: session.id }).from(session).where(isNull(session.endedAt)),
+                ),
+            )
+            // A batch is atomic, so a profile never ends up in two sessions
+            const [left] = await db.batch([
+                db
+                    .select({ id: session.id, hostId: session.hostId })
+                    .from(sessionMember)
+                    .innerJoin(session, eq(session.id, sessionMember.sessionId))
+                    .where(elsewhere),
+                db.update(sessionMember).set({ leftAt: at }).where(elsewhere),
+                db
+                    .insert(sessionMember)
+                    .values({ sessionId, profileId, joinedAt: at })
+                    .onConflictDoUpdate({
+                        target: [sessionMember.sessionId, sessionMember.profileId],
+                        set: { joinedAt: at, leftAt: null },
+                    }),
+            ])
+            return left
         },
 
         /**
@@ -283,9 +316,12 @@ export function createSessions({ db, now = () => new Date() }: { db: Database; n
             return rows.map((row) => row.id)
         },
 
-        /** The open sessions the profile is in (has not left), newest first. */
-        async openOf(profileId: string): Promise<{ id: string; hostId: string }[]> {
-            return db
+        /**
+         * The open session the profile is in (has not left); a profile is in one at a time (see
+         * `enter`), and of ones joined before that rule, the newest.
+         */
+        async current(profileId: string): Promise<{ id: string; hostId: string } | null> {
+            const [row] = await db
                 .select({ id: session.id, hostId: session.hostId })
                 .from(sessionMember)
                 .innerJoin(session, eq(session.id, sessionMember.sessionId))
@@ -297,6 +333,8 @@ export function createSessions({ db, now = () => new Date() }: { db: Database; n
                     ),
                 )
                 .orderBy(desc(session.createdAt))
+                .limit(1)
+            return row ?? null
         },
 
         /** Everyone in the session, in the order they came. */

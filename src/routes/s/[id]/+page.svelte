@@ -7,9 +7,10 @@
     import UserPlusIcon from "@lucide/svelte/icons/user-plus"
     import UsersIcon from "@lucide/svelte/icons/users"
     import { toast } from "#lib/components/ui/toast/index.js"
-    import { enhance } from "$app/forms"
+    import { enhance, type SubmitFunction } from "$app/forms"
     import { resolve } from "$app/paths"
     import InboxLinks from "#lib/components/inbox-links.svelte"
+    import JoinCode from "#lib/components/join-code.svelte"
     import NameForm from "#lib/components/name-form.svelte"
     import NowPlaying from "#lib/components/now-playing.svelte"
     import PoolList from "#lib/components/pool-list.svelte"
@@ -38,6 +39,21 @@
     let membersOpen = $state(false)
     let tab = $state("wishes")
     let busy = $state(false)
+    let joinOpen = $state(false)
+    let inviteOpen = $state(false)
+
+    /** Joins with the visitor's profile (again after leaving, or leaving another session). */
+    const joining: SubmitFunction = () => {
+        busy = true
+        return async ({ result, update }) => {
+            busy = false
+            joinOpen = false
+            if (result.type === "success")
+                toast.success(data.left ? m.session_rejoined() : m.session_joined())
+            else toast.error(m.action_failed())
+            await update()
+        }
+    }
 
     const title = $derived(m.session_title({ host: data.session.hostName }))
     const states = trackStates(() => ({
@@ -227,7 +243,7 @@
                     </Popover.Content>
                 </Popover.Root>
             {/if}
-            <Dialog.Root>
+            <Dialog.Root bind:open={inviteOpen}>
                 <Dialog.Trigger
                     variant="default"
                     aria-label={m.session_invite()}
@@ -242,6 +258,13 @@
                         <Dialog.Description>{m.session_invite_intro()}</Dialog.Description>
                     </Dialog.Header>
                     <ShareLink url={data.session.joinUrl} {title} />
+                    {#if data.member || data.isHost}
+                        <JoinCode
+                            sessionId={data.session.id}
+                            origin={data.session.origin}
+                            active={inviteOpen}
+                        />
+                    {/if}
                 </Dialog.Content>
             </Dialog.Root>
         </div>
@@ -366,27 +389,68 @@
             </Card.Content>
         </Card.Root>
     {:else if !data.member}
+        {@const label = data.left ? m.session_rejoin() : m.session_join()}
         <Card.Root>
             <Card.Header>
-                <Card.Title><h2>{m.session_left_heading()}</h2></Card.Title>
-                <Card.Description>{m.session_left_intro()}</Card.Description>
+                <Card.Title>
+                    <h2>{data.left ? m.session_left_heading() : m.session_join_heading()}</h2>
+                </Card.Title>
+                <Card.Description>
+                    {data.left ? m.session_left_intro() : m.session_join_profile_intro()}
+                </Card.Description>
             </Card.Header>
+            {#if data.elsewhere}
+                <Card.Content>
+                    <p class="text-sm text-muted-foreground">
+                        {m.session_join_leaves({ host: data.elsewhere.hostName })}
+                    </p>
+                </Card.Content>
+            {/if}
             <Card.Footer>
-                <form
-                    method="POST"
-                    action="?/join"
-                    class="w-full sm:w-auto"
-                    use:enhance={() =>
-                        async ({ result, update }) => {
-                            if (result.type === "success") toast.success(m.session_rejoined())
-                            else toast.error(m.action_failed())
-                            await update()
-                        }}
-                >
-                    <Button type="submit" class="h-11 w-full sm:h-8 sm:w-auto">
-                        {m.session_rejoin()}
-                    </Button>
-                </form>
+                {#if data.elsewhere}
+                    {@const host = data.elsewhere.hostName}
+                    <AlertDialog.Root bind:open={joinOpen}>
+                        <AlertDialog.Trigger class="h-11 w-full sm:h-8 sm:w-auto">
+                            {label}
+                        </AlertDialog.Trigger>
+                        <AlertDialog.Content>
+                            <AlertDialog.Header>
+                                <AlertDialog.Title>
+                                    {m.session_join_leaves_title({ host })}
+                                </AlertDialog.Title>
+                                <AlertDialog.Description>
+                                    {m.session_join_leaves({ host })}
+                                </AlertDialog.Description>
+                            </AlertDialog.Header>
+                            <form method="POST" action="?/join" use:enhance={joining}>
+                                <AlertDialog.Footer>
+                                    <AlertDialog.Cancel type="button" class="h-11 sm:h-8">
+                                        {m.cancel()}
+                                    </AlertDialog.Cancel>
+                                    <Button
+                                        type="submit"
+                                        data-agent-confirm={m.agent_confirm_join_leave({ host })}
+                                        class="h-11 sm:h-8"
+                                        disabled={busy}
+                                    >
+                                        {label}
+                                    </Button>
+                                </AlertDialog.Footer>
+                            </form>
+                        </AlertDialog.Content>
+                    </AlertDialog.Root>
+                {:else}
+                    <form
+                        method="POST"
+                        action="?/join"
+                        class="w-full sm:w-auto"
+                        use:enhance={joining}
+                    >
+                        <Button type="submit" class="h-11 w-full sm:h-8 sm:w-auto" disabled={busy}>
+                            {label}
+                        </Button>
+                    </form>
+                {/if}
             </Card.Footer>
         </Card.Root>
     {:else}

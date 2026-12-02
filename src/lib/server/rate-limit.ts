@@ -79,19 +79,29 @@ export function createRateLimit({
         return used(own, at) + cost <= limit / sharing
     }
 
-    /** Takes `cost` units from every key, or none when one of them has not enough left. */
-    return (keys: string[], cost = 1): boolean => {
-        const at = now()
+    /** Whether every key has `cost` units left. */
+    function allows(keys: string[], cost: number, at: number): boolean {
         sweep(at)
-        const refused = keys.some(
+        return !keys.some(
             (key) =>
                 used(key, at) + cost > (limits[prefix(key)] ?? 0) &&
                 !withinShare(key, keys, at, cost),
         )
-        if (refused) return false
+    }
+
+    /** Takes `cost` units from every key, or none when one of them has not enough left. */
+    const limit = (keys: string[], cost = 1): boolean => {
+        const at = now()
+        if (!allows(keys, cost, at)) return false
         for (const key of keys) take(key, at, cost)
         return true
     }
+    /**
+     * Whether `limit` would take `cost` now, without taking it: for what counts only when it
+     * fails (a wrong guess), checked before and taken after.
+     */
+    limit.allows = (keys: string[], cost = 1): boolean => allows(keys, cost, now())
+    return limit
 }
 
 /**

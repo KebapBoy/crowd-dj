@@ -101,26 +101,30 @@ describe("sessions", () => {
         expect(await sessions.openWith([alex.profile.id])).toEqual([])
     })
 
-    it("lists the open sessions a profile is in, newest first", async () => {
+    it("keeps a profile in one session at a time", async () => {
         await addHost("other")
         const alex = await profiles.create("Alex")
-        const sam = await profiles.create("Sam")
         const first = await sessions.start("host")
         now = new Date(now.getTime() + 1000)
         const second = await sessions.start("other")
-        await sessions.join(first.id, alex.profile.id)
-        await sessions.join(second.id, alex.profile.id)
-        await sessions.join(first.id, sam.profile.id)
-        expect(await sessions.openOf(alex.profile.id)).toEqual([
-            { id: second.id, hostId: "other" },
+        expect(await sessions.join(first.id, alex.profile.id)).toBe(true)
+        // A visit to another session does not join it ...
+        expect(await sessions.join(second.id, alex.profile.id)).toBe(false)
+        expect(await sessions.membership(second.id, alex.profile.id)).toBeNull()
+        expect(await sessions.current(alex.profile.id)).toEqual({ id: first.id, hostId: "host" })
+        // ... joining on purpose does, and leaves the first one
+        expect(await sessions.enter(second.id, alex.profile.id)).toEqual([
             { id: first.id, hostId: "host" },
         ])
-        expect(await sessions.openOf(sam.profile.id)).toEqual([{ id: first.id, hostId: "host" }])
-        await sessions.leave(second.id, alex.profile.id)
-        expect(await sessions.openOf(alex.profile.id)).toEqual([{ id: first.id, hostId: "host" }])
-        await sessions.end(first.id)
-        expect(await sessions.openOf(alex.profile.id)).toEqual([])
-        expect(await sessions.openOf("nobody")).toEqual([])
+        expect(await sessions.membership(first.id, alex.profile.id)).toBe("left")
+        expect(await sessions.current(alex.profile.id)).toEqual({ id: second.id, hostId: "other" })
+        expect(await sessions.enter(second.id, alex.profile.id)).toEqual([])
+        // An ended session does not keep anyone out of another
+        await sessions.end(second.id)
+        expect(await sessions.current(alex.profile.id)).toBeNull()
+        const third = await sessions.start("other")
+        expect(await sessions.join(third.id, alex.profile.id)).toBe(true)
+        expect(await sessions.current("nobody")).toBeNull()
     })
 
     it("stores settings and keeps the vote thresholds while voting is off", async () => {

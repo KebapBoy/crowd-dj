@@ -3,9 +3,12 @@ import {
     accounts,
     actionRateLimit,
     catalogRateLimit,
+    codeRateLimit,
+    engine,
     events,
     inboxes,
     profileRateLimit,
+    sessionChanged,
     sessions,
 } from "./app"
 import type { AccountView } from "./accounts"
@@ -15,6 +18,7 @@ import { addressKey } from "./rate-limit"
 import type { Charge } from "./catalog"
 import { SpotifyError } from "./spotify/oauth"
 import { m } from "#lib/paraglide/messages.js"
+import { accountName } from "#lib/playing-messages.ts"
 
 /** The open session of a link; an unknown or ended one is an error page. */
 export async function openSession(id: string) {
@@ -51,14 +55,13 @@ export function mayChange(profileId: string): boolean {
 let addressMissingLogged = false
 
 /**
- * Whether the visitor may make another profile (`profileRateLimit`, IPv6 by its /64). Behind a
- * reverse proxy the address comes from the header that `ADDRESS_HEADER` names; when that header is
- * missing, adapter-node throws, and such requests share one address instead of failing.
+ * The visitor's address as a rate limit key (IPv6 by its /64). Behind a reverse proxy the address
+ * comes from the header that `ADDRESS_HEADER` names; when that header is missing, adapter-node
+ * throws, and such requests share one address instead of failing.
  */
-export function mayCreateProfile(getClientAddress: () => string): boolean {
-    let address: string
+function clientKey(getClientAddress: () => string): string {
     try {
-        address = addressKey(getClientAddress())
+        return `address:${addressKey(getClientAddress())}`
     } catch (caught) {
         if (!addressMissingLogged) {
             addressMissingLogged = true
@@ -66,9 +69,50 @@ export function mayCreateProfile(getClientAddress: () => string): boolean {
                 `No client address (${errorSummary(caught)}); check ADDRESS_HEADER and the reverse proxy`,
             )
         }
-        address = "unknown"
+        return "address:unknown"
     }
-    return profileRateLimit([`address:${address}`])
+}
+
+/** Whether the visitor may make another profile (`profileRateLimit`). */
+export function mayCreateProfile(getClientAddress: () => string): boolean {
+    return profileRateLimit([clientKey(getClientAddress)])
+}
+
+/**
+ * What a wrong join code counts against (`codeRateLimit`): the address, for IPv6 also its /48
+ * (a home connection often has a /56 or /48 of /64s to pick from), and everyone.
+ */
+function codeKeys(getClientAddress: () => string): string[] {
+    const address = clientKey(getClientAddress)
+    const network = /^address:([^:]*:[^:]*:[^:]*):[^:]*::\/64$/.exec(address)?.[1]
+    return [address, ...(network ? [`network:${network}::/48`] : []), "all"]
+}
+
+/** Whether the visitor may try a join code: wrong ones are limited (`codeRateLimit`). */
+export function mayTryCode(getClientAddress: () => string): boolean {
+    return codeRateLimit.allows(codeKeys(getClientAddress))
+}
+
+/** The visitor tried a join code that leads nowhere. */
+export function triedWrongCode(getClientAddress: () => string) {
+    codeRateLimit(codeKeys(getClientAddress))
+}
+
+/**
+ * The profile left the session (on purpose, or by joining another one). When it was the host's
+ * own and nobody is left, or the host asked for it (`end`), the session ends for everyone; else its
+ * pages show who is still there.
+ */
+export async function leftSession(
+    left: { id: string; hostId: string },
+    accountId: string | null,
+    { end = false }: { end?: boolean } = {},
+) {
+    if (left.hostId === accountId && (end || (await sessions.members(left.id)).length === 0)) {
+        await sessions.end(left.id)
+        engine.stop(left.id)
+        events.publish(left.id)
+    } else sessionChanged(left.id)
 }
 
 /**
@@ -160,4 +204,10 @@ export async function catalogCall<T>(
         if (caught instanceof SpotifyError && caught.status === 429) error(503, m.catalog_busy())
         error(502, m.catalog_failed())
     }
+}
+
+/** The open session the visitor's profile is in, with its host's name, for a way back to it. */
+export async function currentSession(profile: { id: string } | null) {
+    const current = profile && (await sessions.current(profile.id))
+    return current && { id: current.id, hostName: accountName(await accounts.get(current.hostId)) }
 }
