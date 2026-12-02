@@ -346,17 +346,10 @@
                     <InboxSettings
                         inbox={hosting.inbox}
                         allowed={hosting.inbox.allowed}
-                        allowHref={hosting.inbox.inPlayer
-                            ? `${resolve("/auth/allow-inbox")}?player=1`
-                            : resolve("/auth/allow-inbox")}
                         player={hosting.inboxOwners.player?.name}
                     />
                 {:else}
-                    <InboxCreate
-                        owners={hosting.inboxOwners}
-                        label={m.inbox_create()}
-                        allowHref={resolve("/auth/allow-inbox")}
-                    />
+                    <InboxCreate owners={hosting.inboxOwners} />
                 {/if}
             </Card.Content>
         </Card.Root>

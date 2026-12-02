@@ -101,8 +101,11 @@ export async function poolsChanged(profileIds: Iterable<string>) {
 export async function syncInboxes() {
     const result = await inboxes.syncOpen()
     await poolsChanged(result.profiles)
-    // A session's inbox is gone: its pages stop showing it
-    for (const id of result.sessions) events.publish(id)
+    // A host's inbox is gone: the pages of their open session stop showing it
+    for (const hostId of result.hosts) {
+        const session = await sessions.openOfHost(hostId)
+        if (session) events.publish(session.id)
+    }
 }
 
 /**

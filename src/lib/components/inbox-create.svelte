@@ -2,6 +2,7 @@
     import InboxIcon from "@lucide/svelte/icons/inbox"
     import { toast } from "#lib/components/ui/toast/index.js"
     import { enhance } from "$app/forms"
+    import { resolve } from "$app/paths"
     import { Button } from "#lib/components/ui/button/index.js"
     import { Label } from "#lib/components/ui/label/index.js"
     import * as RadioGroup from "#lib/components/ui/radio-group/index.js"
@@ -9,21 +10,12 @@
     import type { InboxOwners } from "#lib/server/inboxes.ts"
 
     /**
-     * Sets up an inbox in the account the host picks: their own, or their player's when they have
-     * one. An account that does not allow playlists yet goes to Spotify first (`allowHref`, with
-     * `player=1` for the player); else the page's `createInbox` action creates it right away.
+     * Sets up the host's inbox in the account they pick: their own, or their player's when they
+     * have one. An account that does not allow playlists yet goes to Spotify first
+     * (`/auth/allow-inbox`, with `player=1` for the player); else the page's `createInbox`
+     * action creates it right away.
      */
-    let {
-        owners,
-        label,
-        allowHref,
-    }: {
-        owners: InboxOwners
-        /** What the button says. */
-        label: string
-        /** Where the host's own account allows inbox playlists (with its query, if any). */
-        allowHref: string
-    } = $props()
+    let { owners }: { owners: InboxOwners } = $props()
 
     let owner = $state<"host" | "player">("host")
     let busy = $state(false)
@@ -31,8 +23,8 @@
     const allowed = $derived(owner === "player" ? (owners.player?.allowed ?? false) : owners.host)
     const href = $derived(
         owner === "player"
-            ? `${allowHref}${allowHref.includes("?") ? "&" : "?"}player=1`
-            : allowHref,
+            ? `${resolve("/auth/allow-inbox")}?player=1`
+            : resolve("/auth/allow-inbox"),
     )
     const touch = "h-11 w-full sm:h-8 sm:w-auto"
 </script>
@@ -58,7 +50,7 @@
         </p>
         <Button {href} class={touch}>
             <InboxIcon data-icon="inline-start" />
-            {label}
+            {m.inbox_create()}
         </Button>
     {:else}
         <form
@@ -80,7 +72,7 @@
             <input type="hidden" name="owner" value={owner} />
             <Button type="submit" class={touch} disabled={busy}>
                 <InboxIcon data-icon="inline-start" />
-                {label}
+                {m.inbox_create()}
             </Button>
         </form>
     {/if}

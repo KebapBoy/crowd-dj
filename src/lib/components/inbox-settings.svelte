@@ -5,6 +5,7 @@
     import Trash2Icon from "@lucide/svelte/icons/trash-2"
     import { toast } from "#lib/components/ui/toast/index.js"
     import { enhance } from "$app/forms"
+    import { resolve } from "$app/paths"
     import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js"
     import { Button } from "#lib/components/ui/button/index.js"
     import { Input } from "#lib/components/ui/input/index.js"
@@ -14,20 +15,17 @@
     import type { InboxView } from "#lib/server/inboxes.ts"
 
     /**
-     * An inbox playlist for its host: open it in Spotify, store its invitation link, see when it
+     * The host's inbox playlist: open it in Spotify, store its invitation link, see when it
      * was last looked at, forget it. Posts to the page's `inboxInvite` and `inboxForget` actions.
      */
     let {
         inbox,
         allowed,
-        allowHref,
         player = null,
     }: {
         inbox: InboxView
         /** Whether the account that holds it still allows crowd-dj to read and change it. */
         allowed: boolean
-        /** Where the host allows it again. */
-        allowHref: string
         /** The name of the player, for an inbox in its account. */
         player?: string | null
     } = $props()
@@ -122,7 +120,12 @@
 
     <div class="flex flex-col gap-2 sm:flex-row">
         {#if !allowed}
-            <Button href={allowHref} class={touch}>
+            <Button
+                href={inbox.inPlayer
+                    ? `${resolve("/auth/allow-inbox")}?player=1`
+                    : resolve("/auth/allow-inbox")}
+                class={touch}
+            >
                 <ShieldCheckIcon data-icon="inline-start" />
                 {m.inbox_allow_again()}
             </Button>

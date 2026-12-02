@@ -67,20 +67,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
         members: member ? await sessions.members(session.id) : [],
         wishes: member && profile ? await wishes.list(session.id, profile.id) : [],
         pool: member && profile ? await pools.list(profile.id) : [],
-        /**
-         * Inbox playlists members can add to in the Spotify app (once the host shared them): the
-         * session's own when it has one (for guests who should not get the lasting one), else the
-         * host's lasting one.
-         */
-        inboxLinks: member
-            ? [(await inboxes.forSession(session.id)) ?? (await inboxes.lasting(session.hostId))]
-                  .filter((inbox) => inbox?.inviteUrl)
-                  .map((inbox) => ({
-                      id: inbox!.id,
-                      session: !!inbox!.sessionId,
-                      url: inbox!.inviteUrl!,
-                  }))
-            : [],
+        /** The invitation to the host's inbox, which members add to in the Spotify app. */
+        inboxInvite: member ? ((await inboxes.ofHost(session.hostId))?.inviteUrl ?? null) : null,
         /** Whether tracks the visitor adds to an inbox reach their pool. */
         spotifyLinked: !!profile?.spotifyUserId,
     }

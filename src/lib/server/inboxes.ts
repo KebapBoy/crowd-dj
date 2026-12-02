@@ -19,8 +19,6 @@ const INVITE_URL_MAX = 500
 /** What pages see of an inbox. */
 export interface InboxView {
     id: string
-    /** Set for the inbox of one session. */
-    sessionId: string | null
     /** Whether the playlist is in the player's account rather than the host's own. */
     inPlayer: boolean
     spotifyUrl: string
@@ -43,8 +41,8 @@ export interface InboxOwners {
 export interface SyncResult {
     /** Profiles whose pools got tracks from an inbox. */
     profiles: Set<string>
-    /** Sessions whose inbox is gone (the host deleted the playlist in Spotify). */
-    sessions: Set<string>
+    /** Hosts whose inbox is gone (they deleted the playlist in Spotify). */
+    hosts: Set<string>
 }
 
 export type InboxApi = Pick<
@@ -105,7 +103,6 @@ export function createInboxes({
             .where(eq(inboxItem.inboxId, row.id))
         return {
             id: row.id,
-            sessionId: row.sessionId,
             inPlayer: row.ownerId !== null,
             spotifyUrl: playlistUrl(row.id),
             inviteUrl: row.inviteUrl,
@@ -114,11 +111,7 @@ export function createInboxes({
         }
     }
 
-    const lastingOf = (hostId: string) =>
-        db.query.inbox.findFirst({ where: and(eq(inbox.hostId, hostId), isNull(inbox.sessionId)) })
-
-    const ofSession = (sessionId: string) =>
-        db.query.inbox.findFirst({ where: eq(inbox.sessionId, sessionId) })
+    const rowOf = (hostId: string) => db.query.inbox.findFirst({ where: eq(inbox.hostId, hostId) })
 
     /**
      * Puts the inbox items not imported yet into the pools of the profiles linked to whoever added
@@ -291,18 +284,12 @@ export function createInboxes({
     }
 
     async function syncOpen(): Promise<SyncResult> {
-        const result: SyncResult = { profiles: new Set(), sessions: new Set() }
-        // The inboxes of hosts with an open session: the host's lasting one and the session's own
+        const result: SyncResult = { profiles: new Set(), hosts: new Set() }
+        // The inboxes of hosts with an open session
         const rows = await db
             .select({ inbox, scope: spotifyAccount.scope, session })
             .from(session)
-            .innerJoin(
-                inbox,
-                and(
-                    eq(inbox.hostId, session.hostId),
-                    sql`(${inbox.sessionId} is null or ${inbox.sessionId} = ${session.id})`,
-                ),
-            )
+            .innerJoin(inbox, eq(inbox.hostId, session.hostId))
             // The account that holds the playlist: the host's own, or the player's
             .innerJoin(
                 spotifyAccount,
@@ -310,14 +297,13 @@ export function createInboxes({
             )
             .where(isNull(session.endedAt))
         for (const row of rows) {
-            // Without the scopes, "My account" asks the host to allow them again
+            // Without the scopes, "My profile" asks the host to allow them again
             if (!allowsInbox(row.scope)) continue
             try {
                 const changed = await sync(row.inbox, limitsOf(row.session).maxPoolSize)
                 failures.delete(row.inbox.id)
-                if (changed === null) {
-                    if (row.inbox.sessionId) result.sessions.add(row.inbox.sessionId)
-                } else for (const id of changed) result.profiles.add(id)
+                if (changed === null) result.hosts.add(row.inbox.hostId)
+                else for (const id of changed) result.profiles.add(id)
             } catch (error) {
                 // Once per inbox and kind of failure, not every minute
                 const summary = errorSummary(error)
@@ -330,47 +316,37 @@ export function createInboxes({
     }
 
     return {
-        /** The host's lasting inbox, if they set one up. */
-        async lasting(hostId: string): Promise<InboxView | null> {
-            const row = await lastingOf(hostId)
+        /** The host's inbox, if they set one up. */
+        async ofHost(hostId: string): Promise<InboxView | null> {
+            const row = await rowOf(hostId)
             return row ? view(row) : null
         },
 
         /**
-         * Whether the host has an inbox in use (the lasting one, or one of an open session) in their
-         * own account, or with `inPlayer` in their player's.
+         * Whether the host has an inbox in their own account, or with `inPlayer` in their
+         * player's.
          */
-        async hasAny(hostId: string, { inPlayer = false } = {}): Promise<boolean> {
+        async has(hostId: string, { inPlayer = false } = {}): Promise<boolean> {
             const row = await db.query.inbox.findFirst({
                 columns: { id: true },
                 where: and(
                     eq(inbox.hostId, hostId),
                     inPlayer ? isNotNull(inbox.ownerId) : isNull(inbox.ownerId),
-                    sql`(${inbox.sessionId} is null or ${inbox.sessionId} in
-                        (select id from session where ended_at is null))`,
                 ),
             })
             return !!row
         },
 
-        /** The session's own inbox, if the host made one. */
-        async forSession(sessionId: string): Promise<InboxView | null> {
-            const row = await ofSession(sessionId)
-            return row ? view(row) : null
-        },
-
         /**
-         * Creates an inbox playlist in the host's Spotify account, or in their player's
-         * (`ownerId`): the host's lasting one, or one for a session. Returns the one there is when
-         * it exists already.
+         * Creates the host's inbox playlist in their Spotify account, or in their player's
+         * (`ownerId`). Returns the one there is when it exists already.
          */
         async create(
             hostId: string,
-            sessionId: string | null,
             playlist: { name: string; description: string },
             ownerId: string | null = null,
         ): Promise<InboxView> {
-            const existing = await (sessionId ? ofSession(sessionId) : lastingOf(hostId))
+            const existing = await rowOf(hostId)
             if (existing) return view(existing)
             const id = await api.createPlaylist(
                 ownerId ?? hostId,
@@ -381,10 +357,9 @@ export function createInboxes({
             // playlist stays empty in that account's library
             await db
                 .insert(inbox)
-                .values({ id, hostId, ownerId, sessionId, createdAt: now() })
+                .values({ id, hostId, ownerId, createdAt: now() })
                 .onConflictDoNothing()
-            const row = await (sessionId ? ofSession(sessionId) : lastingOf(hostId))
-            return view(row!)
+            return view((await rowOf(hostId))!)
         },
 
         /** Stores the invitation link of the host's inbox; false when it is not one to it. */

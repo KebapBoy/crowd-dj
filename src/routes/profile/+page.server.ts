@@ -19,7 +19,7 @@ import {
     inboxOwners,
     mayChange,
     mayCreateProfile,
-    playerChanged,
+    hostChanged,
 } from "#lib/server/guards.ts"
 import { normalizeName, parseSpotifyUser } from "#lib/server/profiles.ts"
 import { accountName } from "#lib/playing-messages.ts"
@@ -31,17 +31,17 @@ function requireHost(locals: App.Locals) {
     return locals.account
 }
 
-/** What a signed-in host manages here: their player and their lasting inbox. */
+/** What a signed-in host manages here: their player and their inbox. */
 async function hosting(host: AccountView) {
     const owners = await inboxOwners(host)
-    const inbox = await inboxes.lasting(host.id)
+    const inbox = await inboxes.ofHost(host.id)
     return {
         account: host,
         player: await accounts.player(host.id),
         inbox: inbox && { ...inbox, allowed: inboxAllowed(inbox, owners) },
         inboxOwners: owners,
         /** Whether disconnecting or swapping the player makes crowd-dj forget an inbox. */
-        playerHoldsInbox: await inboxes.hasAny(host.id, { inPlayer: true }),
+        playerHoldsInbox: await inboxes.has(host.id, { inPlayer: true }),
     }
 }
 
@@ -108,7 +108,7 @@ export const actions: Actions = {
     removePlayer: async ({ locals }) => {
         const host = requireHost(locals)
         await accounts.removePlayer(host.id)
-        await playerChanged(host.id)
+        await hostChanged(host.id)
     },
     /** Deletes the host's Spotify connection; the profile and its pool stay. */
     deleteAccount: async ({ locals, cookies }) => {
@@ -120,27 +120,29 @@ export const actions: Actions = {
         redirect(303, "/profile")
     },
     /**
-     * Creates the host's lasting inbox in the account they chose, once it allows that (else
+     * Creates the host's inbox in the account they chose, once it allows that (else
      * `/auth/allow-inbox`).
      */
     createInbox: async ({ request, locals }) => {
         const host = requireHost(locals)
         const owner = await chosenOwner(host, await request.formData())
         if (owner === undefined) return fail(409, { error: m.error_request() })
-        await createInbox(host.id, null, owner)
+        await createInbox(host.id, owner)
     },
     inboxInvite: async ({ request, locals }) => {
         const host = requireHost(locals)
         const form = await request.formData()
-        const inbox = await inboxes.lasting(host.id)
+        const inbox = await inboxes.ofHost(host.id)
         if (!inbox || form.get("inbox") !== inbox.id) return fail(409, { error: m.error_request() })
         if (!(await inboxes.setInvite(host.id, inbox.id, form.get("invite"))))
             return fail(400, { inviteInvalid: true })
+        await hostChanged(host.id)
     },
     inboxForget: async ({ request, locals }) => {
         const host = requireHost(locals)
         const inbox = (await request.formData()).get("inbox")
         if (typeof inbox !== "string") return fail(400, { error: m.error_request() })
         await inboxes.forget(host.id, inbox)
+        await hostChanged(host.id)
     },
 }

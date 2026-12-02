@@ -2,14 +2,14 @@ import { error, redirect } from "@sveltejs/kit"
 import { accounts, inboxes, LOGIN_COOKIE, OAUTH_COOKIE, oauthClient } from "#lib/server/app.ts"
 import { ownScopes, startAuthorization } from "#lib/server/auth.ts"
 import { errorSummary } from "#lib/server/errors.ts"
-import { createInbox, hostSession, playerChanged } from "#lib/server/guards.ts"
+import { createInbox, hostChanged } from "#lib/server/guards.ts"
 import { exchangeCode, getProfile, SpotifyError } from "#lib/server/spotify/oauth.ts"
 import { m } from "#lib/paraglide/messages.js"
 import type { PageServerLoad } from "./$types"
 
 /** Spotify sends the browser back here after a host signed in or connected their player. */
 export const load: PageServerLoad = async ({ url, cookies, locals }) => {
-    const [purpose, expectedState, sessionId] = (cookies.get(OAUTH_COOKIE) ?? "").split(":")
+    const [purpose, expectedState] = (cookies.get(OAUTH_COOKIE) ?? "").split(":")
     cookies.delete(OAUTH_COOKIE, { path: "/auth" })
 
     const state = url.searchParams.get("state")
@@ -44,7 +44,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
         if (problem === "self") error(409, m.auth_player_is_self())
         if (problem === "taken") error(409, m.auth_player_taken())
         if (problem) error(409, m.auth_player_is_host())
-        await playerChanged(host.id)
+        await hostChanged(host.id)
         redirect(303, "/profile#player")
     }
 
@@ -55,12 +55,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
         // The browser is signed in to another account at spotify.com, e.g. the host's own
         if (profile.id !== player.id) error(409, m.auth_player_inbox_not_player())
         if (await accounts.connectPlayer(host.id, tokens, profile)) error(409, m.error_request())
-        if (sessionId) {
-            const session = await hostSession(sessionId, locals)
-            await createInbox(host.id, session.id, player.id)
-            redirect(303, `/s/${session.id}/settings`)
-        }
-        await createInbox(host.id, null, player.id)
+        await createInbox(host.id, player.id)
         redirect(303, "/profile#inbox")
     }
 
@@ -70,13 +65,8 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
         if (profile.id !== host.id) error(409, m.auth_playback_not_self())
         // A player plays for its host and does not sign in itself
         if (!(await accounts.saveAuthorization(tokens, profile))) error(409, m.auth_is_player())
-        if (purpose === "inbox" && sessionId) {
-            const session = await hostSession(sessionId, locals)
-            await createInbox(host.id, session.id)
-            redirect(303, `/s/${session.id}/settings`)
-        }
         if (purpose === "inbox") {
-            await createInbox(host.id, null)
+            await createInbox(host.id)
             redirect(303, "/profile#inbox")
         }
         // Also the second step of a sign-in, so not to the player
@@ -89,7 +79,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
     const existing = await accounts.get(profile.id)
     const scopes = ownScopes({
         playback: !!existing?.allowsPlayback && !(await accounts.player(profile.id)),
-        inbox: !!existing?.allowsInbox && (await inboxes.hasAny(profile.id)),
+        inbox: !!existing?.allowsInbox && (await inboxes.has(profile.id)),
     })
     if (!(await accounts.saveAuthorization(tokens, profile))) error(409, m.auth_is_player())
 

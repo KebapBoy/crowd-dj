@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Anyone can sign in with Spotify on **My profile** to host sessions. The page and the start page say first that only accounts on the allowlist of the installation's Spotify app can sign in, and when Spotify refuses an account, as a host or as a player, the page says why and what to do instead of showing an error page.
 - **Delete my account** is now **Delete Spotify connection** and says that your profile and your pool stay; afterwards you stay on **My profile**.
 
+### Removed
+
+- Session inboxes: a host has one inbox for all their sessions, set up on **My profile**, and a session's **Settings** page no longer offers one of its own. crowd-dj forgets the session inboxes there were; their playlists stay in Spotify, and tracks already in pools stay there.
+
 ### Fixed
 
 - **My profile** tells browsers and proxies not to keep a copy of it, so a cache in front of crowd-dj cannot hand your personal link or your player and inbox to someone else.

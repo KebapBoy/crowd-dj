@@ -15,7 +15,6 @@ import { addressKey } from "./rate-limit"
 import type { Charge } from "./catalog"
 import { SpotifyError } from "./spotify/oauth"
 import { m } from "#lib/paraglide/messages.js"
-import { getLocale } from "#lib/paraglide/runtime.js"
 
 /** The open session of a link; an unknown or ended one is an error page. */
 export async function openSession(id: string) {
@@ -73,25 +72,14 @@ export function mayCreateProfile(getClientAddress: () => string): boolean {
 }
 
 /**
- * Creates the host's lasting inbox, or the inbox of their session, in their Spotify account or
- * their player's (`ownerId`), in the visitor's language; failures turn into errors with a text
- * for them.
+ * Creates the host's inbox in their Spotify account or their player's (`ownerId`), in the
+ * visitor's language; failures turn into errors with a text for them.
  */
-export async function createInbox(
-    hostId: string,
-    sessionId: string | null,
-    ownerId: string | null = null,
-) {
-    const playlist = sessionId
-        ? {
-              name: m.inbox_session_playlist_name({
-                  date: new Date().toLocaleDateString(getLocale()),
-              }),
-              description: m.inbox_session_playlist_description(),
-          }
-        : { name: m.inbox_playlist_name(), description: m.inbox_playlist_description() }
+export async function createInbox(hostId: string, ownerId: string | null = null) {
+    const playlist = { name: m.inbox_playlist_name(), description: m.inbox_playlist_description() }
+    let created
     try {
-        return await inboxes.create(hostId, sessionId, playlist, ownerId)
+        created = await inboxes.create(hostId, playlist, ownerId)
     } catch (caught) {
         console.error(errorSummary(caught))
         if (caught instanceof SpotifyError && caught.invalidGrant)
@@ -100,6 +88,8 @@ export async function createInbox(
             error(503, m.inbox_create_refused())
         error(502, m.inbox_create_failed())
     }
+    await hostChanged(hostId)
+    return created
 }
 
 export async function inboxOwners(host: AccountView): Promise<InboxOwners> {
@@ -125,10 +115,10 @@ export async function chosenOwner(
 }
 
 /**
- * The host's player changed (connected, swapped, disconnected): an inbox in the old player's
- * account is gone with it, so the pages of the host's open session show what is left.
+ * The host's player or inbox changed (an inbox in the old player's account is gone with the
+ * player): the pages of the host's open session show what is left.
  */
-export async function playerChanged(hostId: string) {
+export async function hostChanged(hostId: string) {
     const session = await sessions.openOfHost(hostId)
     if (session) events.publish(session.id)
 }

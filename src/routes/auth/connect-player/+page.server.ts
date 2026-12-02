@@ -10,6 +10,6 @@ import type { PageServerLoad } from "./$types"
  */
 export const load: PageServerLoad = async ({ url, cookies, locals }) => {
     if (!locals.account) error(401, m.sign_in_required())
-    const inbox = await inboxes.hasAny(locals.account.id, { inPlayer: true })
+    const inbox = await inboxes.has(locals.account.id, { inPlayer: true })
     return startAuthorization(url, cookies, "player", { scopes: playerScopes({ inbox }) })
 }

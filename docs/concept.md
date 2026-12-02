@@ -49,7 +49,7 @@ Every participant has one **pool**. It belongs to the profile, not to a session,
 
 ### Inbox playlists
 
-An **inbox** is a collaborative playlist that crowd-dj created in the host's account, or in the player's if the host chooses so (it keeps the playlist out of the host's library, like the music out of their history): one that lasts per host, and optionally one per session for guests. An inbox in the player's account goes with the player. People join it once as collaborators and add tracks in the Spotify app, from anywhere.
+An **inbox** is a collaborative playlist that crowd-dj created in the host's account, or in the player's if the host chooses so (it keeps the playlist out of the host's library, like the music out of their history), one per host for all their sessions. An inbox in the player's account goes with the player. People join it once as collaborators and add tracks in the Spotify app, from anywhere.
 
 **The inbox is an entrance to the pool, not a mirror.** Every minute, while the host has an open session, crowd-dj checks whether the playlist changed, reads the new items and puts each into the pool of the profile linked to whoever added it, exactly once. After that the two are independent. With a pool limit, tracks that fell out of someone's window are tidied out of the playlist again, as long as no other copy of them still counts.
 

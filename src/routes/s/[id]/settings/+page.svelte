@@ -5,8 +5,6 @@
     import LoaderIcon from "@lucide/svelte/icons/loader-circle"
     import { invalidateAll } from "$app/navigation"
     import { resolve } from "$app/paths"
-    import InboxCreate from "#lib/components/inbox-create.svelte"
-    import InboxSettings from "#lib/components/inbox-settings.svelte"
     import SessionSettings, { type SaveStatus } from "#lib/components/session-settings.svelte"
     import { Button } from "#lib/components/ui/button/index.js"
     import * as Card from "#lib/components/ui/card/index.js"
@@ -27,11 +25,6 @@
         document.addEventListener("visibilitychange", visible)
         return () => document.removeEventListener("visibilitychange", visible)
     })
-
-    /** Lets the host's account hold inbox playlists, then creates this session's. */
-    const inboxAllowHref = $derived(
-        `${resolve("/auth/allow-inbox")}?session=${encodeURIComponent(data.session.id)}`,
-    )
 </script>
 
 <svelte:head>
@@ -82,31 +75,6 @@
             {#key data.settings}
                 <SessionSettings settings={data.settings} bind:status />
             {/key}
-        </Card.Content>
-    </Card.Root>
-
-    <Card.Root id="inbox">
-        <Card.Header>
-            <Card.Title><h2>{m.inbox_session_heading()}</h2></Card.Title>
-            <Card.Description>{m.inbox_session_intro()}</Card.Description>
-        </Card.Header>
-        <Card.Content>
-            {#if data.sessionInbox}
-                <InboxSettings
-                    inbox={data.sessionInbox}
-                    allowed={data.sessionInbox.allowed}
-                    allowHref={data.sessionInbox.inPlayer
-                        ? `${inboxAllowHref}&player=1`
-                        : inboxAllowHref}
-                    player={data.inboxOwners.player?.name}
-                />
-            {:else}
-                <InboxCreate
-                    owners={data.inboxOwners}
-                    label={m.inbox_session_create()}
-                    allowHref={inboxAllowHref}
-                />
-            {/if}
         </Card.Content>
     </Card.Root>
 </div>

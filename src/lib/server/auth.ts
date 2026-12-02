@@ -25,21 +25,17 @@ export function playerScopes({ inbox }: { inbox: boolean }): string[] {
 }
 
 /**
- * Remembers the purpose, a random state and the session it is for (an inbox for one session) in a
- * cookie and sends the browser to Spotify. Tokens and ids are base64url, so `:` separates them.
+ * Remembers the purpose and a random state in a cookie and sends the browser to Spotify. The state
+ * is base64url, so `:` separates them.
  */
 export function startAuthorization(
     url: URL,
     cookies: Cookies,
     purpose: AuthPurpose,
-    {
-        showDialog = true,
-        scopes = [],
-        sessionId = "",
-    }: { showDialog?: boolean; scopes?: readonly string[]; sessionId?: string } = {},
+    { showDialog = true, scopes = [] }: { showDialog?: boolean; scopes?: readonly string[] } = {},
 ): never {
     const state = randomToken()
-    cookies.set(OAUTH_COOKIE, `${purpose}:${state}:${sessionId}`, {
+    cookies.set(OAUTH_COOKIE, `${purpose}:${state}`, {
         path: "/auth",
         httpOnly: true,
         sameSite: "lax",

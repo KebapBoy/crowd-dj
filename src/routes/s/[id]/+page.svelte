@@ -446,8 +446,8 @@
                         {#if data.session.maxPoolSize !== null}
                             {@render note(m.pool_limit({ count: data.session.maxPoolSize }))}
                         {/if}
-                        {#if data.inboxLinks.length > 0}
-                            <InboxLinks links={data.inboxLinks} linked={data.spotifyLinked} />
+                        {#if data.inboxInvite}
+                            <InboxLinks url={data.inboxInvite} linked={data.spotifyLinked} />
                         {/if}
                         <PoolList
                             pool={data.pool}

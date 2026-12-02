@@ -346,8 +346,6 @@
     "inbox_create_failed": "Die Playlist ließ sich in Spotify nicht anlegen. Versuche es gleich noch einmal.",
     "inbox_playlist_name": "crowd-dj Inbox",
     "inbox_playlist_description": "Leg hier Titel ab, dann landen sie in deinem crowd-dj-Pool. Verknüpfe dafür einmal dein Spotify-Profil unter „Mein Profil“ in crowd-dj.",
-    "inbox_session_playlist_name": "crowd-dj Session {date}",
-    "inbox_session_playlist_description": "Leg hier Titel ab, dann landen sie in deinem crowd-dj-Pool, solange die Session offen ist.",
     "inbox_status": [
         {
             "declarations": ["input count", "local countPlural = count: plural"],
@@ -371,12 +369,8 @@
     "inbox_forget_hint": "crowd-dj sieht nicht mehr in die Playlist und zeigt ihre Einladung nicht mehr. Die Playlist bleibt in deiner Spotify-Bibliothek, und Titel, die schon in Pools sind, bleiben dort.",
     "inbox_forgotten": "Inbox entfernt",
     "agent_confirm_inbox_forget": "Entfernt die Inbox: crowd-dj übernimmt keine Titel mehr aus der Playlist in Pools.",
-    "inbox_session_heading": "Inbox für diese Session",
-    "inbox_session_intro": "Eine eigene Playlist nur für diese Session, mit eigener Einladung, für Gäste, die deine dauerhafte Inbox nicht bekommen sollen. Titel darin landen in ihren Pools, solange die Session offen ist; danach bleibt sie in deiner Spotify-Bibliothek, zum Löschen, wann du magst.",
-    "inbox_session_create": "Session-Inbox anlegen",
     "inbox_participant_intro": "Du kannst Titel auch in der Spotify-App hinzufügen: Öffne die Inbox, werde Mitwirkende:r und leg ab, was dir gefällt. Solange du in einer Session dieses Hosts bist, landet es nach ein, zwei Minuten in deinem Pool.",
-    "inbox_open_lasting": "Inbox in Spotify öffnen",
-    "inbox_open_session": "Session-Inbox in Spotify öffnen",
+    "inbox_open_invite": "Inbox in Spotify öffnen",
     "inbox_link_profile_before": "Damit crowd-dj weiß, welche Titel deine sind, ",
     "inbox_link_profile_link": "verknüpfe einmal dein Spotify-Profil",
     "inbox_link_profile_after": ".",

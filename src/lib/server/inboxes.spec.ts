@@ -89,19 +89,13 @@ beforeEach(async () => {
 const playlistInfo = { name: "Inbox", description: "Add tracks" }
 
 describe("inboxes", () => {
-    it("creates one lasting inbox per host and one per session", async () => {
-        const lasting = await inboxes.create("host", null, playlistInfo)
-        expect(await inboxes.create("host", null, playlistInfo)).toEqual(lasting)
+    it("creates one inbox per host", async () => {
+        const created = await inboxes.create("host", playlistInfo)
+        expect(await inboxes.create("host", playlistInfo)).toEqual(created)
         expect(api.createPlaylist).toHaveBeenCalledTimes(1)
-        expect(lasting.spotifyUrl).toBe(`https://open.spotify.com/playlist/${PLAYLIST}`)
-        expect(await inboxes.lasting("host")).toEqual(lasting)
-
-        const session = await sessions.start("host")
-        api.createPlaylist.mockResolvedValueOnce("q".repeat(22))
-        const own = await inboxes.create("host", session.id, playlistInfo)
-        expect(own.sessionId).toBe(session.id)
-        expect(await inboxes.forSession(session.id)).toEqual(own)
-        expect(await inboxes.lasting("host")).toEqual(lasting)
+        expect(created.spotifyUrl).toBe(`https://open.spotify.com/playlist/${PLAYLIST}`)
+        expect(await inboxes.ofHost("host")).toEqual(created)
+        expect(await inboxes.has("host")).toBe(true)
     })
 
     /** A participant linked to a Spotify user and in the host's open session. */
@@ -114,7 +108,7 @@ describe("inboxes", () => {
     }
 
     it("imports tracks of linked people into their pools, once, and the others when they link", async () => {
-        await inboxes.create("host", null, playlistInfo)
+        await inboxes.create("host", playlistInfo)
         const session = await sessions.start("host")
         const ana = await member("Ana", "ana.spotify")
         const { profile: ben } = await profiles.create("Ben")
@@ -124,7 +118,7 @@ describe("inboxes", () => {
         const result = await inboxes.syncOpen()
         expect([...result.profiles]).toEqual([ana.id])
         expect(await poolOf(ana.id)).toEqual([ID(3), ID(1)])
-        expect((await inboxes.lasting("host"))?.tracks).toBe(3)
+        expect((await inboxes.ofHost("host"))?.tracks).toBe(3)
 
         // Taken out of the pool, it does not come back while it stays in the playlist
         await pools.remove(ana.id, ID(3))
@@ -144,7 +138,7 @@ describe("inboxes", () => {
     })
 
     it("imports only into profiles in an open session of the inbox's host", async () => {
-        await inboxes.create("host", null, playlistInfo)
+        await inboxes.create("host", playlistInfo)
         const session = await sessions.start("host")
         await addHost("other")
         const other = await sessions.start("other")
@@ -216,7 +210,7 @@ describe("inboxes", () => {
     })
 
     it("makes a track added again the newest of a pool", async () => {
-        await inboxes.create("host", null, playlistInfo)
+        await inboxes.create("host", playlistInfo)
         await sessions.start("host")
         const ana = await member("Ana", "ana")
         setItems([entry(1, "ana", 10), entry(2, "ana", 20)])
@@ -231,7 +225,7 @@ describe("inboxes", () => {
     })
 
     it("removes tracks beyond the pool limit of the host's open session, and only those", async () => {
-        await inboxes.create("host", null, playlistInfo)
+        await inboxes.create("host", playlistInfo)
         const session = await sessions.start("host")
         const ana = await member("Ana", "ana")
         await member("Ben", "ben")
@@ -270,7 +264,7 @@ describe("inboxes", () => {
     })
 
     it("removes nothing of a profile the link moved away from, nor tracks out of the pool", async () => {
-        await inboxes.create("host", null, playlistInfo)
+        await inboxes.create("host", playlistInfo)
         const session = await sessions.start("host")
         const ana = await member("Ana", "ana")
         setItems([entry(1, "ana", 1), entry(2, "ana", 2), entry(3, "ana", 3)])
@@ -291,7 +285,7 @@ describe("inboxes", () => {
     })
 
     it("removes nothing when the playlist changed since it was read", async () => {
-        await inboxes.create("host", null, playlistInfo)
+        await inboxes.create("host", playlistInfo)
         const session = await sessions.start("host")
         await member("Ana", "ana")
         setItems([entry(1, "ana", 1), entry(2, "ana", 2)])
@@ -308,7 +302,7 @@ describe("inboxes", () => {
     })
 
     it("reads a bounded number of items and leaves a playlist read in part alone", async () => {
-        await inboxes.create("host", null, playlistInfo)
+        await inboxes.create("host", playlistInfo)
         const session = await sessions.start("host")
         await member("Ana", "ana")
         await sessions.updateSettings(session.id, { ...session, limits: true, maxPoolSize: 1 })
@@ -325,7 +319,7 @@ describe("inboxes", () => {
     })
 
     it("looks only at inboxes of hosts with an open session and the scopes", async () => {
-        await inboxes.create("host", null, playlistInfo)
+        await inboxes.create("host", playlistInfo)
         await inboxes.syncOpen()
         expect(api.playlistSnapshot).not.toHaveBeenCalled()
 
@@ -345,11 +339,11 @@ describe("inboxes", () => {
             authorizedAt: now,
             createdAt: now,
         })
-        const created = await inboxes.create("host", null, playlistInfo, "player")
+        const created = await inboxes.create("host", playlistInfo, "player")
         expect(created.inPlayer).toBe(true)
         expect(api.createPlaylist).toHaveBeenCalledWith("player", "Inbox", "Add tracks")
-        expect(await inboxes.hasAny("host")).toBe(false)
-        expect(await inboxes.hasAny("host", { inPlayer: true })).toBe(true)
+        expect(await inboxes.has("host")).toBe(false)
+        expect(await inboxes.has("host", { inPlayer: true })).toBe(true)
         await sessions.start("host")
 
         // The host's own scopes do not count, the player's do
@@ -367,21 +361,21 @@ describe("inboxes", () => {
 
         // Gone with the player
         await db.delete(spotifyAccount).where(eq(spotifyAccount.id, "player"))
-        expect(await inboxes.lasting("host")).toBeNull()
+        expect(await inboxes.ofHost("host")).toBeNull()
     })
 
-    it("forgets an inbox whose playlist stays gone, and an ended session stops its own", async () => {
+    it("forgets an inbox whose playlist stays gone, and looks only while a session is open", async () => {
         const session = await sessions.start("host")
-        await inboxes.create("host", session.id, playlistInfo)
+        await inboxes.create("host", playlistInfo)
         api.playlistSnapshot.mockResolvedValue(null)
         for (let i = 1; i < INBOX_MISSES; i++) {
-            expect([...(await inboxes.syncOpen()).sessions]).toEqual([])
-            expect(await inboxes.forSession(session.id)).not.toBeNull()
+            expect([...(await inboxes.syncOpen()).hosts]).toEqual([])
+            expect(await inboxes.ofHost("host")).not.toBeNull()
         }
-        expect([...(await inboxes.syncOpen()).sessions]).toEqual([session.id])
-        expect(await inboxes.forSession(session.id)).toBeNull()
+        expect([...(await inboxes.syncOpen()).hosts]).toEqual(["host"])
+        expect(await inboxes.ofHost("host")).toBeNull()
 
-        await inboxes.create("host", session.id, playlistInfo)
+        await inboxes.create("host", playlistInfo)
         await sessions.end(session.id)
         api.playlistSnapshot.mockClear()
         await inboxes.syncOpen()
@@ -389,14 +383,14 @@ describe("inboxes", () => {
     })
 
     it("stores only invitation links to the inbox itself", async () => {
-        const inbox = await inboxes.create("host", null, playlistInfo)
+        const inbox = await inboxes.create("host", playlistInfo)
         const invite = `https://open.spotify.com/playlist/${PLAYLIST}?si=abc&pt=def`
         expect(await inboxes.setInvite("other", inbox.id, invite)).toBe(false)
         expect(await inboxes.setInvite("host", inbox.id, "https://example.com/")).toBe(false)
         expect(await inboxes.setInvite("host", inbox.id, invite)).toBe(true)
-        expect((await inboxes.lasting("host"))?.inviteUrl).toBe(invite)
+        expect((await inboxes.ofHost("host"))?.inviteUrl).toBe(invite)
         expect(await inboxes.setInvite("host", inbox.id, "")).toBe(true)
-        expect((await inboxes.lasting("host"))?.inviteUrl).toBeNull()
+        expect((await inboxes.ofHost("host"))?.inviteUrl).toBeNull()
     })
 })
 

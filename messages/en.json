@@ -346,8 +346,6 @@
     "inbox_create_failed": "The playlist could not be created in Spotify. Try again in a moment.",
     "inbox_playlist_name": "crowd-dj inbox",
     "inbox_playlist_description": "Add tracks here and they land in your crowd-dj pool. Link your Spotify profile on My profile in crowd-dj once.",
-    "inbox_session_playlist_name": "crowd-dj session {date}",
-    "inbox_session_playlist_description": "Add tracks here and they land in your crowd-dj pool while the session is open.",
     "inbox_status": [
         {
             "declarations": ["input count", "local countPlural = count: plural"],
@@ -371,12 +369,8 @@
     "inbox_forget_hint": "crowd-dj stops looking at the playlist and no longer shows its invitation. The playlist stays in your Spotify library, and tracks already in pools stay there.",
     "inbox_forgotten": "Inbox removed",
     "agent_confirm_inbox_forget": "Removes the inbox: crowd-dj stops taking tracks from the playlist into pools.",
-    "inbox_session_heading": "Inbox for this session",
-    "inbox_session_intro": "A playlist of its own for this session, with its own invitation, for guests who should not get your lasting inbox. Tracks added to it land in their pools while the session is open; after that it stays in your Spotify library to delete when you like.",
-    "inbox_session_create": "Create session inbox",
     "inbox_participant_intro": "You can also add tracks in the Spotify app: open the inbox, join it as a collaborator and add what you like. While you are in one of this host’s sessions, it lands in your pool within a minute or two.",
-    "inbox_open_lasting": "Open inbox in Spotify",
-    "inbox_open_session": "Open session inbox in Spotify",
+    "inbox_open_invite": "Open inbox in Spotify",
     "inbox_link_profile_before": "So crowd-dj knows which tracks are yours, ",
     "inbox_link_profile_link": "link your Spotify profile",
     "inbox_link_profile_after": " once.",
