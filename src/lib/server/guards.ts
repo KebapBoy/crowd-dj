@@ -11,7 +11,7 @@ import {
     sessionChanged,
     sessions,
 } from "./app"
-import type { AccountView } from "./accounts"
+import { playbackSettled, type AccountView } from "./accounts"
 import type { InboxOwners } from "./inboxes"
 import { errorSummary } from "./errors"
 import { addressKey } from "./rate-limit"
@@ -210,4 +210,23 @@ export async function catalogCall<T>(
 export async function currentSession(profile: { id: string } | null) {
     const current = profile && (await sessions.current(profile.id))
     return current && { id: current.id, hostName: accountName(await accounts.get(current.hostId)) }
+}
+
+/**
+ * What "Host a session" on the start page does: with nothing left to ask, it opens the signed-in
+ * host's running session (`open`) or starts one right away (`start`). Otherwise it leads through
+ * the steps (`steps`): to sign in, to pick where the music plays, or to starting, which asks
+ * before leaving another session and says when the playing account's sign-in has ended.
+ */
+export async function hostChoice(locals: App.Locals) {
+    const steps = { does: "steps" } as const
+    const host = locals.account
+    if (!host) return steps
+    const running = await sessions.openOfHost(host.id)
+    if (running) return { does: "open", session: running.id } as const
+    const player = await accounts.player(host.id)
+    const { tokenStatus } = player ?? host
+    if (!playbackSettled(host, player) || tokenStatus === "expired" || tokenStatus === "revoked")
+        return steps
+    return (await currentSession(locals.profile)) ? steps : ({ does: "start" } as const)
 }

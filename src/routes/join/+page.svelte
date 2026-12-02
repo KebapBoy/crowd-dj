@@ -1,10 +1,9 @@
 <script lang="ts">
-    import ArrowRightIcon from "@lucide/svelte/icons/arrow-right"
-    import PencilIcon from "@lucide/svelte/icons/pencil"
     import { enhance } from "$app/forms"
     import { goto } from "$app/navigation"
     import { resolve } from "$app/paths"
     import BackToSession from "#lib/components/back-to-session.svelte"
+    import GuidedPage from "#lib/components/guided-page.svelte"
     import NameForm from "#lib/components/name-form.svelte"
     import QrScanner from "#lib/components/qr-scanner.svelte"
     import WizardSteps from "#lib/components/wizard-steps.svelte"
@@ -21,7 +20,6 @@
 
     let { data, form }: PageProps = $props()
 
-    let renaming = $state(false)
     let codeForm = $state<HTMLFormElement>()
     let code = $state("")
     let busy = $state(false)
@@ -73,54 +71,26 @@
     <title>{m.start_join_title()} · {m.app_name()}</title>
 </svelte:head>
 
-<div class="mx-auto flex max-w-xl flex-col gap-4 sm:gap-6">
-    <div class="flex flex-col gap-4">
-        <h1 class="text-2xl font-semibold tracking-tight">{m.start_join_title()}</h1>
-        <WizardSteps
-            {steps}
-            current={data.step === "who" ? 0 : 1}
-            back={data.step === "who" ? resolve("/") : resolve("/join")}
-        />
-    </div>
+<GuidedPage flow="join">
+    {#snippet progress()}
+        <WizardSteps {steps} current={data.step === "who" ? 0 : 1} back={resolve("/")} />
+    {/snippet}
 
     {#if data.step === "who"}
-        <Card.Root>
-            <Card.Header>
-                <Card.Title><h2>{m.join_who_heading()}</h2></Card.Title>
-                {#if !data.profile || renaming}
-                    <Card.Description>{m.join_who_intro()}</Card.Description>
-                {/if}
-            </Card.Header>
-            <Card.Content class="flex flex-col gap-4">
-                {#if data.profile && !renaming}
-                    <div class="flex flex-col gap-2 sm:flex-row">
-                        <Button href={`${resolve("/join")}?step=find`} class={touch}>
-                            {m.join_continue_as({ name: data.profile.name })}
-                            <ArrowRightIcon data-icon="inline-end" />
-                        </Button>
-                        {#if !data.nameFromSpotify}
-                            <Button
-                                variant="outline"
-                                class={touch}
-                                onclick={() => (renaming = true)}
-                            >
-                                <PencilIcon data-icon="inline-start" />
-                                {m.join_rename()}
-                            </Button>
-                        {/if}
-                    </div>
-                {:else}
+        <section class="flex flex-col gap-3">
+            <div class="flex flex-col gap-1">
+                <h2 class="text-lg font-medium">{m.join_who_heading()}</h2>
+                <p class="text-sm text-muted-foreground">{m.join_who_intro()}</p>
+            </div>
+            <Card.Root>
+                <Card.Content>
                     <form method="POST" action="?/name" use:enhance={named}>
-                        <NameForm
-                            name={data.profile?.name}
-                            invalid={form?.invalidName}
-                            submit={data.profile ? m.join_save_continue() : m.continue()}
-                        />
+                        <NameForm invalid={form?.invalidName} submit={m.continue()} />
                     </form>
-                {/if}
-                <p class="text-sm text-muted-foreground">{m.join_other_device()}</p>
-            </Card.Content>
-        </Card.Root>
+                </Card.Content>
+            </Card.Root>
+            <p class="text-sm text-muted-foreground">{m.join_other_device()}</p>
+        </section>
     {:else}
         <BackToSession session={data.current} />
         <Card.Root>
@@ -135,10 +105,9 @@
                     {m.join_or()}
                     <span class="h-px flex-1 bg-border"></span>
                 </div>
-                <!-- The step stays in the address, so a refused code shows this step again -->
                 <form
                     method="POST"
-                    action="?step=find&/find"
+                    action="?/find"
                     bind:this={codeForm}
                     use:enhance={finding}
                     class="flex flex-col items-center gap-3"
@@ -192,4 +161,4 @@
             </Card.Content>
         </Card.Root>
     {/if}
-</div>
+</GuidedPage>

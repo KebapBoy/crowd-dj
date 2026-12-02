@@ -158,6 +158,8 @@
     }
     html {
         @apply font-sans;
+        /* Pages with and without a scrollbar stay centered at the same place */
+        scrollbar-gutter: stable;
     }
 }
 

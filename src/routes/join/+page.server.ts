@@ -6,26 +6,23 @@ import { sessionIdOf } from "#lib/session-links.ts"
 import type { Actions, PageServerLoad } from "./$types"
 
 /**
- * Joining in steps: who you are (`who`), then which session (`find`, by QR code or join code). The
- * session page itself does the joining, so a scanned link and a typed code end up the same way.
+ * Joining in steps: who you are (`who`, only without a profile; a name changes on "My profile"),
+ * then which session (`find`, by QR code or join code). The session page itself does the joining,
+ * so a scanned link and a typed code end up the same way.
  */
-export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
+export const load: PageServerLoad = async ({ locals, setHeaders }) => {
     // Holds the session the visitor is in, whose id lets anyone in: never kept by a cache
     setHeaders({ "cache-control": "private, no-store" })
-    const step = locals.profile && url.searchParams.get("step") === "find" ? "find" : "who"
     return {
-        step,
-        profile: locals.profile,
-        // Signed in with Spotify: the name follows the account (hooks.server.ts)
-        nameFromSpotify: locals.account !== null,
+        step: locals.profile ? "find" : "who",
         current: await currentSession(locals.profile),
     }
 }
 
 export const actions: Actions = {
-    /** Picks the name (a new profile) or changes it, then goes on to finding the session. */
+    /** Picks the name (a new profile, or the one made meanwhile gets it), then goes on. */
     name: async ({ request, locals, cookies, getClientAddress }) => {
-        if (locals.account) redirect(303, "/join?step=find")
+        if (locals.account) redirect(303, "/join")
         const name = normalizeName((await request.formData()).get("name"))
         if (!name) return fail(400, { invalidName: true })
         if (locals.profile) await profiles.rename(locals.profile.id, name)
@@ -34,7 +31,7 @@ export const actions: Actions = {
             const { token } = await profiles.create(name)
             setProfileCookie(cookies, token)
         }
-        redirect(303, "/join?step=find")
+        redirect(303, "/join")
     },
     /**
      * Goes to the session of a join code (valid while an invitation shows it), or of a pasted or

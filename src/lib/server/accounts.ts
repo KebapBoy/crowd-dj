@@ -38,6 +38,16 @@ export interface AccountView {
     tokenStatus: TokenStatus
 }
 
+/**
+ * Whether it is settled which account plays a host's sessions: their player, as long as its
+ * sign-in works, or without one their own account, once it allows playback. Hosting asks where the
+ * music plays only while it is not.
+ */
+export function playbackSettled(host: AccountView, player: AccountView | null): boolean {
+    if (!player) return host.allowsPlayback
+    return player.tokenStatus !== "expired" && player.tokenStatus !== "revoked"
+}
+
 export interface AccountsDeps {
     db: Database
     key: Buffer

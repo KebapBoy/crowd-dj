@@ -9,14 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- A guided start: the start page asks whether you want to **join** or **host** a session and leads you through it step by step. Joining asks who you are (or offers **Continue as** the name this browser knows), then for the session: scan the QR code with the camera right in the page, or type in a six-digit code. Hosting leads through the Spotify sign-in, where the music plays (a player or your own account) and starting the session; the sign-in steps at Spotify come back to these steps.
+- A guided start: the start page asks whether you want to **join** or **host** a session and leads you through it step by step. Joining asks who you are the first time, then for the session: scan the QR code with the camera right in the page, or type in a six-digit code. Hosting leads through the Spotify sign-in, where the music plays (your own account or a player, asked only until you have decided) and starting the session, which **Host a session** does right away once all that is set; the sign-in steps at Spotify come back to these steps. Each question offers its answers as large tiles to pick.
 - **Invite** shows a six-digit code with the QR code. It only works while an invitation showing it is open, and the next invitation shows a new one.
 
 - Your pool shows which tracks came from the inbox playlist and are still in it, and lists at its end the tracks you added to a host's inbox that are not in your pool yet (they come in once you are in one of that host's sessions), on **My profile** and in a session.
 
 ### Changed
 
-- You are in one session at a time: opening another session no longer joins it by itself but asks first, since joining it leaves the one you are in (your pool stays). While you are in a session, the start page leads you back there first; **Something else** shows the choice again.
+- You are in one session at a time: opening another session no longer joins it by itself but asks first, since joining it leaves the one you are in (your pool stays). While you are in a session, the start page offers **Back to the session** first, next to joining or hosting another one.
 - **My account** is part of **My profile** now: one page, under the person icon at the top, holds your name, your Spotify link, the personal link and your pool, and for hosts the sign-in, the player, the inbox and deleting the Spotify connection. The address `/account` is gone.
 - Anyone can sign in with Spotify on **My profile** to host sessions. The page and the steps of hosting point out first, highlighted, that only accounts on the allowlist of the installation's Spotify app can sign in, and when Spotify refuses an account, as a host or as a player, the page says why and what to do instead of showing an error page.
 - **Delete my account** is now **Delete Spotify connection** and says that your profile and your pool stay; afterwards you stay on **My profile**.

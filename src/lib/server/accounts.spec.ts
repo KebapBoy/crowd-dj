@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { createAccounts, REFRESH_TOKEN_LIFETIME_MS } from "./accounts"
+import { createAccounts, playbackSettled, REFRESH_TOKEN_LIFETIME_MS } from "./accounts"
 import { tokenKey } from "./crypto"
 import { migrateDatabase } from "./db/migrate"
 import { openDatabase, type Database } from "./db/open"
@@ -238,5 +238,26 @@ describe("accounts after review", () => {
         await expect(refreshing).rejects.toThrow()
         expect((await accounts.get("a"))?.tokenStatus).toBe("ok")
         expect(await accounts.accessToken("a")).toBe("access-signin")
+    })
+})
+
+describe("where a host's sessions play", () => {
+    const playing = { ...tokens("a"), scope: "user-modify-playback-state user-read-playback-state" }
+
+    it("is open until the own account allows playback", async () => {
+        await accounts.saveAuthorization({ ...tokens("a"), scope: "" }, profile("a"))
+        expect(playbackSettled((await accounts.get("a"))!, null)).toBe(false)
+        await accounts.saveAuthorization(playing, profile("a"))
+        expect(playbackSettled((await accounts.get("a"))!, null)).toBe(true)
+    })
+
+    it("is settled by a player until its sign-in ends", async () => {
+        await accounts.saveAuthorization(playing, profile("a"))
+        await accounts.connectPlayer("a", { ...playing, ...tokens("p") }, profile("p"))
+        const settled = async () =>
+            playbackSettled((await accounts.get("a"))!, await accounts.player("a"))
+        expect(await settled()).toBe(true)
+        now = new Date(now.getTime() + REFRESH_TOKEN_LIFETIME_MS)
+        expect(await settled()).toBe(false)
     })
 })

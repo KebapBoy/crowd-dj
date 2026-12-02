@@ -36,10 +36,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
             if (purpose === "signin")
                 redirect(303, toHost ? "/host?refused=signin" : "/profile?refused=signin#spotify")
             if (purpose === "player")
-                redirect(
-                    303,
-                    toHost ? "/host?step=player&refused=player" : "/profile?refused=player#player",
-                )
+                redirect(303, toHost ? "/host?refused=player" : "/profile?refused=player#player")
             error(403, m.auth_not_allowlisted())
         }
         console.error("Spotify sign-in failed:", errorSummary(cause))
@@ -53,7 +50,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
         if (problem === "taken") error(409, m.auth_player_taken())
         if (problem) error(409, m.auth_player_is_host())
         await hostChanged(host.id)
-        redirect(303, toHost ? "/host?step=player" : "/profile#player")
+        redirect(303, toHost ? "/host" : "/profile#player")
     }
 
     // The player allows inbox playlists too, and one is created in its account right away
@@ -78,7 +75,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
             redirect(303, "/profile#inbox")
         }
         // Also the second step of a sign-in, so not to the player
-        redirect(303, toHost ? "/host?step=player" : "/profile")
+        redirect(303, toHost ? "/host" : "/profile")
     }
 
     // A sign-in asks for no scope, so a host whose own account plays or holds inboxes goes on to
