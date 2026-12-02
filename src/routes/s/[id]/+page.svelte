@@ -451,6 +451,7 @@
                         {/if}
                         <PoolList
                             pool={data.pool}
+                            waiting={data.poolWaiting}
                             limit={data.session.maxPoolSize}
                             {trackActions}
                         />

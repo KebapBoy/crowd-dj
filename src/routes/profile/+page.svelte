@@ -375,7 +375,7 @@
                 <Card.Description>{m.profile_pool_intro()}</Card.Description>
             </Card.Header>
             <Card.Content>
-                <PoolList pool={data.pool} trackActions={removeButton} />
+                <PoolList pool={data.pool} waiting={data.poolWaiting} trackActions={removeButton} />
             </Card.Content>
         </Card.Root>
     {/if}

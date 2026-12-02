@@ -1,11 +1,13 @@
-import { and, desc, eq } from "drizzle-orm"
+import { and, desc, eq, sql } from "drizzle-orm"
 import { trackView, type TrackView } from "./catalog"
 import type { Database } from "./db/open"
-import { poolItem, track } from "./db/schema"
+import { inboxItem, poolItem, track } from "./db/schema"
 
 export interface PoolEntry {
     track: TrackView
     addedAt: Date
+    /** Whether it came from an inbox playlist and is still in it, as added by this person. */
+    inInbox: boolean
 }
 
 export function createPools({ db, now = () => new Date() }: { db: Database; now?: () => Date }) {
@@ -42,12 +44,22 @@ export function createPools({ db, now = () => new Date() }: { db: Database; now?
         /** The profile's pool, newest first. */
         async list(profileId: string): Promise<PoolEntry[]> {
             const rows = await db
-                .select({ track, addedAt: poolItem.addedAt })
+                .select({
+                    track,
+                    addedAt: poolItem.addedAt,
+                    inInbox: sql<number>`exists (select 1 from ${inboxItem}
+                        where ${inboxItem.importedTo} = ${poolItem.profileId}
+                            and ${inboxItem.trackId} = ${poolItem.trackId})`,
+                })
                 .from(poolItem)
                 .innerJoin(track, eq(track.id, poolItem.trackId))
                 .where(eq(poolItem.profileId, profileId))
                 .orderBy(desc(poolItem.addedAt))
-            return rows.map((row) => ({ track: trackView(row.track), addedAt: row.addedAt }))
+            return rows.map((row) => ({
+                track: trackView(row.track),
+                addedAt: row.addedAt,
+                inInbox: !!row.inInbox,
+            }))
         },
     }
 }

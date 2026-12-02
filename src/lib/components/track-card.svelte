@@ -32,6 +32,7 @@
         onArtist,
         onAlbum,
         actions,
+        note,
     }: {
         track: TrackInfo
         /** `lg` for the track that is playing, `default` for lists. */
@@ -45,6 +46,8 @@
         onAlbum?: (id: string, name: string) => void
         /** Buttons for the track, shown after the link to Spotify. */
         actions?: Snippet
+        /** A short line under the artists, e.g. where the track came from. */
+        note?: Snippet
     } = $props()
 
     /** The artists joined as the language does it ("A, B and C"); `index` is set for the names. */
@@ -112,6 +115,7 @@
         {#if size === "lg" && !showAlbum}
             <p class="truncate text-sm text-muted-foreground">{track.album}</p>
         {/if}
+        {@render note?.()}
     </div>
     <Button
         href={track.spotifyUrl}

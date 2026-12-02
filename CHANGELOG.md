@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Your pool shows which tracks came from the inbox playlist and are still in it, and lists at its end the tracks you added to a host's inbox that are not in your pool yet (they come in once you are in one of that host's sessions), on **My profile** and in a session.
+
 ### Changed
 
 - **My account** is part of **My profile** now: one page, under the person icon at the top, holds your name, your Spotify link, the personal link and your pool, and for hosts the sign-in, the player, the inbox and deleting the Spotify connection. The address `/account` is gone. On the start page, hosts find **Player and inbox** there.

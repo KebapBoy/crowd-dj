@@ -156,6 +156,46 @@ describe("inboxes", () => {
         expect(await poolOf(eve.id)).toEqual([ID(1)])
     })
 
+    it("marks pool tracks from the inbox and shows the ones still on their way", async () => {
+        await inboxes.create("host", playlistInfo)
+        const session = await sessions.start("host")
+        const ana = await member("Ana", "ana")
+        const { profile: eve } = await profiles.create("Eve")
+        await profiles.linkSpotify(eve.id, "eve")
+        setItems([entry(1, "ana"), entry(2, "ana"), entry(4, "eve"), entry(5, "eve")])
+        await inboxes.syncOpen()
+        await pools.add(ana.id, [ID(5)])
+        const marked = async (profileId: string) =>
+            (await pools.list(profileId)).map((item) => [item.track.id, item.inInbox])
+        expect(await marked(ana.id)).toEqual([
+            [ID(5), false],
+            [ID(2), true],
+            [ID(1), true],
+        ])
+        expect(await inboxes.waiting(ana.id)).toEqual([])
+
+        // Out of the session, new tracks wait; in the pool already, a track does not
+        await sessions.leave(session.id, ana.id)
+        setItems([...playlist!.items, entry(3, "ana"), entry(5, "ana"), entry(6, "ana")])
+        await inboxes.syncOpen()
+        expect((await inboxes.waiting(ana.id)).map((track) => track.id)).toEqual([ID(6), ID(3)])
+        expect((await inboxes.waiting(ana.id))[0].title).toBe("Track 6")
+
+        // Never in a session of the host: the link shows nothing of its inbox
+        expect(await inboxes.waiting(eve.id)).toEqual([])
+
+        // Gone from the playlist, a track is no longer marked
+        setItems(playlist!.items.filter((item) => item.track.id !== ID(1)))
+        await inboxes.syncOpen()
+        expect(await marked(ana.id)).toContainEqual([ID(1), false])
+
+        // Back in the session, the waiting tracks come in
+        await sessions.rejoin(session.id, ana.id)
+        await inboxes.syncOpen()
+        expect(await inboxes.waiting(ana.id)).toEqual([])
+        expect(await poolOf(ana.id)).toEqual(expect.arrayContaining([ID(3), ID(6)]))
+    })
+
     it("lets a sign-in take a Spotify user from a link, but not from another live sign-in", async () => {
         const { profile: ana } = await profiles.create("Ana")
         const { profile: ben } = await profiles.create("Ben")

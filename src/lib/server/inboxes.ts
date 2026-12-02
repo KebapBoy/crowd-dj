@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm"
-import type { Catalog } from "./catalog"
+import { trackView, type Catalog, type TrackView } from "./catalog"
 import type { Database } from "./db/open"
-import { inbox, inboxItem, session, spotifyAccount, type Inbox } from "./db/schema"
+import { inbox, inboxItem, session, spotifyAccount, track, type Inbox } from "./db/schema"
 import { errorSummary } from "./errors"
 import { limitsOf } from "./sessions"
 import { PLAYLIST_REMOVE_LIMIT, type PlaylistEntry, type SpotifyApi } from "./spotify/api"
@@ -376,6 +376,32 @@ export function createInboxes({
         /** Forgets the host's inbox; the playlist stays in the Spotify library that holds it. */
         async forget(hostId: string, inboxId: string) {
             await db.delete(inbox).where(and(eq(inbox.id, inboxId), eq(inbox.hostId, hostId)))
+        },
+
+        /**
+         * What the Spotify user linked to the profile added to inboxes and is not in its pool yet,
+         * newest first: it comes in while the profile is in an open session of the inbox's host.
+         * Only from inboxes of hosts whose sessions the profile has been in, like the import: a link
+         * is not proven, so it must not show what someone adds to the inboxes of other hosts.
+         */
+        async waiting(profileId: string): Promise<TrackView[]> {
+            const rows = await db.all<{ trackId: string }>(sql`
+                select i.track_id as trackId from inbox_item i
+                join inbox b on b.id = i.inbox_id
+                join profile p on p.spotify_user_id = i.added_by
+                where p.id = ${profileId} and i.imported_at is null
+                    and not exists (select 1 from pool_item a
+                        where a.profile_id = p.id and a.track_id = i.track_id)
+                    and exists (select 1 from session_member m
+                        join session s on s.id = m.session_id
+                        where m.profile_id = p.id and s.host_id = b.host_id)
+                group by i.track_id
+                order by max(i.added_at) desc`)
+            if (rows.length === 0) return []
+            const ids = rows.map((row) => row.trackId)
+            const tracks = await db.select().from(track).where(inArray(track.id, ids))
+            const byId = new Map(tracks.map((row) => [row.id, trackView(row)]))
+            return ids.flatMap((id) => byId.get(id) ?? [])
         },
 
         /** Imports what a Spotify user added to any inbox, right after a profile was linked to it. */

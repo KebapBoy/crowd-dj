@@ -69,6 +69,8 @@ If the host set up an inbox playlist and shared its invitation, the **Pool** tab
 
 So crowd-dj knows which tracks are yours, link your Spotify profile once on **My profile**: in the Spotify app, open your profile, choose Share → Copy link to profile, and paste it there. Signed in as a host, your profile is linked to your account by itself (on the first device you sign in with, for as long as that sign-in lasts; signing out there frees it for another). crowd-dj looks at the inboxes every minute while one of the host's sessions is open, and puts new tracks into your pool as your newest while you are in that session. Tracks you added before follow when you link your profile or join one of the host's sessions.
 
+Your pool shows which of its tracks came from the inbox and are still in it (**From the inbox playlist** under the track). Tracks you added to the inbox of a host whose sessions you have been in, but that are not in your pool yet, are listed at the end of your pool (**In the inbox, not in your pool yet**), on **My profile** and in a session, until they come in.
+
 After that, the inbox and your pool are separate: removing a track in Spotify leaves it in your pool, and removing it from your pool leaves it in the playlist. When the open session has a pool limit, crowd-dj tidies the inbox up: tracks in your pool that are no longer among your newest leave the playlist (they stay in your pool).
 
 ### Playing
@@ -95,7 +97,7 @@ The session page shows **Now playing** (cover, title, artists, for whom it plays
 - **No streaming to phones.** The music plays on the speaker of the playing account; Spotify's terms do not allow passing that sound on to several listeners, so crowd-dj never will.
 - **At most 5 Spotify accounts per installation.** Spotify allows a self-made app only 5 users, hosts and players together. Participants do not count.
 - **No other playlists.** crowd-dj reads only the inbox playlists it created; Spotify does not let it read other people's playlists. To bring a whole playlist, copy its track links as described above.
-- **Linked Spotify profiles are not checked.** Anyone can paste any profile link, and the first profile to claim it keeps it (a host signing in with that account takes it back). Someone in a host's session who claims another person's profile gets the tracks that person adds to that host's inboxes into their own pool instead, and with a pool limit can get them tidied out of the playlist.
+- **Linked Spotify profiles are not checked.** Anyone can paste any profile link, and the first profile to claim it keeps it (a host signing in with that account takes it back). Someone in a host's session who claims another person's profile gets the tracks that person adds to that host's inboxes into their own pool instead, and with a pool limit can get them tidied out of the playlist. Whoever has been in a host's session and claims a profile also sees in their pool what that person added to the host's inbox and has not come into a pool yet, like the playlist's collaborators see it in Spotify.
 - **Inboxes are looked at only while a session is open.** Tracks added meanwhile come in with the next session.
 - **The personal link of a profile cannot be revoked yet.** Whoever has it can use that profile.
 

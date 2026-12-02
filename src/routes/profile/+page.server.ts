@@ -58,6 +58,8 @@ export const load: PageServerLoad = async ({ locals, cookies, url, setHeaders })
         // The cookie's token moves the profile to another device
         deviceLink: locals.profile && token ? `${url.origin}/p/${token}` : null,
         pool: locals.profile ? await pools.list(locals.profile.id) : [],
+        /** Tracks the person added to an inbox that are not in their pool yet. */
+        poolWaiting: locals.profile ? await inboxes.waiting(locals.profile.id) : [],
         joined: await Promise.all(
             (locals.profile ? await sessions.openOf(locals.profile.id) : []).map(
                 async ({ id, hostId }) => ({

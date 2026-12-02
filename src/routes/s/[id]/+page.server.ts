@@ -67,6 +67,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
         members: member ? await sessions.members(session.id) : [],
         wishes: member && profile ? await wishes.list(session.id, profile.id) : [],
         pool: member && profile ? await pools.list(profile.id) : [],
+        /** Tracks the visitor added to an inbox that are not in their pool yet. */
+        poolWaiting: member && profile ? await inboxes.waiting(profile.id) : [],
         /** The invitation to the host's inbox, which members add to in the Spotify app. */
         inboxInvite: member ? ((await inboxes.ofHost(session.hostId))?.inviteUrl ?? null) : null,
         /** Whether tracks the visitor adds to an inbox reach their pool. */
