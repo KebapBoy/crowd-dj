@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull, lt, ne, notExists, or } from "drizzle-orm"
+import { and, eq, gt, lt } from "drizzle-orm"
 import { decrypt, encrypt, hashToken, randomToken } from "./crypto"
 import type { Database } from "./db/open"
 import { login, spotifyAccount, type SpotifyAccount } from "./db/schema"
@@ -28,8 +28,6 @@ export interface AccountView {
     id: string
     displayName: string | null
     imageUrl: string | null
-    /** Set for a player: the host it belongs to. */
-    playerOf: string | null
     /** Whether the account allowed crowd-dj to read and control its playback. */
     allowsPlayback: boolean
     /** Whether the account allowed crowd-dj to create, read and change its inbox playlists. */
@@ -39,13 +37,15 @@ export interface AccountView {
 }
 
 /**
- * Whether it is settled which account plays a host's sessions: their player, as long as its
- * sign-in works, or without one their own account, once it allows playback. Hosting asks where the
- * music plays only while it is not.
+ * Whether a host's account can play their sessions: it allows playback and its sign-in works.
+ * Hosting asks to sign in (again) while it cannot.
  */
-export function playbackSettled(host: AccountView, player: AccountView | null): boolean {
-    if (!player) return host.allowsPlayback
-    return player.tokenStatus !== "expired" && player.tokenStatus !== "revoked"
+export function readyToPlay(account: AccountView): boolean {
+    return (
+        account.allowsPlayback &&
+        account.tokenStatus !== "expired" &&
+        account.tokenStatus !== "revoked"
+    )
 }
 
 export interface AccountsDeps {
@@ -54,9 +54,6 @@ export interface AccountsDeps {
     client: OAuthClient
     now?: () => Date
 }
-
-/** Why an account cannot become a host's player. */
-export type PlayerProblem = "self" | "host" | "taken"
 
 export function createAccounts({ db, key, client, now = () => new Date() }: AccountsDeps) {
     /** Refreshes running per account, so concurrent callers share one request. */
@@ -82,7 +79,6 @@ export function createAccounts({ db, key, client, now = () => new Date() }: Acco
             id: account.id,
             displayName: account.displayName,
             imageUrl: account.imageUrl,
-            playerOf: account.playerOf,
             allowsPlayback: allowsPlayback(account.scope),
             allowsInbox: allowsInbox(account.scope),
             tokenExpiresAt: tokenExpiresAt(account),
@@ -118,13 +114,8 @@ export function createAccounts({ db, key, client, now = () => new Date() }: Acco
         }
     }
 
-    /**
-     * The statement that stores an account's tokens; await it alone or pass it to a batch. It
-     * returns the account's id, or nothing when the account exists in another role: as a host's
-     * player when `playerOf` is null, as a host or another host's player when it is set. The
-     * condition is part of the statement, so a sign-in that happens meanwhile cannot slip past it.
-     */
-    function upsert(tokens: TokenResponse, profile: SpotifyProfile, playerOf: string | null) {
+    /** Stores an account's tokens and the profile they belong to. */
+    async function upsert(tokens: TokenResponse, profile: SpotifyProfile) {
         if (!tokens.refreshToken) throw new Error("Spotify sent no refresh token")
         const at = now()
         const values = {
@@ -137,32 +128,13 @@ export function createAccounts({ db, key, client, now = () => new Date() }: Acco
             authorizedAt: at,
             revokedAt: null,
         }
-        return db
+        await db
             .insert(spotifyAccount)
-            .values({ id: profile.id, createdAt: at, playerOf, ...values })
-            .onConflictDoUpdate({
-                target: spotifyAccount.id,
-                set: values,
-                setWhere: playerOf
-                    ? eq(spotifyAccount.playerOf, playerOf)
-                    : isNull(spotifyAccount.playerOf),
-            })
-            .returning({ id: spotifyAccount.id })
+            .values({ id: profile.id, createdAt: at, ...values })
+            .onConflictDoUpdate({ target: spotifyAccount.id, set: values })
     }
 
-    /**
-     * Whether an account may become the host's player: not the host itself, not another host (an
-     * account that signs in on its own), not another host's player.
-     */
-    async function playerProblem(hostId: string, accountId: string): Promise<PlayerProblem | null> {
-        if (accountId === hostId) return "self"
-        const account = await find(accountId)
-        if (!account) return null
-        if (account.playerOf === null) return "host"
-        return account.playerOf === hostId ? null : "taken"
-    }
-
-    /** Deletes an account; its sign-ins and its player go with it (ON DELETE CASCADE). */
+    /** Deletes an account; its sign-ins go with it. */
     async function remove(accountId: string) {
         await db.delete(login).where(eq(login.accountId, accountId))
         await db.delete(spotifyAccount).where(eq(spotifyAccount.id, accountId))
@@ -191,48 +163,10 @@ export function createAccounts({ db, key, client, now = () => new Date() }: Acco
     return {
         /**
          * Stores the tokens of a host's completed sign-in and the profile they belong to. A new
-         * sign-in restarts the 6 months of the refresh token and clears a revocation. Returns false
-         * and stores nothing when the account is a host's player: a player does not sign in itself.
+         * sign-in restarts the 6 months of the refresh token and clears a revocation.
          */
-        async saveAuthorization(tokens: TokenResponse, profile: SpotifyProfile): Promise<boolean> {
-            const saved = await upsert(tokens, profile, null)
-            return saved.length > 0
-        },
-
-        /**
-         * Stores the tokens of an account a host connected as their player, together with the link to
-         * the host, so a half-done connection never leaves it looking like a host. A previous player
-         * is deleted with its tokens. Returns why the account cannot be the host's player, and then
-         * changes nothing.
-         */
-        async connectPlayer(
-            hostId: string,
-            tokens: TokenResponse,
-            profile: SpotifyProfile,
-        ): Promise<PlayerProblem | null> {
-            if (profile.id === hostId) return "self"
-            // The same condition as the upsert's: the account is new or already the host's player
-            const otherRole = and(
-                eq(spotifyAccount.id, profile.id),
-                or(isNull(spotifyAccount.playerOf), ne(spotifyAccount.playerOf, hostId)),
-            )
-            // A batch is atomic like a transaction, but does not hold the database's only
-            // connection across awaits, which would make every parallel query fail
-            const [, saved] = await db.batch([
-                // First, as a host has one player; a refused account keeps the old one
-                db
-                    .delete(spotifyAccount)
-                    .where(
-                        and(
-                            eq(spotifyAccount.playerOf, hostId),
-                            ne(spotifyAccount.id, profile.id),
-                            notExists(db.select().from(spotifyAccount).where(otherRole)),
-                        ),
-                    ),
-                upsert(tokens, profile, hostId),
-            ])
-            if (saved.length > 0) return null
-            return (await playerProblem(hostId, profile.id)) ?? "host"
+        async saveAuthorization(tokens: TokenResponse, profile: SpotifyProfile) {
+            await upsert(tokens, profile)
         },
 
         /** A valid access token for the account, refreshed when needed. */
@@ -271,23 +205,7 @@ export function createAccounts({ db, key, client, now = () => new Date() }: Acco
             return account ? view(account) : null
         },
 
-        /** The player a host connected, if any. */
-        async player(hostId: string): Promise<AccountView | null> {
-            const account = await db.query.spotifyAccount.findFirst({
-                where: eq(spotifyAccount.playerOf, hostId),
-            })
-            return account ? view(account) : null
-        },
-
-        playerProblem,
-
-        /** Deletes the host's player with its tokens; the host's own account plays again. */
-        async removePlayer(hostId: string) {
-            const player = await this.player(hostId)
-            if (player) await remove(player.id)
-        },
-
-        /** Deletes a host with its player, tokens and sign-ins. */
+        /** Deletes a host with their tokens and sign-ins. */
         async removeHost(hostId: string) {
             await remove(hostId)
         },

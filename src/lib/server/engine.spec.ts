@@ -483,17 +483,12 @@ describe("engine", () => {
         expect(await engine.play(sessionId)).toBe("not_allowed")
         expect(await engine.devices(await session())).toBe("not_allowed")
         expect(api.playerState).not.toHaveBeenCalled()
-        // A player that allows playback plays instead of the host
-        await db.insert(spotifyAccount).values({
-            id: "player",
-            refreshToken: "x",
-            scope: "user-read-playback-state user-modify-playback-state",
-            playerOf: "host",
-            authorizedAt: now,
-            createdAt: now,
-        })
+        // Once the host's account allows it, it plays
+        await db
+            .update(spotifyAccount)
+            .set({ scope: "user-read-playback-state user-modify-playback-state" })
         expect(await engine.play(sessionId)).toBe("ok")
-        expect(api.play).toHaveBeenLastCalledWith("player", ID(1), undefined)
+        expect(api.play).toHaveBeenLastCalledWith("host", ID(1), undefined)
     })
 
     it("skips to the queued track on resume when it is next in Spotify`s queue", async () => {

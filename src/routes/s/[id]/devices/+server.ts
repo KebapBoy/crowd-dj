@@ -9,9 +9,8 @@ export const GET: RequestHandler = async ({ params, locals }) => {
     const session = await hostSession(params.id, locals)
     const devices = await engine.devices(session)
     if (typeof devices === "string") {
-        const playing =
-            (await accounts.player(session.hostId)) ?? (await accounts.get(session.hostId))
-        error(devices === "busy" ? 503 : 502, problemMessage(devices, accountName(playing)))
+        const host = await accounts.get(session.hostId)
+        error(devices === "busy" ? 503 : 502, problemMessage(devices, accountName(host)))
     }
     // Devices without an ID cannot be controlled through the API: shown, but not selectable
     return json(devices)

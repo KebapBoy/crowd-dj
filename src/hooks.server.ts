@@ -76,9 +76,9 @@ const handleLogin: Handle = async ({ event, resolve }) => {
 }
 
 /**
- * The participant profile of this browser. A browser signed in with Spotify always has one, named
- * after the account (`spotifyProfileName`); it is made here (within the limit of new profiles per
- * address) and follows the Spotify name.
+ * The participant profile of this browser. A browser signed in with Spotify always has one; made
+ * here (within the limit of new profiles per address), it starts with the account's name
+ * (`spotifyProfileName`), which the host can change like everyone else.
  */
 const handleProfile: Handle = async ({ event, resolve }) => {
     const { cookies, locals } = event
@@ -86,14 +86,10 @@ const handleProfile: Handle = async ({ event, resolve }) => {
     locals.profile = token ? await profiles.forToken(token) : null
     if (token && !locals.profile) cookies.delete(PROFILE_COOKIE, { path: "/" })
     if (locals.account) {
-        const name = spotifyProfileName(locals.account)
         if (!locals.profile && mayCreateProfile(event.getClientAddress)) {
-            const created = await profiles.create(name)
+            const created = await profiles.create(spotifyProfileName(locals.account))
             setProfileCookie(cookies, created.token)
             locals.profile = created.profile
-        } else if (locals.profile && locals.profile.name !== name) {
-            await profiles.rename(locals.profile.id, name)
-            locals.profile = { ...locals.profile, name }
         }
         // The sign-in proves who it is, until it expires: tracks the account adds to inboxes land
         // in this pool, unless the profile of another device signed in to it has them already

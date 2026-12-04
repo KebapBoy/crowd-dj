@@ -2,13 +2,11 @@
     import ListMinusIcon from "@lucide/svelte/icons/list-minus"
     import LogInIcon from "@lucide/svelte/icons/log-in"
     import LogOutIcon from "@lucide/svelte/icons/log-out"
-    import PlayIcon from "@lucide/svelte/icons/play"
     import RefreshCwIcon from "@lucide/svelte/icons/refresh-cw"
     import SpeakerIcon from "@lucide/svelte/icons/speaker"
     import Trash2Icon from "@lucide/svelte/icons/trash-2"
     import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert"
     import UnlinkIcon from "@lucide/svelte/icons/unlink"
-    import UnplugIcon from "@lucide/svelte/icons/unplug"
     import { toast } from "#lib/components/ui/toast/index.js"
     import { enhance } from "$app/forms"
     import { resolve } from "$app/paths"
@@ -36,7 +34,6 @@
     let { data, form }: PageProps = $props()
 
     let removing = $state<string | null>(null)
-    let removeOpen = $state(false)
     let deleteOpen = $state(false)
     let busy = $state(false)
 
@@ -97,37 +94,30 @@
 
     <Card.Root>
         <Card.Header>
-            {#if data.nameFromSpotify && data.profile}
-                <Card.Title><h2>{data.profile.name}</h2></Card.Title>
-                <Card.Description>{m.profile_name_from_spotify()}</Card.Description>
-            {:else}
-                <Card.Description>{m.profile_intro()}</Card.Description>
-            {/if}
+            <Card.Description>{m.profile_intro()}</Card.Description>
         </Card.Header>
-        {#if !data.nameFromSpotify}
-            <Card.Content>
-                <form
-                    method="POST"
-                    action="?/save"
-                    use:enhance={() => {
-                        const created = !data.profile
-                        return async ({ result, update }) => {
-                            if (result.type === "success")
-                                toast.success(created ? m.profile_created() : m.profile_renamed())
-                            if (result.type === "failure" && result.data?.tooManyProfiles)
-                                toast.error(m.profile_too_many())
-                            await update({ reset: false })
-                        }
-                    }}
-                >
-                    <NameForm
-                        name={data.profile?.name ?? ""}
-                        invalid={form?.invalid}
-                        submit={data.profile ? m.save() : m.profile_create()}
-                    />
-                </form>
-            </Card.Content>
-        {/if}
+        <Card.Content>
+            <form
+                method="POST"
+                action="?/save"
+                use:enhance={() => {
+                    const created = !data.profile
+                    return async ({ result, update }) => {
+                        if (result.type === "success")
+                            toast.success(created ? m.profile_created() : m.profile_renamed())
+                        if (result.type === "failure" && result.data?.tooManyProfiles)
+                            toast.error(m.profile_too_many())
+                        await update({ reset: false })
+                    }
+                }}
+            >
+                <NameForm
+                    name={data.profile?.name ?? ""}
+                    invalid={form?.invalid}
+                    submit={data.profile ? m.save() : m.profile_create()}
+                />
+            </form>
+        </Card.Content>
     </Card.Root>
 
     <Card.Root id="spotify" class={anchor}>
@@ -140,6 +130,17 @@
         <Card.Content class="flex flex-col gap-3">
             {#if data.hosting}
                 <AccountRow account={data.hosting.account} />
+                {#if data.hosting.account.allowsPlayback}
+                    <p class="flex items-center gap-2 text-sm">
+                        <SpeakerIcon class="size-4 shrink-0 text-muted-foreground" />
+                        {m.account_plays()}
+                    </p>
+                {:else}
+                    <p class="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400">
+                        <TriangleAlertIcon class="size-4 shrink-0" />
+                        {m.account_playback_missing()}
+                    </p>
+                {/if}
                 {#if data.profile}
                     <p class="text-sm">
                         {data.profile.spotifyUserId
@@ -148,6 +149,7 @@
                     </p>
                 {/if}
                 <p class="text-sm text-muted-foreground">{m.account_renew_hint()}</p>
+                <p class="text-sm text-muted-foreground">{m.account_switch_hint()}</p>
             {:else}
                 {#if data.profile?.spotifyUserId}
                     <p class="text-sm">
@@ -246,98 +248,6 @@
 
     {#if data.hosting}
         {@const { hosting } = data}
-        <Card.Root id="player" class={anchor}>
-            <Card.Header>
-                <Card.Title><h2>{m.account_player_heading()}</h2></Card.Title>
-                <Card.Description>{m.account_player_intro()}</Card.Description>
-            </Card.Header>
-            <Card.Content class="flex flex-col gap-3">
-                {#if data.refused === "player"}
-                    {@render refusedAlert(m.player_refused())}
-                {/if}
-                {#if hosting.player}
-                    <AccountRow account={hosting.player} />
-                {:else if hosting.account.allowsPlayback}
-                    <p class="flex items-center gap-2 text-sm">
-                        <SpeakerIcon class="size-4 shrink-0 text-muted-foreground" />
-                        {m.account_player_none()}
-                    </p>
-                {:else}
-                    <p class="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400">
-                        <TriangleAlertIcon class="size-4 shrink-0" />
-                        {m.account_player_not_allowed()}
-                    </p>
-                {/if}
-                <p class="text-sm text-muted-foreground">{m.account_playback_hint()}</p>
-                <p class="text-sm text-muted-foreground">{m.account_player_hint()}</p>
-                {#if hosting.playerHoldsInbox}
-                    <p class="text-sm text-muted-foreground">{m.account_player_inbox_hint()}</p>
-                {/if}
-            </Card.Content>
-            <Card.Footer class="flex-col gap-2 sm:flex-row">
-                {#if hosting.player}
-                    <Button href={resolve("/auth/connect-player")} variant="outline" class={touch}>
-                        <RefreshCwIcon data-icon="inline-start" />
-                        {m.account_player_swap()}
-                    </Button>
-                    <AlertDialog.Root bind:open={removeOpen}>
-                        <AlertDialog.Trigger variant="destructive" class={touch}>
-                            <UnplugIcon data-icon="inline-start" />
-                            {m.account_player_remove()}
-                        </AlertDialog.Trigger>
-                        <AlertDialog.Content>
-                            <AlertDialog.Header>
-                                <AlertDialog.Title
-                                    >{m.account_player_remove_title()}</AlertDialog.Title
-                                >
-                                <AlertDialog.Description>
-                                    {m.account_player_remove_hint()}
-                                </AlertDialog.Description>
-                            </AlertDialog.Header>
-                            <form
-                                method="POST"
-                                action="?/removePlayer"
-                                use:enhance={confirmed(
-                                    m.account_player_removed,
-                                    () => (removeOpen = false),
-                                )}
-                            >
-                                <AlertDialog.Footer>
-                                    <AlertDialog.Cancel type="button" class="h-11 sm:h-8">
-                                        {m.cancel()}
-                                    </AlertDialog.Cancel>
-                                    <Button
-                                        type="submit"
-                                        data-agent-confirm={m.agent_confirm_player_remove()}
-                                        variant="destructive"
-                                        class="h-11 sm:h-8"
-                                        disabled={busy}
-                                    >
-                                        {m.account_player_remove()}
-                                    </Button>
-                                </AlertDialog.Footer>
-                            </form>
-                        </AlertDialog.Content>
-                    </AlertDialog.Root>
-                {:else}
-                    <Button href={resolve("/auth/connect-player")} class={touch}>
-                        <SpeakerIcon data-icon="inline-start" />
-                        {m.account_player_connect()}
-                    </Button>
-                    {#if !hosting.account.allowsPlayback}
-                        <Button
-                            href={resolve("/auth/allow-playback")}
-                            variant="outline"
-                            class={touch}
-                        >
-                            <PlayIcon data-icon="inline-start" />
-                            {m.account_playback_allow()}
-                        </Button>
-                    {/if}
-                {/if}
-            </Card.Footer>
-        </Card.Root>
-
         <Card.Root id="inbox" class={anchor}>
             <Card.Header>
                 <Card.Title><h2>{m.inbox_heading()}</h2></Card.Title>
@@ -345,13 +255,9 @@
             </Card.Header>
             <Card.Content class="flex flex-col gap-3">
                 {#if hosting.inbox}
-                    <InboxSettings
-                        inbox={hosting.inbox}
-                        allowed={hosting.inbox.allowed}
-                        player={hosting.inboxOwners.player?.name}
-                    />
+                    <InboxSettings inbox={hosting.inbox} allowed={hosting.account.allowsInbox} />
                 {:else}
-                    <InboxCreate owners={hosting.inboxOwners} />
+                    <InboxCreate allowed={hosting.account.allowsInbox} />
                 {/if}
             </Card.Content>
         </Card.Root>

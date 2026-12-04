@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The start page shows at a glance what crowd-dj is for: a short pitch and a made-up queue in which the turns go round, the track that plays marked with the logo moving like a level meter. **My profile** appears in the header only once you have a profile (by joining or hosting); before that, its address leads to the start page.
 - The choices on the start page say what they need: joining no Spotify account, hosting a Spotify Premium account. Finding a session (QR code and code) and the Spotify sign-in of hosting (with the allowlist notice) sit side by side on larger screens, so nothing needs scrolling, and the code fits on narrow phones.
-- A guided start: the start page asks whether you want to **join** or **host** a session and leads you through it step by step. Joining asks who you are the first time, then for the session: scan the QR code with the camera right in the page, or type in a six-digit code. Hosting leads through the Spotify sign-in, where the music plays (your own account or a player, asked only until you have decided) and starting the session, which **Host a session** does right away once all that is set; the sign-in steps at Spotify come back to these steps. Each question offers its answers as large tiles to pick.
+- A guided start: the start page asks whether you want to **join** or **host** a session and leads you through it step by step. Joining asks who you are the first time, then for the session: scan the QR code with the camera right in the page, or type in a six-digit code. Hosting leads through the sign-in with the Spotify account the music is to play through (your own or another one, such as the one at the speaker) and starts the session, which **Host a session** does right away once you are signed in; the sign-in at Spotify comes back to these steps. Each question offers its answers as large tiles to pick.
 - **Invite** shows a six-digit code with the QR code. It only works while an invitation showing it is open, and the next invitation shows a new one.
 
 - Your pool shows which tracks came from the inbox playlist and are still in it, and lists at its end the tracks you added to a host's inbox that are not in your pool yet (they come in once you are in one of that host's sessions), on **My profile** and in a session.
@@ -19,17 +19,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - You are in one session at a time: opening another session no longer joins it by itself but asks first, since joining it leaves the one you are in (your pool stays). While you are in a session, the start page offers **Back to the session** first, next to joining or hosting another one.
-- **My account** is part of **My profile** now: one page, under the person icon at the top, holds your name, your Spotify link, the personal link and your pool, and for hosts the sign-in, the player, the inbox and deleting the Spotify connection. The address `/account` is gone.
-- Anyone can sign in with Spotify on **My profile** to host sessions. The page and the steps of hosting point out first, highlighted, that only accounts on the allowlist of the installation's Spotify app can sign in, and when Spotify refuses an account, as a host or as a player, the page says why and what to do instead of showing an error page.
+- **My account** is part of **My profile** now: one page, under the person icon at the top, holds your name, your Spotify link, the personal link and your pool, and for hosts the sign-in, the inbox and deleting the Spotify connection. The address `/account` is gone.
+- Anyone can sign in with Spotify on **My profile** to host sessions. The page and the steps of hosting point out first, highlighted, that only accounts on the allowlist of the installation's Spotify app can sign in, and when Spotify refuses an account, the page says why and what to do instead of showing an error page.
+- **Breaking:** one Spotify account per host. You sign in with the account that plays your sessions, your own or another one such as the speaker's, and that one sign-in allows playback: there is no separate player to connect any more, and no second sign-in to let your own account play. To play through another account, sign in with it.
+- Hosts choose their profile name like everyone else: signing in without a profile starts with the account's name, a profile you had keeps its name, and you can change it on **My profile**.
 - **Delete my account** is now **Delete Spotify connection** and says that your profile and your pool stay; afterwards you stay on **My profile**.
 
 ### Removed
 
+- **Breaking:** players. crowd-dj forgets connected players and inboxes in a player's account (their playlists stay in that account's library); hosts whose sessions played through a player sign in with that account instead. An account that signed in before this release and does not allow playback yet is asked to sign in again when it hosts.
 - Session inboxes: a host has one inbox for all their sessions, set up on **My profile**, and a session's **Settings** page no longer offers one of its own. crowd-dj forgets the session inboxes there were; their playlists stay in Spotify, and tracks already in pools stay there.
 
 ### Fixed
 
-- **My profile** tells browsers and proxies not to keep a copy of it, so a cache in front of crowd-dj cannot hand your personal link or your player and inbox to someone else.
+- **My profile** tells browsers and proxies not to keep a copy of it, so a cache in front of crowd-dj cannot hand your personal link or your inbox to someone else.
 
 ## [0.5.1] - 2026-11-29
 

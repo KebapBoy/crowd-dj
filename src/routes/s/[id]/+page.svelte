@@ -129,7 +129,7 @@
             <p class="flex items-center gap-2 text-sm text-muted-foreground">
                 <SpeakerIcon class="size-4 shrink-0" />
                 <span class="truncate">
-                    {m.session_plays_through({ account: data.session.playingName })}
+                    {m.session_plays_through({ account: data.session.hostName })}
                 </span>
             </p>
         </div>
@@ -362,7 +362,7 @@
             playing={data.playing}
             sessionId={data.session.id}
             isHost={data.isHost}
-            account={data.session.playingName}
+            account={data.session.hostName}
         />
     {/if}
 

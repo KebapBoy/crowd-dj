@@ -7,15 +7,14 @@ const ACCOUNTS = "https://accounts.spotify.com"
 const API = "https://api.spotify.com/v1"
 
 /**
- * What the account that plays a session has to allow: reading and controlling its playback. A
- * host's sign-in asks for no scope at all (`GET /me` and the catalog need none); only the account
- * that plays asks for these: the host's player, or the host's own account when it plays itself.
- * The host's own account also asks for `INBOX_SCOPES` once the host sets up an inbox.
+ * What a host's account allows at its sign-in, since it plays the host's sessions: reading and
+ * controlling its playback (`GET /me` and the catalog need no scope). It also asks for
+ * `INBOX_SCOPES` once the host sets up an inbox.
  */
 export const PLAYBACK_SCOPES = ["user-read-playback-state", "user-modify-playback-state"] as const
 
 /**
- * What a host's own account allows when the host sets up an inbox: creating a collaborative
+ * What a host's account allows when the host sets up an inbox: creating a collaborative
  * playlist (Spotify asks for both modify scopes for that), reading its items and removing some.
  */
 export const INBOX_SCOPES = [

@@ -11,8 +11,7 @@ import {
     sessionChanged,
     sessions,
 } from "./app"
-import { playbackSettled, type AccountView } from "./accounts"
-import type { InboxOwners } from "./inboxes"
+import { readyToPlay } from "./accounts"
 import { errorSummary } from "./errors"
 import { addressKey } from "./rate-limit"
 import type { Charge } from "./catalog"
@@ -116,14 +115,14 @@ export async function leftSession(
 }
 
 /**
- * Creates the host's inbox in their Spotify account or their player's (`ownerId`), in the
- * visitor's language; failures turn into errors with a text for them.
+ * Creates the host's inbox in their Spotify account, in the visitor's language; failures turn into
+ * errors with a text for them.
  */
-export async function createInbox(hostId: string, ownerId: string | null = null) {
+export async function createInbox(hostId: string) {
     const playlist = { name: m.inbox_playlist_name(), description: m.inbox_playlist_description() }
     let created
     try {
-        created = await inboxes.create(hostId, playlist, ownerId)
+        created = await inboxes.create(hostId, playlist)
     } catch (caught) {
         console.error(errorSummary(caught))
         if (caught instanceof SpotifyError && caught.invalidGrant)
@@ -136,40 +135,10 @@ export async function createInbox(hostId: string, ownerId: string | null = null)
     return created
 }
 
-export async function inboxOwners(host: AccountView): Promise<InboxOwners> {
-    const player = await accounts.player(host.id)
-    return {
-        host: host.allowsInbox,
-        player: player && { name: player.displayName ?? player.id, allowed: player.allowsInbox },
-    }
-}
-
-/**
- * The account a host chose for a new inbox (`owner` in the form: `player` or the host's own):
- * null for the host's own, the player's id, or undefined when that account does not allow inbox
- * playlists yet (`/auth/allow-inbox` asks for that first).
- */
-export async function chosenOwner(
-    host: AccountView,
-    form: FormData,
-): Promise<string | null | undefined> {
-    if (form.get("owner") !== "player") return host.allowsInbox ? null : undefined
-    const player = await accounts.player(host.id)
-    return player?.allowsInbox ? player.id : undefined
-}
-
-/**
- * The host's player or inbox changed (an inbox in the old player's account is gone with the
- * player): the pages of the host's open session show what is left.
- */
+/** The host's inbox changed: the pages of the host's open session show it. */
 export async function hostChanged(hostId: string) {
     const session = await sessions.openOfHost(hostId)
     if (session) events.publish(session.id)
-}
-
-/** Whether the account that holds the inbox still allows crowd-dj to read and change it. */
-export function inboxAllowed(inbox: { inPlayer: boolean }, owners: InboxOwners): boolean {
-    return inbox.inPlayer ? (owners.player?.allowed ?? false) : owners.host
 }
 
 /**
@@ -215,8 +184,9 @@ export async function currentSession(profile: { id: string } | null) {
 /**
  * What "Host a session" on the start page does: with nothing left to ask, it opens the signed-in
  * host's running session (`open`) or starts one right away (`start`). Otherwise it leads through
- * the steps (`steps`): to sign in, to pick where the music plays, or to starting, which asks
- * before leaving another session and says when the playing account's sign-in has ended.
+ * the steps (`steps`): where the music plays and signing in with that account (again, when its
+ * sign-in ended or it does not allow playback yet), or starting, which asks before leaving another
+ * session.
  */
 export async function hostChoice(locals: App.Locals) {
     const steps = { does: "steps" } as const
@@ -224,9 +194,6 @@ export async function hostChoice(locals: App.Locals) {
     if (!host) return steps
     const running = await sessions.openOfHost(host.id)
     if (running) return { does: "open", session: running.id } as const
-    const player = await accounts.player(host.id)
-    const { tokenStatus } = player ?? host
-    if (!playbackSettled(host, player) || tokenStatus === "expired" || tokenStatus === "revoked")
-        return steps
+    if (!readyToPlay(host)) return steps
     return (await currentSession(locals.profile)) ? steps : ({ does: "start" } as const)
 }

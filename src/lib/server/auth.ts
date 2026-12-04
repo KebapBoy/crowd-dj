@@ -4,23 +4,18 @@ import { randomToken } from "./crypto"
 import { authorizeUrl, INBOX_SCOPES, PLAYBACK_SCOPES } from "./spotify/oauth"
 
 /**
- * Why the browser goes to Spotify: a host signs in (no scope), a signed-in host connects their
- * player (the playback scopes, see `playerScopes`), lets their own account play, sets up an inbox
- * (both with the scopes their own account needs, see `ownScopes`), or sets one up in the player's
- * account (`playerInbox`).
+ * Why the browser goes to Spotify: a host signs in with the account that plays (the playback
+ * scopes), a signed-in host's account allows again what it used before (`scopes`, right after a
+ * sign-in), or allows inbox playlists to set one up (`inbox`); see `hostScopes`.
  */
-export type AuthPurpose = "signin" | "player" | "playback" | "inbox" | "playerInbox"
+export type AuthPurpose = "signin" | "scopes" | "inbox"
 
 /**
- * The scopes a host's own account asks for: Spotify replaces the scopes of an account with those
- * of its latest authorization, so asking for one feature has to ask again for the others it uses.
+ * The scopes a host's account asks for: playback always, the inbox scopes while it holds an
+ * inbox. Spotify replaces the scopes of an account with those of its latest authorization, so
+ * asking for one feature has to ask again for the others it uses.
  */
-export function ownScopes({ playback, inbox }: { playback: boolean; inbox: boolean }): string[] {
-    return [...(playback ? PLAYBACK_SCOPES : []), ...(inbox ? INBOX_SCOPES : [])]
-}
-
-/** The scopes a player asks for: playback, and the inbox scopes while it holds an inbox. */
-export function playerScopes({ inbox }: { inbox: boolean }): string[] {
+export function hostScopes({ inbox }: { inbox: boolean }): string[] {
     return [...PLAYBACK_SCOPES, ...(inbox ? INBOX_SCOPES : [])]
 }
 
@@ -62,10 +57,9 @@ export function startAuthorization(
             redirectUri: `${url.origin}/auth/callback`,
             state,
             scopes,
-            // Shows which account signs in (with "Not you?"): after connecting a player, the browser
-            // stays signed in to it at spotify.com, and the host's next sign-in would silently be the
-            // player. Only right after a sign-in, when spotify.com is signed in to the host, can it
-            // be left out
+            // Shows which account signs in (with "Not you?"), so the host picks the account that
+            // is to play rather than whichever spotify.com is signed in to. Only right after a
+            // sign-in, when spotify.com is signed in to the host, can it be left out
             showDialog,
         }),
         { external: ["https://accounts.spotify.com"] },

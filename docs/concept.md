@@ -18,7 +18,7 @@ The host picks per session how the two are combined (the [mode](#picking-the-nex
 These shape every decision below. Sources at the end.
 
 - **Development mode is the only mode available:** at most **5 Spotify users** per app, each added by hand to the app's allowlist; extended quota is only for large registered businesses.
-  → **Only hosts (and their players) sign in with Spotify.** Participants never do.
+  → **Only hosts sign in with Spotify**, with the account that plays. Participants never do.
 - **Playback control needs Premium** on the controlled account.
 - **Spotify's queue can only be appended to**, never reordered, cleared or edited.
   → crowd-dj keeps **its own queue** and hands Spotify only the next track, shortly before the current one ends.
@@ -30,16 +30,15 @@ These shape every decision below. Sources at the end.
 
 ## Roles
 
-| Role        | Signs in with Spotify           | What they do                                                                                   |
-| ----------- | ------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Host        | Yes (Premium, on the allowlist) | Starts sessions; manages their sign-in, player and inbox on "My profile"                       |
-| Player      | Connected by its host           | Optional second Premium account that plays the host's sessions instead of the host's own       |
-| Participant | No                              | Profile per browser (a name and a cookie); a personal link moves the profile to another device |
+| Role        | Signs in with Spotify           | What they do                                                                                                          |
+| ----------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Host        | Yes (Premium, on the allowlist) | Signs in with the account that plays their sessions; starts sessions; manages their sign-in and inbox on "My profile" |
+| Participant | No                              | Profile per browser (a name and a cookie); a personal link moves the profile to another device                        |
 
 - **Who may host:** everyone Spotify lets sign in. The allowlist is the access control; crowd-dj has no admin of its own.
-- **Player:** keeps the music out of the host's listening history and is signed in on the device at the speaker. An account is either a host or a player, never both.
-- **Scopes:** crowd-dj asks only for what it uses. Signing in needs none; the account that plays allows reading and controlling playback, the account that holds an inbox allows managing playlists. Since Spotify replaces an account's scopes at every authorization, each one asks for everything the account uses.
-- **Profiles:** a participant picks a name once. A signed-in host gets a profile named after the Spotify account. A profile can be linked to a Spotify user (from a pasted profile link, or by signing in), so tracks that user adds to an inbox land in its pool; the first profile to claim a user keeps it, unless a sign-in proves otherwise.
+- **One account per host:** the account a host signs in with is the one that plays, so there is one sign-in and one set of permissions. To keep the music out of their own listening history, a host signs in with another account, such as the one at the speaker or a place in a Family plan; their profile keeps its own name, so it does not matter whose account plays. Everyone who signs in with the same account is the same host.
+- **Scopes:** crowd-dj asks only for what it uses. Signing in allows reading and controlling playback, since the account plays; once it holds an inbox, it allows managing playlists too. Since Spotify replaces an account's scopes at every authorization, each one asks for everything the account uses.
+- **Profiles:** a participant picks a name once. A host who signs in without a profile gets one named after the Spotify account, which they can rename like anyone; a profile they had keeps its name. A profile can be linked to a Spotify user (from a pasted profile link, or by signing in), so tracks that user adds to an inbox land in its pool; the first profile to claim a user keeps it, unless a sign-in proves otherwise.
 
 ## Pools and wishes
 
@@ -49,7 +48,7 @@ Every participant has one **pool**. It belongs to the profile, not to a session,
 
 ### Inbox playlists
 
-An **inbox** is a collaborative playlist that crowd-dj created in the host's account, or in the player's if the host chooses so (it keeps the playlist out of the host's library, like the music out of their history), one per host for all their sessions. An inbox in the player's account goes with the player. People join it once as collaborators and add tracks in the Spotify app, from anywhere.
+An **inbox** is a collaborative playlist that crowd-dj created in the host's account, one per host for all their sessions. People join it once as collaborators and add tracks in the Spotify app, from anywhere.
 
 **The inbox is an entrance to the pool, not a mirror.** Every minute, while the host has an open session, crowd-dj checks whether the playlist changed, reads the new items and puts each into the pool of the profile linked to whoever added it, exactly once. After that the two are independent. With a pool limit, tracks that fell out of someone's window are tidied out of the playlist again, as long as no other copy of them still counts. A pool marks the tracks that came from an inbox while they are still in it, and lists what the linked Spotify user added that has not come in yet, only from inboxes of hosts whose sessions the profile has been in: a link is not proven, so it must not reveal what someone adds to other hosts' inboxes.
 
@@ -79,7 +78,7 @@ An example in "wishes before pools", with Ana, Ben and Cem joined in that order:
 
 ## In a session
 
-- **Getting there:** the start page shows what crowd-dj is for, with a made-up queue that takes turns; **My profile** only shows once there is a profile to show. The start page asks first whether to join or host, then leads through the steps: joining asks who you are, then for the session (QR code or code); hosting asks for the Spotify sign-in and where the music plays, then starts the session. A question that is answered is not asked again, and **My profile** is where the answer changes: who you are is asked only without a profile (a sign-in makes one), where the music plays only while that is open (no player, and the own account not allowed to play yet, or a player whose sign-in ended). With nothing left to ask, the choice on the start page starts the session itself, as a form submit and never a page load, which a link or a preload could trigger. Each step asks one question and offers its answers to pick; picking one goes on. The sign-in steps at Spotify come back to where they started (a fixed set of targets, so no link can send the browser elsewhere).
+- **Getting there:** the start page shows what crowd-dj is for, with a made-up queue that takes turns; **My profile** only shows once there is a profile to show. The start page asks first whether to join or host, then leads through the steps: joining asks who you are, then for the session (QR code or code); hosting asks for the sign-in with the account the music is to play through (the visitor's own or another one), then starts the session. A question that is answered is not asked again, and **My profile** is where the answer changes: who you are is asked only without a profile (a sign-in makes one), the sign-in only while no account that can play is signed in (none, or one whose sign-in ended or that does not allow playback yet, which only signs in again). With nothing left to ask, the choice on the start page starts the session itself, as a form submit and never a page load, which a link or a preload could trigger. Each step asks one question and offers its answers to pick; picking one goes on. The sign-in steps at Spotify come back to where they started (a fixed set of targets, so no link can send the browser elsewhere).
 - **Joining:** the session's random id is its join link. A visitor picks a name and is in. **Leaving** ends the person's turns (their pool stays); opening the session again does not rejoin by itself.
 - **One session at a time:** a profile is in at most one open session, because a person is in one room. A visit to another session does not join it; joining on purpose leaves the old one in the same statement, and a host's own session that is left empty that way ends, as if they had left it.
 - **Join codes:** the join link is too long to type, so a session also has a six-digit code, but only while an invitation shows it. Every open invite dialog keeps saying so; the code is valid until the last one closes or goes quiet for 90 seconds, and the next invitation gets a new one. An invitation that went quiet because its tab slept in the background gets the same code back when it wakes up, so the code on screen changes only when the dialog closes. So few codes are valid at a time and none can be noted down for later, which makes six digits enough against guessing within the limits on wrong codes (per client address, per IPv6 /48 and for everyone). Codes live in memory: a restart only makes the open invitations show a new one.
@@ -112,7 +111,7 @@ Play, skip and resume check the player first and go to the queued track by skipp
 - **Catalog** (`catalog.ts`): search, albums, artists and pasted links through the host's token. Tracks are cached in the database, search results and albums for a few minutes.
 - **Rate limits:** calls to Spotify that participants cause are limited per minute per participant, session, host and instance, so nobody uses up the quota the hosts share; after a 429 every call waits for `Retry-After`. New profiles are limited per client address.
 - **Secrets:** stored Spotify tokens are encrypted with `APP_SECRET`; cookies hold random tokens, the database only their hashes.
-- **Data model:** `spotify_account` (hosts and players, encrypted tokens), `login`, `profile`, `session` (mode, repeating tracks, limits, skip settings, playback state), `session_member`, `track` (cache), `pool_item`, `wish`, `play`, `skip_vote`, `inbox`, `inbox_item`, `setting`. Invariants are unique indexes, and checks that races could break happen in one statement.
+- **Data model:** `spotify_account` (hosts, encrypted tokens), `login`, `profile`, `session` (mode, repeating tracks, limits, skip settings, playback state), `session_member`, `track` (cache), `pool_item`, `wish`, `play`, `skip_vote`, `inbox`, `inbox_item`, `setting`. Invariants are unique indexes, and checks that races could break happen in one statement.
 - **UI and agents:** controls are ui-sdk components styled like shadcn-svelte. Through them, an assistant built into the browser (WebMCP, `agent.ts`) can act with the person's rights; steps that cannot be undone or affect others wait for the person's confirmation in the app.
 - **Languages:** English and German (Paraglide); the browser's language or the one picked in the app.
 

@@ -1,15 +1,14 @@
 <script lang="ts">
     import CircleCheckIcon from "@lucide/svelte/icons/circle-check"
+    import InfoIcon from "@lucide/svelte/icons/info"
     import LogInIcon from "@lucide/svelte/icons/log-in"
     import PlayIcon from "@lucide/svelte/icons/play"
     import SpeakerIcon from "@lucide/svelte/icons/speaker"
     import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert"
-    import UserRoundIcon from "@lucide/svelte/icons/user-round"
     import { enhance } from "$app/forms"
     import { resolve } from "$app/paths"
     import ActionPanel from "#lib/components/action-panel.svelte"
     import AllowlistNotice from "#lib/components/allowlist-notice.svelte"
-    import Choice from "#lib/components/choice.svelte"
     import GuidedPage from "#lib/components/guided-page.svelte"
     import WizardSteps from "#lib/components/wizard-steps.svelte"
     import * as Alert from "#lib/components/ui/alert/index.js"
@@ -22,16 +21,15 @@
     let { data, form }: PageProps = $props()
 
     let leaveOpen = $state(false)
-    let ownOpen = $state(false)
     let busy = $state(false)
 
-    const steps = [m.host_signin_heading(), m.host_player_heading(), m.host_start_heading()]
-    const current = $derived(["signin", "player", "start"].indexOf(data.step))
+    const steps = [m.host_signin_heading(), m.host_start_heading()]
+    const current = $derived(["signin", "start"].indexOf(data.step))
     const touch = "h-11 w-full sm:h-9 sm:w-auto"
-    /** The sign-in steps at Spotify come back to these steps. */
-    const toHost = (path: "/auth/login" | "/auth/connect-player" | "/auth/allow-playback") =>
-        `${resolve(path)}?to=host`
-    const playerName = $derived(data.player?.displayName ?? data.player?.id ?? "")
+    const hostName = $derived(data.host?.displayName ?? data.host?.id ?? "")
+    const signinText = $derived(
+        data.host ? m.host_signin_again({ name: hostName }) : m.host_signin_intro(),
+    )
 </script>
 
 {#snippet warning(text: string)}
@@ -63,105 +61,27 @@
                 <Card.Title><h2>{m.host_signin_heading()}</h2></Card.Title>
             </Card.Header>
             <Card.Content class="flex flex-col gap-4">
-                {#if data.refused === "signin"}
+                {#if data.refused}
                     {@render warning(m.signin_refused())}
                 {/if}
                 <!-- Side by side from tablets on, so the allowlist needs no scrolling -->
                 <div class="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-center md:gap-6">
-                    <ActionPanel icon={UserRoundIcon} text={m.host_intro()}>
-                        <Button href={toHost("/auth/login")} class="h-11 sm:h-9">
+                    <ActionPanel icon={SpeakerIcon} text={signinText}>
+                        <Button href={`${resolve("/auth/login")}?to=host`} class="h-11 sm:h-9">
                             <LogInIcon data-icon="inline-start" />
                             {m.sign_in_spotify()}
                         </Button>
                     </ActionPanel>
-                    <AllowlistNotice />
+                    <div class="flex flex-col gap-4">
+                        <Alert.Root>
+                            <InfoIcon />
+                            <Alert.Description>{m.host_signin_not_you()}</Alert.Description>
+                        </Alert.Root>
+                        <AllowlistNotice />
+                    </div>
                 </div>
             </Card.Content>
         </Card.Root>
-    {:else if data.step === "player" && data.account}
-        <section class="flex flex-col gap-3">
-            <div class="flex flex-col gap-1">
-                <h2 class="text-lg font-medium">{m.host_player_heading()}</h2>
-                <p class="text-sm text-muted-foreground">{m.host_player_intro()}</p>
-            </div>
-            {#if data.refused === "player"}
-                {@render warning(m.player_refused())}
-            {/if}
-            <div class="grid grid-cols-2 gap-3">
-                {#if data.player}
-                    <!-- Choosing the own account disconnects the player: asks first -->
-                    <AlertDialog.Root bind:open={ownOpen}>
-                        <Choice
-                            confirm
-                            icon={UserRoundIcon}
-                            title={m.host_player_own_title()}
-                            text={m.host_player_own_text()}
-                        />
-                        <AlertDialog.Content>
-                            <AlertDialog.Header>
-                                <AlertDialog.Title
-                                    >{m.account_player_remove_title()}</AlertDialog.Title
-                                >
-                                <AlertDialog.Description>
-                                    {m.account_player_remove_hint()}
-                                    {#if data.playerHoldsInbox}
-                                        {m.account_player_inbox_hint()}
-                                    {/if}
-                                </AlertDialog.Description>
-                            </AlertDialog.Header>
-                            <form
-                                method="POST"
-                                action="?/own"
-                                use:enhance={() => {
-                                    busy = true
-                                    return async ({ update }) => {
-                                        busy = false
-                                        ownOpen = false
-                                        await update()
-                                    }
-                                }}
-                            >
-                                <AlertDialog.Footer>
-                                    <AlertDialog.Cancel type="button" class="h-11 sm:h-8">
-                                        {m.cancel()}
-                                    </AlertDialog.Cancel>
-                                    <Button
-                                        type="submit"
-                                        data-agent-confirm={m.agent_confirm_player_remove()}
-                                        variant="destructive"
-                                        class="h-11 sm:h-8"
-                                        disabled={busy}
-                                    >
-                                        {m.account_player_remove()}
-                                    </Button>
-                                </AlertDialog.Footer>
-                            </form>
-                        </AlertDialog.Content>
-                    </AlertDialog.Root>
-                {:else}
-                    <Choice
-                        href={toHost("/auth/allow-playback")}
-                        icon={UserRoundIcon}
-                        title={m.host_player_own_title()}
-                        text={m.host_player_own_text()}
-                    />
-                {/if}
-                <!-- A player that is connected here needs signing in again: that is why this asks -->
-                <Choice
-                    href={toHost("/auth/connect-player")}
-                    icon={SpeakerIcon}
-                    title={m.host_player_player_title()}
-                    text={data.player
-                        ? m.host_player_renew({ name: playerName })
-                        : m.host_player_player_text()}
-                    selected={!!data.player}
-                />
-            </div>
-            {#if !data.player}
-                <p class="text-sm text-muted-foreground">{m.account_player_hint()}</p>
-            {/if}
-            <p class="text-sm text-muted-foreground">{m.host_player_later()}</p>
-        </section>
     {:else if data.step === "start"}
         <Card.Root>
             <Card.Header>
@@ -174,10 +94,16 @@
                 <Card.Content class="flex flex-col gap-3">
                     <p class="flex items-center gap-2 text-sm">
                         <CircleCheckIcon class="size-4 shrink-0 text-primary" />
-                        {data.player
-                            ? m.host_player_plays({ name: playerName })
-                            : m.host_own_plays()}
+                        {m.host_plays({ name: hostName })}
                     </p>
+                    {#if data.profile}
+                        <p class="text-sm text-muted-foreground">
+                            {m.host_appears_as({ name: data.profile.name })}
+                            <a href={resolve("/profile")} class="underline underline-offset-4">
+                                {m.host_change_name()}
+                            </a>
+                        </p>
+                    {/if}
                     {#if form?.startError}
                         {@render warning(form.startError)}
                     {/if}

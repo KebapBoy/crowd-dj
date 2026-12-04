@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm"
+import { and, eq, inArray, isNull, sql } from "drizzle-orm"
 import { trackView, type Catalog, type TrackView } from "./catalog"
 import type { Database } from "./db/open"
 import { inbox, inboxItem, session, spotifyAccount, track, type Inbox } from "./db/schema"
@@ -19,22 +19,12 @@ const INVITE_URL_MAX = 500
 /** What pages see of an inbox. */
 export interface InboxView {
     id: string
-    /** Whether the playlist is in the player's account rather than the host's own. */
-    inPlayer: boolean
     spotifyUrl: string
     /** The invitation to collaborate, once the host stored it. */
     inviteUrl: string | null
     syncedAt: Date | null
     /** Tracks in it when it was last read. */
     tracks: number
-}
-
-/** Where a host can create an inbox: their own account, and their player's if they have one. */
-export interface InboxOwners {
-    /** Whether the host's own account allows inbox playlists already. */
-    host: boolean
-    /** The player, and whether it allows them already; null without a player. */
-    player: { name: string; allowed: boolean } | null
 }
 
 /** What one look at the open inboxes changed. */
@@ -76,9 +66,6 @@ export function parseInviteUrl(value: unknown, playlistId: string): string | nul
 
 const playlistUrl = (id: string) => `https://open.spotify.com/playlist/${id}`
 
-/** The account whose token reads and changes the inbox's playlist: the one that holds it. */
-const ownerOf = (row: Pick<Inbox, "hostId" | "ownerId">) => row.ownerId ?? row.hostId
-
 export function createInboxes({
     db,
     api,
@@ -103,7 +90,6 @@ export function createInboxes({
             .where(eq(inboxItem.inboxId, row.id))
         return {
             id: row.id,
-            inPlayer: row.ownerId !== null,
             spotifyUrl: playlistUrl(row.id),
             inviteUrl: row.inviteUrl,
             syncedAt: row.syncedAt,
@@ -157,7 +143,7 @@ export function createInboxes({
         const entries: PlaylistEntry[] = []
         let offset: number | null = 0
         while (offset !== null && offset < INBOX_ITEMS_MAX) {
-            const page = await api.playlistItems(ownerOf(row), row.id, offset)
+            const page = await api.playlistItems(row.hostId, row.id, offset)
             if (!page) return false
             entries.push(...page.items)
             offset = page.next
@@ -234,12 +220,9 @@ export function createInboxes({
         for (let i = 0; i < excess.length; i += PLAYLIST_REMOVE_LIMIT) {
             const batch = excess.slice(i, i + PLAYLIST_REMOVE_LIMIT)
             // Removing hits every copy: not when someone added one that was not read yet
-            if (
-                expected === null ||
-                (await api.playlistSnapshot(ownerOf(row), row.id)) !== expected
-            )
+            if (expected === null || (await api.playlistSnapshot(row.hostId, row.id)) !== expected)
                 return
-            expected = await api.removeFromPlaylist(ownerOf(row), row.id, batch)
+            expected = await api.removeFromPlaylist(row.hostId, row.id, batch)
             // Read again next time: others may have changed the playlist meanwhile
             await db.batch([
                 db
@@ -255,7 +238,7 @@ export function createInboxes({
      * profiles whose pools changed, or null when the playlist is gone (and the inbox with it).
      */
     async function sync(row: Inbox, limit: number | null): Promise<string[] | null> {
-        const snapshotId = await api.playlistSnapshot(ownerOf(row), row.id)
+        const snapshotId = await api.playlistSnapshot(row.hostId, row.id)
         if (
             snapshotId === null ||
             (snapshotId !== row.snapshotId && !(await read(row, snapshotId)))
@@ -290,11 +273,7 @@ export function createInboxes({
             .select({ inbox, scope: spotifyAccount.scope, session })
             .from(session)
             .innerJoin(inbox, eq(inbox.hostId, session.hostId))
-            // The account that holds the playlist: the host's own, or the player's
-            .innerJoin(
-                spotifyAccount,
-                eq(spotifyAccount.id, sql`coalesce(${inbox.ownerId}, ${inbox.hostId})`),
-            )
+            .innerJoin(spotifyAccount, eq(spotifyAccount.id, inbox.hostId))
             .where(isNull(session.endedAt))
         for (const row of rows) {
             // Without the scopes, "My profile" asks the host to allow them again
@@ -322,43 +301,29 @@ export function createInboxes({
             return row ? view(row) : null
         },
 
-        /**
-         * Whether the host has an inbox in their own account, or with `inPlayer` in their
-         * player's.
-         */
-        async has(hostId: string, { inPlayer = false } = {}): Promise<boolean> {
+        /** Whether the host has an inbox. */
+        async has(hostId: string): Promise<boolean> {
             const row = await db.query.inbox.findFirst({
                 columns: { id: true },
-                where: and(
-                    eq(inbox.hostId, hostId),
-                    inPlayer ? isNotNull(inbox.ownerId) : isNull(inbox.ownerId),
-                ),
+                where: eq(inbox.hostId, hostId),
             })
             return !!row
         },
 
         /**
-         * Creates the host's inbox playlist in their Spotify account, or in their player's
-         * (`ownerId`). Returns the one there is when it exists already.
+         * Creates the host's inbox playlist in their Spotify account. Returns the one there is
+         * when it exists already.
          */
         async create(
             hostId: string,
             playlist: { name: string; description: string },
-            ownerId: string | null = null,
         ): Promise<InboxView> {
             const existing = await rowOf(hostId)
             if (existing) return view(existing)
-            const id = await api.createPlaylist(
-                ownerId ?? hostId,
-                playlist.name,
-                playlist.description,
-            )
+            const id = await api.createPlaylist(hostId, playlist.name, playlist.description)
             // A create at the same moment loses on the unique index and gets the other one; its
             // playlist stays empty in that account's library
-            await db
-                .insert(inbox)
-                .values({ id, hostId, ownerId, createdAt: now() })
-                .onConflictDoNothing()
+            await db.insert(inbox).values({ id, hostId, createdAt: now() }).onConflictDoNothing()
             return view((await rowOf(hostId))!)
         },
 

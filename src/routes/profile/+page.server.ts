@@ -12,11 +12,8 @@ import {
 import type { AccountView } from "#lib/server/accounts.ts"
 import { isSpotifyId } from "#lib/server/catalog.ts"
 import {
-    chosenOwner,
     createInbox,
     currentSession,
-    inboxAllowed,
-    inboxOwners,
     mayChange,
     mayCreateProfile,
     hostChanged,
@@ -30,22 +27,14 @@ function requireHost(locals: App.Locals) {
     return locals.account
 }
 
-/** What a signed-in host manages here: their player and their inbox. */
+/** What a signed-in host manages here: their account and their inbox. */
 async function hosting(host: AccountView) {
-    const owners = await inboxOwners(host)
     const inbox = await inboxes.ofHost(host.id)
-    return {
-        account: host,
-        player: await accounts.player(host.id),
-        inbox: inbox && { ...inbox, allowed: inboxAllowed(inbox, owners) },
-        inboxOwners: owners,
-        /** Whether disconnecting or swapping the player makes crowd-dj forget an inbox. */
-        playerHoldsInbox: await inboxes.has(host.id, { inPlayer: true }),
-    }
+    return { account: host, inbox }
 }
 
 export const load: PageServerLoad = async ({ locals, cookies, url, setHeaders }) => {
-    // The page holds the personal link and the host's player and inbox: never kept by a cache
+    // The page holds the personal link and the host's inbox: never kept by a cache
     setHeaders({ "cache-control": "private, no-store" })
     // Nothing to show before joining or hosting made a profile: the start page leads there
     if (!locals.profile && !locals.account) redirect(303, "/")
@@ -54,22 +43,19 @@ export const load: PageServerLoad = async ({ locals, cookies, url, setHeaders })
     const refused = url.searchParams.get("refused")
     return {
         profile: locals.profile,
-        // Signed in with Spotify: the name follows the account (hooks.server.ts)
-        nameFromSpotify: locals.account !== null,
         // The cookie's token moves the profile to another device
         deviceLink: locals.profile && token ? `${url.origin}/p/${token}` : null,
         pool: locals.profile ? await pools.list(locals.profile.id) : [],
         /** Tracks the person added to an inbox that are not in their pool yet. */
         poolWaiting: locals.profile ? await inboxes.waiting(locals.profile.id) : [],
         current: await currentSession(locals.profile),
-        refused: refused === "signin" || refused === "player" ? refused : null,
+        refused: refused === "signin" ? refused : null,
         hosting: locals.account ? await hosting(locals.account) : null,
     }
 }
 
 export const actions: Actions = {
     save: async ({ request, locals, cookies, getClientAddress }) => {
-        if (locals.account) return fail(409, { error: m.error_request() })
         const name = normalizeName((await request.formData()).get("name"))
         if (!name) return fail(400, { invalid: true })
         if (locals.profile) {
@@ -101,11 +87,6 @@ export const actions: Actions = {
         if (!locals.profile || !isSpotifyId(trackId)) return fail(400, { error: m.error_request() })
         await pools.remove(locals.profile.id, trackId)
     },
-    removePlayer: async ({ locals }) => {
-        const host = requireHost(locals)
-        await accounts.removePlayer(host.id)
-        await hostChanged(host.id)
-    },
     /** Deletes the host's Spotify connection; the profile and its pool stay. */
     deleteAccount: async ({ locals, cookies }) => {
         const host = requireHost(locals)
@@ -115,15 +96,11 @@ export const actions: Actions = {
         cookies.delete(LOGIN_COOKIE, { path: "/" })
         redirect(303, "/profile")
     },
-    /**
-     * Creates the host's inbox in the account they chose, once it allows that (else
-     * `/auth/allow-inbox`).
-     */
-    createInbox: async ({ request, locals }) => {
+    /** Creates the host's inbox, once their account allows that (else `/auth/allow-inbox`). */
+    createInbox: async ({ locals }) => {
         const host = requireHost(locals)
-        const owner = await chosenOwner(host, await request.formData())
-        if (owner === undefined) return fail(409, { error: m.error_request() })
-        await createInbox(host.id, owner)
+        if (!host.allowsInbox) return fail(409, { error: m.error_request() })
+        await createInbox(host.id)
     },
     inboxInvite: async ({ request, locals }) => {
         const host = requireHost(locals)

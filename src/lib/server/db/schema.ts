@@ -1,13 +1,5 @@
 import { sql } from "drizzle-orm"
-import {
-    index,
-    integer,
-    primaryKey,
-    sqliteTable,
-    text,
-    uniqueIndex,
-    type AnySQLiteColumn,
-} from "drizzle-orm/sqlite-core"
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core"
 
 /** Instance-wide settings as key/value pairs. */
 export const setting = sqliteTable("setting", {
@@ -16,19 +8,14 @@ export const setting = sqliteTable("setting", {
 })
 
 /**
- * A Spotify account: a host that signed in, or the player a host connected (`player_of`), which
- * plays the host's sessions instead of the host's own account. Tokens are encrypted with
- * APP_SECRET (see `crypto.ts`).
+ * A Spotify account of a host: it signs in and plays the host's sessions. Tokens are encrypted
+ * with APP_SECRET (see `crypto.ts`).
  */
 export const spotifyAccount = sqliteTable("spotify_account", {
     /** Spotify user ID */
     id: text("id").primaryKey(),
     displayName: text("display_name"),
     imageUrl: text("image_url"),
-    /** Set for a player: the host it belongs to. A host has at most one player. */
-    playerOf: text("player_of")
-        .unique()
-        .references((): AnySQLiteColumn => spotifyAccount.id, { onDelete: "cascade" }),
     refreshToken: text("refresh_token").notNull(),
     accessToken: text("access_token"),
     accessTokenExpiresAt: integer("access_token_expires_at", { mode: "timestamp_ms" }),
@@ -76,9 +63,9 @@ export const profile = sqliteTable("profile", {
 })
 
 /**
- * A session of a host. It plays through the host's player, else the host's own account; since a
- * player belongs to exactly one host, one open session per host means one per playing account.
- * The id is random and is the join link; it stops working when the session ends.
+ * A session of a host, played through the host's account; one open session per host means one
+ * per playing account. The id is random and is the join link; it stops working when the session
+ * ends.
  */
 export const session = sqliteTable(
     "session",
@@ -275,8 +262,8 @@ export const skipVote = sqliteTable(
 )
 
 /**
- * A collaborative playlist that crowd-dj created as an inbox of a host, in the host's account or
- * the player's: tracks people add to it in the Spotify app land in their pools
+ * A collaborative playlist that crowd-dj created as an inbox of a host, in the host's account:
+ * tracks people add to it in the Spotify app land in their pools
  * (`inbox_item.added_by` matched with `profile.spotify_user_id`). A host has at most one, for
  * all their sessions.
  */
@@ -288,11 +275,6 @@ export const inbox = sqliteTable(
         hostId: text("host_id")
             .notNull()
             .references(() => spotifyAccount.id, { onDelete: "cascade" }),
-        /**
-         * The account that holds the playlist when it is the host's player; null for the host's own
-         * account. Forgotten with the player when the host disconnects or swaps it.
-         */
-        ownerId: text("owner_id").references(() => spotifyAccount.id, { onDelete: "cascade" }),
         /** The invitation to collaborate that the host made in the Spotify app; shown in sessions. */
         inviteUrl: text("invite_url"),
         /** The playlist's version when it was last read, so an unchanged one is not read again. */

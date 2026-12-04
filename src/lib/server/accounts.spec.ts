@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { createAccounts, playbackSettled, REFRESH_TOKEN_LIFETIME_MS } from "./accounts"
+import { createAccounts, readyToPlay, REFRESH_TOKEN_LIFETIME_MS } from "./accounts"
 import { tokenKey } from "./crypto"
 import { migrateDatabase } from "./db/migrate"
 import { openDatabase, type Database } from "./db/open"
@@ -91,99 +91,11 @@ describe("accounts", () => {
         expect((await accounts.get("a"))?.tokenStatus).toBe("expired")
     })
 
-    it("connects, swaps and removes a host's player", async () => {
+    it("deletes a host with their sign-ins", async () => {
         await accounts.saveAuthorization(tokens("host"), profile("host"))
-        expect(await accounts.playerProblem("host", "host")).toBe("self")
-        expect(await accounts.playerProblem("host", "player1")).toBeNull()
-
-        expect(
-            await accounts.connectPlayer("host", tokens("player1"), profile("player1")),
-        ).toBeNull()
-        expect((await accounts.player("host"))?.id).toBe("player1")
-        expect((await accounts.get("player1"))?.playerOf).toBe("host")
-        // Connecting it again renews it
-        expect(
-            await accounts.connectPlayer("host", tokens("player1"), profile("player1")),
-        ).toBeNull()
-
-        // Refused connections change nothing
-        await accounts.saveAuthorization(tokens("other"), profile("other"))
-        expect(await accounts.connectPlayer("host", tokens("host"), profile("host"))).toBe("self")
-        expect(await accounts.connectPlayer("other", tokens("player1"), profile("player1"))).toBe(
-            "taken",
-        )
-        expect(await accounts.connectPlayer("host", tokens("other"), profile("other"))).toBe("host")
-        expect((await accounts.player("host"))?.id).toBe("player1")
-        expect((await accounts.get("other"))?.playerOf).toBeNull()
-        expect(await accounts.player("other")).toBeNull()
-
-        // Swapping deletes the previous player with its tokens
-        await accounts.connectPlayer("host", tokens("player2"), profile("player2"))
-        expect(await accounts.get("player1")).toBeNull()
-        expect((await accounts.player("host"))?.id).toBe("player2")
-
-        await accounts.removePlayer("host")
-        expect(await accounts.player("host")).toBeNull()
-        expect(await accounts.get("player2")).toBeNull()
-    })
-
-    it("stores a player only together with its host", async () => {
-        await accounts.saveAuthorization(tokens("host"), profile("host"))
-        const broken = { ...tokens("player"), refreshToken: undefined }
-        await expect(accounts.connectPlayer("host", broken, profile("player"))).rejects.toThrow()
-        expect(await accounts.get("player")).toBeNull()
-        expect(await accounts.playerProblem("host", "player")).toBeNull()
-    })
-
-    it("keeps answering other queries while a player is connected", async () => {
-        await accounts.saveAuthorization(tokens("host"), profile("host"))
-        const [, host] = await Promise.all([
-            accounts.connectPlayer("host", tokens("player"), profile("player")),
-            accounts.get("host"),
-        ])
-        expect(host?.id).toBe("host")
-        expect((await accounts.player("host"))?.id).toBe("player")
-    })
-
-    it("does not let a player sign in as a host", async () => {
-        await accounts.saveAuthorization(tokens("host"), profile("host"))
-        await accounts.connectPlayer("host", tokens("player"), profile("player"))
-        const renewed = { ...tokens("player"), refreshToken: "refresh-renewed" }
-        expect(await accounts.saveAuthorization(renewed, profile("player"))).toBe(false)
-        expect((await accounts.get("player"))?.playerOf).toBe("host")
-        expect(await accounts.saveAuthorization(tokens("host"), profile("host"))).toBe(true)
-    })
-
-    it.each([false, true])(
-        "lets a host sign-in or a player connection of the same account win, never both (player first: %s)",
-        async (playerFirst) => {
-            await accounts.saveAuthorization(tokens("host"), profile("host"))
-            await accounts.connectPlayer("host", tokens("old"), profile("old"))
-            const signIn = () => accounts.saveAuthorization(tokens("both"), profile("both"))
-            const connect = () => accounts.connectPlayer("host", tokens("both"), profile("both"))
-            const [signedIn, problem] = playerFirst
-                ? await Promise.all([connect(), signIn()]).then(([p, s]) => [s, p] as const)
-                : await Promise.all([signIn(), connect()])
-            const both = await accounts.get("both")
-            if (signedIn) {
-                expect(problem).toBe("host")
-                expect(both?.playerOf).toBeNull()
-                expect((await accounts.player("host"))?.id).toBe("old")
-            } else {
-                expect(problem).toBeNull()
-                expect(both?.playerOf).toBe("host")
-                expect(await accounts.get("old")).toBeNull()
-            }
-        },
-    )
-
-    it("deletes a host with its player and sign-ins", async () => {
-        await accounts.saveAuthorization(tokens("host"), profile("host"))
-        await accounts.connectPlayer("host", tokens("player"), profile("player"))
         const { token } = await accounts.createLogin("host")
         await accounts.removeHost("host")
         expect(await accounts.get("host")).toBeNull()
-        expect(await accounts.get("player")).toBeNull()
         expect(await accounts.accountForLogin(token)).toBeNull()
     })
 
@@ -241,23 +153,15 @@ describe("accounts after review", () => {
     })
 })
 
-describe("where a host's sessions play", () => {
+describe("whether a host's account can play", () => {
     const playing = { ...tokens("a"), scope: "user-modify-playback-state user-read-playback-state" }
 
-    it("is open until the own account allows playback", async () => {
+    it("needs playback allowed and a sign-in that works", async () => {
         await accounts.saveAuthorization({ ...tokens("a"), scope: "" }, profile("a"))
-        expect(playbackSettled((await accounts.get("a"))!, null)).toBe(false)
+        expect(readyToPlay((await accounts.get("a"))!)).toBe(false)
         await accounts.saveAuthorization(playing, profile("a"))
-        expect(playbackSettled((await accounts.get("a"))!, null)).toBe(true)
-    })
-
-    it("is settled by a player until its sign-in ends", async () => {
-        await accounts.saveAuthorization(playing, profile("a"))
-        await accounts.connectPlayer("a", { ...playing, ...tokens("p") }, profile("p"))
-        const settled = async () =>
-            playbackSettled((await accounts.get("a"))!, await accounts.player("a"))
-        expect(await settled()).toBe(true)
+        expect(readyToPlay((await accounts.get("a"))!)).toBe(true)
         now = new Date(now.getTime() + REFRESH_TOKEN_LIFETIME_MS)
-        expect(await settled()).toBe(false)
+        expect(readyToPlay((await accounts.get("a"))!)).toBe(false)
     })
 })

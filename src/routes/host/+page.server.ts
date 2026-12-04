@@ -1,35 +1,32 @@
 import { error, fail, redirect } from "@sveltejs/kit"
-import { playbackSettled } from "#lib/server/accounts.ts"
-import { accounts, inboxes, sessions } from "#lib/server/app.ts"
-import { currentSession, hostChanged, hostChoice, leftSession } from "#lib/server/guards.ts"
+import { readyToPlay } from "#lib/server/accounts.ts"
+import { sessions } from "#lib/server/app.ts"
+import { currentSession, hostChoice, leftSession } from "#lib/server/guards.ts"
 import { m } from "#lib/paraglide/messages.js"
 import type { Actions, PageServerLoad } from "./$types"
 
 /**
- * Hosting in steps: signing in with Spotify (`signin`), where the music plays (`player`: the host's
- * own account or a player; only while that is not settled), starting the session (`start`). The
- * sign-in steps at Spotify come back here (`?to=host`).
+ * Hosting in steps: signing in with the Spotify account the music plays through, the visitor's own
+ * or another one such as the speaker's (`signin`, also when the account that is signed in has to
+ * sign in again to play), starting the session (`start`). The sign-in at Spotify comes back here
+ * (`?to=host`).
  */
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     setHeaders({ "cache-control": "private, no-store" })
     const host = locals.account
-    const refused = url.searchParams.get("refused")
-    const player = host ? await accounts.player(host.id) : null
+    const refused = url.searchParams.get("refused") === "signin"
     const hosting = host ? await sessions.openOfHost(host.id) : null
     // A running session is there to open, whatever plays it
-    const step = !host ? "signin" : hosting || playbackSettled(host, player) ? "start" : "player"
+    const step = hosting || (host && readyToPlay(host)) ? "start" : "signin"
     const current = await currentSession(locals.profile)
     return {
         step,
-        account: host,
-        player,
-        /** Whether choosing the own account forgets an inbox in the player's account. */
-        playerHoldsInbox: host ? await inboxes.has(host.id, { inPlayer: true }) : false,
+        host,
         /** The host's open session, if one runs. */
         hosting: hosting?.id ?? null,
         /** Another session the host is in, which starting their own leaves. */
         elsewhere: current && current.id !== hosting?.id ? current : null,
-        refused: refused === "signin" || refused === "player" ? refused : null,
+        refused,
     }
 }
 
@@ -37,11 +34,10 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
 async function start(locals: App.Locals) {
     const host = locals.account
     if (!host) error(401, m.sign_in_required())
-    // The session plays through the player, else the host: that sign-in has to work
-    const playing = (await accounts.player(host.id)) ?? host
-    if (playing.tokenStatus === "expired" || playing.tokenStatus === "revoked")
+    // The session plays through the host's account: its sign-in has to work
+    if (!readyToPlay(host))
         return fail(409, {
-            startError: m.session_start_expired({ name: playing.displayName ?? playing.id }),
+            startError: m.session_start_expired({ name: host.displayName ?? host.id }),
         })
     const session = await sessions.start(host.id)
     if (locals.profile) {
@@ -52,17 +48,6 @@ async function start(locals: App.Locals) {
 }
 
 export const actions: Actions = {
-    /**
-     * The host's own account plays: a connected player goes (the page asks first), and an account
-     * that does not allow playback yet goes on to Spotify to allow it.
-     */
-    own: async ({ locals }) => {
-        const host = locals.account
-        if (!host) error(401, m.sign_in_required())
-        await accounts.removePlayer(host.id)
-        await hostChanged(host.id)
-        redirect(303, host.allowsPlayback ? "/host" : "/auth/allow-playback?to=host")
-    },
     start: ({ locals }) => start(locals),
     /** "Host a session" on the start page, when nothing is left to ask; else on to the steps. */
     now: async ({ locals }) => {

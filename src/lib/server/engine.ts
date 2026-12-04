@@ -191,20 +191,14 @@ export function createEngine({
     }
 
     /**
-     * The host's player, else the host. Throws `PlaybackNotAllowed` when that account has not
-     * allowed playback (a host signs in without it), so Spotify is not even asked.
+     * The host's account, which plays. Throws `PlaybackNotAllowed` when it has not allowed
+     * playback (it signed in before sign-ins asked for it), so Spotify is not even asked.
      */
     async function playingAccount(hostId: string): Promise<string> {
-        const columns = { id: true, scope: true } as const
-        const account =
-            (await db.query.spotifyAccount.findFirst({
-                columns,
-                where: eq(spotifyAccount.playerOf, hostId),
-            })) ??
-            (await db.query.spotifyAccount.findFirst({
-                columns,
-                where: eq(spotifyAccount.id, hostId),
-            }))
+        const account = await db.query.spotifyAccount.findFirst({
+            columns: { id: true, scope: true },
+            where: eq(spotifyAccount.id, hostId),
+        })
         if (!account || !allowsPlayback(account.scope)) throw new PlaybackNotAllowed()
         return account.id
     }

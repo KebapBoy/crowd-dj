@@ -21,13 +21,10 @@
     let {
         inbox,
         allowed,
-        player = null,
     }: {
         inbox: InboxView
-        /** Whether the account that holds it still allows crowd-dj to read and change it. */
+        /** Whether the host's account still allows crowd-dj to read and change it. */
         allowed: boolean
-        /** The name of the player, for an inbox in its account. */
-        player?: string | null
     } = $props()
 
     let forgetOpen = $state(false)
@@ -57,12 +54,7 @@
         </p>
     {/if}
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div class="grid gap-0.5 text-sm text-muted-foreground">
-            {#if inbox.inPlayer}
-                <p>{m.inbox_in_player({ name: player ?? "" })}</p>
-            {/if}
-            <p>{synced}</p>
-        </div>
+        <p class="text-sm text-muted-foreground">{synced}</p>
         <Button
             href={inbox.spotifyUrl}
             target="_blank"
@@ -120,12 +112,7 @@
 
     <div class="flex flex-col gap-2 sm:flex-row">
         {#if !allowed}
-            <Button
-                href={inbox.inPlayer
-                    ? `${resolve("/auth/allow-inbox")}?player=1`
-                    : resolve("/auth/allow-inbox")}
-                class={touch}
-            >
+            <Button href={resolve("/auth/allow-inbox")} class={touch}>
                 <ShieldCheckIcon data-icon="inline-start" />
                 {m.inbox_allow_again()}
             </Button>

@@ -49,14 +49,12 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
     const elsewhere = locals.profile && !member ? await sessions.current(locals.profile.id) : null
 
     const host = await accounts.get(session.hostId)
-    const player = await accounts.player(session.hostId)
     const isHost = locals.account?.id === session.hostId
     const profile = locals.profile
     return {
         session: {
             id: session.id,
             hostName: accountName(host),
-            playingName: accountName(player ?? host),
             joinUrl: `${url.origin}/s/${session.id}`,
             origin: url.host,
             mode: session.mode,
@@ -113,9 +111,9 @@ async function skipFailure(session: Session, result: Exclude<SkipResult, "ok">) 
 
 /** Tells about a problem of the playing account with a request. */
 async function playerFailure(session: Session, problem: PlayerProblem) {
-    const player = (await accounts.player(session.hostId)) ?? (await accounts.get(session.hostId))
+    const host = await accounts.get(session.hostId)
     return fail(problem === "busy" ? 503 : 502, {
-        error: problemMessage(problem, accountName(player)),
+        error: problemMessage(problem, accountName(host)),
     })
 }
 
