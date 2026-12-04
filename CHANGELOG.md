@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The start page shows at a glance what crowd-dj is for: a short pitch and a made-up queue in which the turns go round, the track that plays marked with the logo moving like a level meter. **My profile** appears in the header only once you have a profile (by joining or hosting); before that, its address leads to the start page.
+- The choices on the start page say what they need: joining no Spotify account, hosting a Spotify Premium account. Finding a session (QR code and code) and the Spotify sign-in of hosting (with the allowlist notice) sit side by side on larger screens, so nothing needs scrolling, and the code fits on narrow phones.
 - A guided start: the start page asks whether you want to **join** or **host** a session and leads you through it step by step. Joining asks who you are the first time, then for the session: scan the QR code with the camera right in the page, or type in a six-digit code. Hosting leads through the Spotify sign-in, where the music plays (your own account or a player, asked only until you have decided) and starting the session, which **Host a session** does right away once all that is set; the sign-in steps at Spotify come back to these steps. Each question offers its answers as large tiles to pick.
 - **Invite** shows a six-digit code with the QR code. It only works while an invitation showing it is open, and the next invitation shows a new one.
 

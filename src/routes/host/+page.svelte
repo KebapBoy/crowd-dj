@@ -66,13 +66,16 @@
                 {#if data.refused === "signin"}
                     {@render warning(m.signin_refused())}
                 {/if}
-                <ActionPanel icon={UserRoundIcon} text={m.host_intro()}>
-                    <Button href={toHost("/auth/login")} class="h-11 sm:h-9">
-                        <LogInIcon data-icon="inline-start" />
-                        {m.sign_in_spotify()}
-                    </Button>
-                </ActionPanel>
-                <AllowlistNotice />
+                <!-- Side by side from tablets on, so the allowlist needs no scrolling -->
+                <div class="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-center md:gap-6">
+                    <ActionPanel icon={UserRoundIcon} text={m.host_intro()}>
+                        <Button href={toHost("/auth/login")} class="h-11 sm:h-9">
+                            <LogInIcon data-icon="inline-start" />
+                            {m.sign_in_spotify()}
+                        </Button>
+                    </ActionPanel>
+                    <AllowlistNotice />
+                </div>
             </Card.Content>
         </Card.Root>
     {:else if data.step === "player" && data.account}

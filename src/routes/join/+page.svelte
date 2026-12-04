@@ -98,19 +98,22 @@
                 <Card.Title><h2>{m.join_find_heading()}</h2></Card.Title>
                 <Card.Description>{m.join_find_intro()}</Card.Description>
             </Card.Header>
-            <Card.Content class="flex flex-col gap-4">
-                <QrScanner onresult={scanned} />
-                <div class="flex items-center gap-3 text-sm text-muted-foreground">
-                    <span class="h-px flex-1 bg-border"></span>
+            <!-- Side by side from tablets on, so the code needs no scrolling -->
+            <Card.Content class="flex flex-col gap-4 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-6">
+                <QrScanner onresult={scanned} class="md:max-w-64 md:justify-self-center" />
+                <div
+                    class="flex items-center gap-3 text-sm text-muted-foreground md:flex-col md:self-stretch"
+                >
+                    <span class="h-px flex-1 bg-border md:h-auto md:w-px"></span>
                     {m.join_or()}
-                    <span class="h-px flex-1 bg-border"></span>
+                    <span class="h-px flex-1 bg-border md:h-auto md:w-px"></span>
                 </div>
                 <form
                     method="POST"
                     action="?/find"
                     bind:this={codeForm}
                     use:enhance={finding}
-                    class="flex flex-col items-center gap-3"
+                    class="flex flex-col items-center gap-3 md:self-center"
                 >
                     <Label for="join-code">{m.join_code()}</Label>
                     <OtpInput.Root
@@ -126,12 +129,13 @@
                         aria-invalid={invalid || undefined}
                         aria-describedby={invalid ? "join-code-error" : undefined}
                         onValueCommit={submitCode}
+                        class="gap-1 sm:gap-2"
                     >
                         <OtpInput.Group>
                             {#each [0, 1, 2] as index (index)}
                                 <OtpInput.Slot
                                     {index}
-                                    class="size-12 text-xl sm:size-11"
+                                    class="size-11 text-xl"
                                     aria-invalid={invalid || undefined}
                                 />
                             {/each}
@@ -141,7 +145,7 @@
                             {#each [3, 4, 5] as index (index)}
                                 <OtpInput.Slot
                                     {index}
-                                    class="size-12 text-xl sm:size-11"
+                                    class="size-11 text-xl"
                                     aria-invalid={invalid || undefined}
                                 />
                             {/each}

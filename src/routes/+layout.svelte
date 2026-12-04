@@ -42,18 +42,19 @@
             {__APP_VERSION__}
         </span>
         <div class="ml-auto flex items-center gap-1">
-            <Button
-                href={resolve("/profile")}
-                variant="ghost"
-                class="h-11 max-w-40 gap-1.5 px-3 sm:h-9 sm:px-2.5"
-                aria-label={m.profile_title()}
-                title={m.profile_title()}
-            >
-                <UserRoundIcon class="size-5 sm:size-4" />
-                {#if data.profile}
+            <!-- Only once there is a profile: joining or hosting makes one -->
+            {#if data.profile}
+                <Button
+                    href={resolve("/profile")}
+                    variant="ghost"
+                    class="h-11 max-w-40 gap-1.5 px-3 sm:h-9 sm:px-2.5"
+                    aria-label={m.profile_title()}
+                    title={m.profile_title()}
+                >
+                    <UserRoundIcon class="size-5 sm:size-4" />
                     <span class="hidden truncate sm:inline">{data.profile.name}</span>
-                {/if}
-            </Button>
+                </Button>
+            {/if}
             <LocaleSwitch />
             <ThemeToggle />
         </div>

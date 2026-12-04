@@ -9,13 +9,16 @@
     /**
      * One answer to the question of a step, as a large tile: picking it goes on, as a link or as a
      * button (that submits), or as the trigger of the AlertDialog around it (`confirm`) when the
-     * answer needs a confirmation. `selected` marks the answer that holds now. Answers sit side by
-     * side in a grid (`grid grid-cols-2 gap-3`).
+     * answer needs a confirmation. `selected` marks the answer that holds now; `note` says at the
+     * bottom what the answer needs (`noteIcon` in front of it). Answers sit side by side in a grid
+     * (`grid grid-cols-2 gap-3`).
      */
     let {
         icon: Icon,
         title,
         text,
+        note,
+        noteIcon: NoteIcon,
         selected = false,
         confirm = false,
         class: className,
@@ -24,6 +27,8 @@
         icon: Component<{ class?: string; "aria-hidden"?: "true" }>
         title: string
         text?: string
+        note?: string
+        noteIcon?: Component<{ class?: string; "aria-hidden"?: "true" }>
         selected?: boolean
         confirm?: boolean
         class?: string
@@ -43,6 +48,14 @@
     <span class="text-base font-semibold">{title}</span>
     {#if text}
         <span class="text-sm font-normal text-muted-foreground">{text}</span>
+    {/if}
+    {#if note}
+        <span class="mt-auto flex items-start gap-1.5 pt-1 text-xs font-medium text-foreground">
+            {#if NoteIcon}
+                <NoteIcon class="mt-px size-3.5 shrink-0 text-primary" aria-hidden="true" />
+            {/if}
+            {note}
+        </span>
     {/if}
     {#if selected}
         <span class="absolute top-3 right-3">
