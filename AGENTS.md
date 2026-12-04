@@ -109,7 +109,7 @@ The devcontainer signs commits but cannot push: push on the host with `dev-kit-h
 ### Spotify
 
 - Respect the [platform limits](docs/concept.md#spotify-platform-limits): never re-stream audio, never call removed endpoints, look tracks up one at a time and cache them, poll only while a session plays.
-- Show cover art and metadata with anything that plays (`track-card.svelte`), and with everything shown from Spotify (tracks, albums, artists, playlists) a link back as its icon (`spotify-link.svelte`, `spotify-icon.svelte`).
+- Show cover art and metadata with anything that plays (`track-card.svelte`), and with everything shown from Spotify (tracks, albums, artists, playlists) a link back as its icon (`spotify-link.svelte`, `spotify-icon.svelte`). The icon in `src/lib/assets/spotify/` comes from their brand assets and is never altered.
 - Don't keep content from Spotify indefinitely: what references a track keeps it, and `retention.ts` has to know every table that does.
 - Calls that participants cause go through the rate limits; after a 429 respect `Retry-After`.
 - Never use "Spotify" in the app's name.
