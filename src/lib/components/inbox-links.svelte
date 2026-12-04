@@ -26,7 +26,7 @@
         target="_blank"
         rel="noopener noreferrer"
         variant="outline"
-        class="h-11 w-full sm:h-8 sm:w-fit"
+        class="h-11 w-full gap-3 px-3 has-data-[icon=inline-start]:pl-3 sm:w-fit"
     >
         <SpotifyIcon data-icon="inline-start" />
         {m.inbox_open_invite()}

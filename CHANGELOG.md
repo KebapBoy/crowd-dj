@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Titles, artists and albums are shown in full, wrapping where they are long, and covers and artist pictures are shown whole with slightly rounded corners, as Spotify's design guidelines ask.
 - Deleting the Spotify connection also unlinks every profile from that account, also one linked by a pasted profile link.
 - Old data is deleted, as Spotify's terms ask: wishes, plays and votes 30 days after their session ended, and cached tracks that nothing uses after 30 days. Cached tracks still in use are looked up again while a session is open, and one that no longer exists in Spotify leaves the pools.
 - Links to Spotify show Spotify's icon, and everything shown from Spotify has one: besides tracks also albums and artists in the search, and the track in the card of the session you are in.

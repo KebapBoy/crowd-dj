@@ -174,13 +174,13 @@
                     onclick={() => openAlbum(album.id)}
                 >
                     <span
-                        class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-md bg-muted text-muted-foreground"
+                        class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-[4px] bg-muted lg:rounded-[8px] text-muted-foreground"
                     >
                         {#if album.coverUrl}
                             <img
                                 src={album.coverUrl}
                                 alt=""
-                                class="size-full object-cover"
+                                class="size-full object-contain"
                                 loading="lazy"
                             />
                         {:else}
@@ -188,8 +188,8 @@
                         {/if}
                     </span>
                     <span class="grid min-w-0 flex-1 gap-0.5">
-                        <span class="truncate font-medium">{album.name}</span>
-                        <span class="truncate text-sm text-muted-foreground">
+                        <span class="break-words font-medium">{album.name}</span>
+                        <span class="break-words text-sm text-muted-foreground">
                             {[
                                 showArtists ? list(album.artists) : "",
                                 album.year ?? "",
@@ -251,20 +251,20 @@
                     onclick={() => openArtist(artist.id, artist.name)}
                 >
                     <span
-                        class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-muted text-muted-foreground"
+                        class="grid size-12 shrink-0 place-items-center overflow-hidden rounded-[4px] bg-muted lg:rounded-[8px] text-muted-foreground"
                     >
                         {#if artist.imageUrl}
                             <img
                                 src={artist.imageUrl}
                                 alt=""
-                                class="size-full object-cover"
+                                class="size-full object-contain"
                                 loading="lazy"
                             />
                         {:else}
                             <MicVocalIcon class="size-5" />
                         {/if}
                     </span>
-                    <span class="min-w-0 flex-1 truncate font-medium">{artist.name}</span>
+                    <span class="min-w-0 flex-1 break-words font-medium">{artist.name}</span>
                     <ChevronRightIcon class="size-4 shrink-0 text-muted-foreground" />
                 </button>
                 <SpotifyLink href={artist.spotifyUrl} title={artist.name} />
@@ -370,9 +370,9 @@
         {:else if view?.kind === "album"}
             <section class="flex flex-col gap-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="grid min-w-0 gap-0.5">
-                        <h3 class="truncate font-semibold">{view.album.name}</h3>
-                        <p class="truncate text-sm text-muted-foreground">
+                    <div class="grid min-w-0 flex-1 gap-0.5">
+                        <h3 class="font-semibold break-words">{view.album.name}</h3>
+                        <p class="text-sm break-words text-muted-foreground">
                             {[list(view.album.artists), view.album.year ?? ""]
                                 .filter(Boolean)
                                 .join(" · ")}
@@ -391,7 +391,7 @@
             {@const artist = view}
             <section class="flex flex-col gap-3">
                 <div class="flex items-center justify-between gap-3">
-                    <h3 class="truncate font-semibold">{artist.name}</h3>
+                    <h3 class="font-semibold break-words">{artist.name}</h3>
                     <SpotifyLink href={spotifyUrl("artist", artist.id)} title={artist.name} />
                 </div>
                 <div class="flex flex-col gap-2">

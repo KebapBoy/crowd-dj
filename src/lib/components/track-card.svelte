@@ -67,7 +67,7 @@
 <div class={cn("flex min-w-0 items-center gap-3", size === "lg" && "gap-4", className)}>
     <div
         class={cn(
-            "grid shrink-0 place-items-center overflow-hidden rounded-md bg-muted text-muted-foreground",
+            "grid shrink-0 place-items-center overflow-hidden rounded-[4px] bg-muted text-muted-foreground lg:rounded-[8px]",
             size === "lg" ? "size-24 sm:size-32" : "size-12",
         )}
     >
@@ -75,7 +75,7 @@
             <img
                 src={track.coverUrl}
                 alt={m.track_cover({ album: track.album })}
-                class="size-full object-cover"
+                class="size-full object-contain"
                 loading="lazy"
             />
         {:else}
@@ -83,8 +83,8 @@
         {/if}
     </div>
     <div class="grid min-w-0 flex-1 gap-0.5">
-        <p class={cn("truncate font-medium", size === "lg" && "text-lg")}>{track.title}</p>
-        <p class="truncate text-sm text-muted-foreground">
+        <p class={cn("font-medium break-words", size === "lg" && "text-lg")}>{track.title}</p>
+        <p class="text-sm break-words text-muted-foreground">
             {#each artistParts as part, i (i)}
                 {@const id = part.index >= 0 ? track.artistIds?.[part.index] : undefined}
                 {#if onArtist && id}
@@ -112,7 +112,7 @@
             {/if}
         </p>
         {#if size === "lg" && !showAlbum}
-            <p class="truncate text-sm text-muted-foreground">{track.album}</p>
+            <p class="text-sm break-words text-muted-foreground">{track.album}</p>
         {/if}
         {@render note?.()}
     </div>
