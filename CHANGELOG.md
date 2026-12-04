@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **My account** is part of **My profile** now: one page, under the person icon at the top, holds your name, your Spotify link, the personal link and your pool, and for hosts the sign-in, the inbox and deleting the Spotify connection. The address `/account` is gone.
 - Anyone can sign in with Spotify on **My profile** to host sessions. The page and the steps of hosting point out first, highlighted, that only accounts on the allowlist of the installation's Spotify app can sign in, and when Spotify refuses an account, the page says why and what to do instead of showing an error page.
 - **Breaking:** one Spotify account per host. You sign in with the account that plays your sessions, your own or another one such as the speaker's, and that one sign-in allows playback: there is no separate player to connect any more, and no second sign-in to let your own account play. To play through another account, sign in with it.
-- Hosts choose their profile name like everyone else: signing in without a profile starts with the account's name, a profile you had keeps its name, and you can change it on **My profile**.
+- Hosts choose their profile name like everyone else: signing in without a profile starts with the account's name, a profile you had keeps its name, and you can change it on **My profile** or right in the step that starts the session.
 - **Delete my account** is now **Delete Spotify connection** and says that your profile and your pool stay; afterwards you stay on **My profile**.
 
 ### Removed

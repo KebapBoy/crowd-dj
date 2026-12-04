@@ -10,12 +10,15 @@
     import ActionPanel from "#lib/components/action-panel.svelte"
     import AllowlistNotice from "#lib/components/allowlist-notice.svelte"
     import GuidedPage from "#lib/components/guided-page.svelte"
+    import NameForm from "#lib/components/name-form.svelte"
     import WizardSteps from "#lib/components/wizard-steps.svelte"
     import * as Alert from "#lib/components/ui/alert/index.js"
     import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js"
     import { Button } from "#lib/components/ui/button/index.js"
     import * as Card from "#lib/components/ui/card/index.js"
+    import { toast } from "#lib/components/ui/toast/index.js"
     import { m } from "#lib/paraglide/messages.js"
+    import type { SubmitFunction } from "$app/forms"
     import type { PageProps } from "./$types"
 
     let { data, form }: PageProps = $props()
@@ -30,6 +33,15 @@
     const signinText = $derived(
         data.host ? m.host_signin_again({ name: hostName }) : m.host_signin_intro(),
     )
+
+    const named: SubmitFunction =
+        () =>
+        async ({ result, update }) => {
+            if (result.type === "success") toast.success(m.profile_renamed())
+            if (result.type === "failure" && result.data?.tooManyProfiles)
+                toast.error(m.profile_too_many())
+            await update({ reset: false })
+        }
 </script>
 
 {#snippet warning(text: string)}
@@ -96,14 +108,14 @@
                         <CircleCheckIcon class="size-4 shrink-0 text-primary" />
                         {m.host_plays({ name: hostName })}
                     </p>
-                    {#if data.profile}
-                        <p class="text-sm text-muted-foreground">
-                            {m.host_appears_as({ name: data.profile.name })}
-                            <a href={resolve("/profile")} class="underline underline-offset-4">
-                                {m.host_change_name()}
-                            </a>
-                        </p>
-                    {/if}
+                    <form method="POST" action="?/name" use:enhance={named}>
+                        <NameForm
+                            name={data.profile?.name ?? ""}
+                            label={m.host_appears_as()}
+                            invalid={form?.invalidName}
+                            submit={m.save()}
+                        />
+                    </form>
                     {#if form?.startError}
                         {@render warning(form.startError)}
                     {/if}

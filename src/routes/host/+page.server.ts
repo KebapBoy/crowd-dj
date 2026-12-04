@@ -1,7 +1,8 @@
 import { error, fail, redirect } from "@sveltejs/kit"
 import { readyToPlay } from "#lib/server/accounts.ts"
-import { sessions } from "#lib/server/app.ts"
-import { currentSession, hostChoice, leftSession } from "#lib/server/guards.ts"
+import { profiles, sessions, setProfileCookie } from "#lib/server/app.ts"
+import { currentSession, hostChoice, leftSession, mayCreateProfile } from "#lib/server/guards.ts"
+import { normalizeName } from "#lib/server/profiles.ts"
 import { m } from "#lib/paraglide/messages.js"
 import type { Actions, PageServerLoad } from "./$types"
 
@@ -49,6 +50,18 @@ async function start(locals: App.Locals) {
 
 export const actions: Actions = {
     start: ({ locals }) => start(locals),
+    /** The name the host appears as in the session (a new profile, if the browser has none). */
+    name: async ({ request, locals, cookies, getClientAddress }) => {
+        const name = normalizeName((await request.formData()).get("name"))
+        if (!name) return fail(400, { invalidName: true })
+        if (locals.profile) await profiles.rename(locals.profile.id, name)
+        else {
+            if (!mayCreateProfile(getClientAddress)) return fail(429, { tooManyProfiles: true })
+            const { token } = await profiles.create(name)
+            setProfileCookie(cookies, token)
+        }
+        return { renamed: true }
+    },
     /** "Host a session" on the start page, when nothing is left to ask; else on to the steps. */
     now: async ({ locals }) => {
         if ((await hostChoice(locals)).does !== "start") redirect(303, "/host")

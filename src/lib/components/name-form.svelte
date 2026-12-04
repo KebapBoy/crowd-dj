@@ -8,13 +8,14 @@
     /** The fields for a participant's name, inside a form of the page. */
     let {
         name = "",
+        label = m.profile_name(),
         invalid = false,
         submit,
-    }: { name?: string; invalid?: boolean; submit: string } = $props()
+    }: { name?: string; label?: string; invalid?: boolean; submit: string } = $props()
 </script>
 
 <div class="flex flex-col gap-2">
-    <Label for="profile-name">{m.profile_name()}</Label>
+    <Label for="profile-name">{label}</Label>
     <div class="flex flex-col gap-2 sm:flex-row">
         <Input
             id="profile-name"
