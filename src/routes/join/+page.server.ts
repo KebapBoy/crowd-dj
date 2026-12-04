@@ -8,14 +8,15 @@ import type { Actions, PageServerLoad } from "./$types"
 /**
  * Joining in steps: who you are (`who`, only without a profile; a name changes on "My profile"),
  * then which session (`find`, by QR code or join code). The session page itself does the joining,
- * so a scanned link and a typed code end up the same way.
+ * so a scanned link and a typed code end up the same way. Someone in a session has to leave it
+ * first.
  */
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
     // Holds the session the visitor is in, whose id lets anyone in: never kept by a cache
     setHeaders({ "cache-control": "private, no-store" })
     return {
         step: locals.profile ? "find" : "who",
-        current: await currentSession(locals.profile),
+        current: await currentSession(locals),
     }
 }
 

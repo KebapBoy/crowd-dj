@@ -1,4 +1,4 @@
-import { fail, redirect } from "@sveltejs/kit"
+import { error, fail, redirect } from "@sveltejs/kit"
 import {
     accounts,
     catalog,
@@ -18,8 +18,8 @@ import {
 import { isSpotifyId } from "#lib/server/catalog.ts"
 import {
     catalogCall,
+    currentSession,
     hostSession,
-    leftSession,
     mayChange,
     mayCreateProfile,
     memberSession,
@@ -38,15 +38,15 @@ import type { Actions, PageServerLoad } from "./$types"
 export const load: PageServerLoad = async ({ params, locals, url }) => {
     const session = await openSession(params.id)
     await sessions.touch(session.id)
-    // The first visit joins; after leaving, or while in another session, only joining on purpose
-    // does (and leaves the other one)
-    if (locals.profile && (await sessions.join(session.id, locals.profile.id)))
+    // The first visit joins; after leaving only joining on purpose does. While in another session,
+    // or hosting one, nothing does
+    const other = await currentSession(locals, session.id)
+    if (!other && locals.profile && (await sessions.join(session.id, locals.profile.id)))
         sessionChanged(session.id)
     const membership = locals.profile
         ? await sessions.membership(session.id, locals.profile.id)
         : null
     const member = membership === "member"
-    const elsewhere = locals.profile && !member ? await sessions.current(locals.profile.id) : null
 
     const host = await accounts.get(session.hostId)
     const isHost = locals.account?.id === session.hostId
@@ -62,16 +62,15 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
             ...limitsOf(session),
         },
         isHost,
+        /** Whether the host started the session with this profile, signed in now or not. */
+        isHostProfile: !!profile && session.hostProfileId === profile.id,
         profile,
         /** Whether the profile is in the session; false after it left or before it joined. */
         member,
         /** Whether the profile left the session (and may join again). */
         left: membership === "left",
-        /** The other session the visitor is in, which joining this one leaves. */
-        elsewhere: elsewhere && {
-            id: elsewhere.id,
-            hostName: accountName(await accounts.get(elsewhere.hostId)),
-        },
+        /** The other session the visitor is in, which comes to an end before joining this one. */
+        elsewhere: member ? null : other,
         playing: await playing.view(session, { profileId: profile?.id ?? null, isHost, member }),
         members: member ? await sessions.members(session.id) : [],
         wishes: member && profile ? await wishes.list(session.id, profile.id) : [],
@@ -128,12 +127,11 @@ export const actions: Actions = {
     /** A visitor without a profile picks a name and joins; one who left joins again. */
     join: async ({ params, request, locals, cookies, getClientAddress }) => {
         const session = await openSession(params.id)
+        const inAnother = () => fail(409, { error: m.session_leave_first_title() })
+        if (await currentSession(locals, session.id)) return inAnother()
         if (locals.profile) {
-            // Joining may leave another session, which reloads its pages too
             if (!mayChange(locals.profile.id)) return fail(429, { error: m.session_too_many() })
-            // In one session at a time: joining this one leaves the other
-            const left = await sessions.enter(session.id, locals.profile.id)
-            for (const other of left) await leftSession(other, locals.account?.id ?? null)
+            if (!(await sessions.enter(session.id, locals.profile.id))) return inAnother()
             sessionChanged(session.id)
             return
         }
@@ -146,15 +144,15 @@ export const actions: Actions = {
         sessionChanged(session.id)
     },
     /**
-     * A participant leaves: no more turns until they open the session again. The host's leaving
-     * ends the session when they say so (`end=true`) or when nobody is left.
+     * A participant leaves: no more turns until they join again. The host cannot leave their own
+     * session, only end it.
      */
-    leave: async ({ params, request, locals }) => {
+    leave: async ({ params, locals }) => {
         const { session, profile } = await memberSession(params.id, locals)
+        if (session.hostId === locals.account?.id) error(403, m.error_request())
         if (!mayChange(profile.id)) return fail(429, { error: m.session_too_many() })
-        const end = (await request.formData()).get("end") === "true"
-        await sessions.leave(session.id, profile.id)
-        await leftSession(session, locals.account?.id ?? null, { end })
+        if (!(await sessions.leave(session.id, profile.id))) error(403, m.error_request())
+        sessionChanged(session.id)
         redirect(303, "/")
     },
     end: async ({ params, locals }) => {

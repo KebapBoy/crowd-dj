@@ -10,10 +10,10 @@
     import ActionPanel from "#lib/components/action-panel.svelte"
     import AllowlistNotice from "#lib/components/allowlist-notice.svelte"
     import GuidedPage from "#lib/components/guided-page.svelte"
+    import LeaveFirst from "#lib/components/leave-first.svelte"
     import NameForm from "#lib/components/name-form.svelte"
     import WizardSteps from "#lib/components/wizard-steps.svelte"
     import * as Alert from "#lib/components/ui/alert/index.js"
-    import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js"
     import { Button } from "#lib/components/ui/button/index.js"
     import * as Card from "#lib/components/ui/card/index.js"
     import { toast } from "#lib/components/ui/toast/index.js"
@@ -23,8 +23,12 @@
 
     let { data, form }: PageProps = $props()
 
-    let leaveOpen = $state(false)
     let busy = $state(false)
+
+    /** A session that comes first; their own, signed out, they sign in for here. */
+    const first = $derived(
+        data.elsewhere && (!data.elsewhere.own || data.elsewhere.signedIn) ? data.elsewhere : null,
+    )
 
     const steps = [m.host_signin_heading(), m.host_start_heading()]
     const current = $derived(["signin", "start"].indexOf(data.step))
@@ -67,7 +71,9 @@
         <WizardSteps {steps} {current} back={resolve("/")} />
     {/snippet}
 
-    {#if data.step === "signin"}
+    {#if first}
+        <LeaveFirst session={first} />
+    {:else if data.step === "signin"}
         <Card.Root>
             <Card.Header>
                 <Card.Title><h2>{m.host_signin_heading()}</h2></Card.Title>
@@ -119,11 +125,6 @@
                     {#if form?.startError}
                         {@render warning(form.startError)}
                     {/if}
-                    {#if data.elsewhere}
-                        <p class="text-sm text-muted-foreground">
-                            {m.host_start_leaves({ host: data.elsewhere.hostName })}
-                        </p>
-                    {/if}
                 </Card.Content>
             {/if}
             <Card.Footer class="flex-col gap-2 sm:flex-row">
@@ -132,53 +133,6 @@
                         <PlayIcon data-icon="inline-start" />
                         {m.session_open()}
                     </Button>
-                {:else if data.elsewhere}
-                    <AlertDialog.Root bind:open={leaveOpen}>
-                        <AlertDialog.Trigger class={touch}>
-                            <PlayIcon data-icon="inline-start" />
-                            {m.session_start()}
-                        </AlertDialog.Trigger>
-                        <AlertDialog.Content>
-                            <AlertDialog.Header>
-                                <AlertDialog.Title>
-                                    {m.host_start_leaves_title({
-                                        host: data.elsewhere.hostName,
-                                    })}
-                                </AlertDialog.Title>
-                                <AlertDialog.Description>
-                                    {m.host_start_leaves({ host: data.elsewhere.hostName })}
-                                </AlertDialog.Description>
-                            </AlertDialog.Header>
-                            <form
-                                method="POST"
-                                action="?/start"
-                                use:enhance={() => {
-                                    busy = true
-                                    return async ({ update }) => {
-                                        busy = false
-                                        leaveOpen = false
-                                        await update()
-                                    }
-                                }}
-                            >
-                                <AlertDialog.Footer>
-                                    <AlertDialog.Cancel type="button" class="h-11 sm:h-8">
-                                        {m.cancel()}
-                                    </AlertDialog.Cancel>
-                                    <Button
-                                        type="submit"
-                                        data-agent-confirm={m.agent_confirm_join_leave({
-                                            host: data.elsewhere.hostName,
-                                        })}
-                                        class="h-11 sm:h-8"
-                                        disabled={busy}
-                                    >
-                                        {m.session_start()}
-                                    </Button>
-                                </AlertDialog.Footer>
-                            </form>
-                        </AlertDialog.Content>
-                    </AlertDialog.Root>
                 {:else}
                     <form
                         method="POST"

@@ -1,6 +1,7 @@
 <script lang="ts">
     import CircleCheckIcon from "@lucide/svelte/icons/circle-check"
     import CrownIcon from "@lucide/svelte/icons/crown"
+    import LockIcon from "@lucide/svelte/icons/lock"
     import PlayIcon from "@lucide/svelte/icons/play"
     import { enhance } from "$app/forms"
     import { resolve } from "$app/paths"
@@ -14,6 +15,10 @@
     let { data }: PageProps = $props()
 
     let starting = $state(false)
+
+    /** Everyone is in one session at a time: it comes to an end before joining or hosting. */
+    const blocked = $derived(!!data.current)
+    const blockedNote = $derived(data.current?.own ? m.start_end_first() : m.start_leave_first())
 
     /** The pitch around the app's name, which is highlighted. */
     const MARK = "\u0000"
@@ -48,7 +53,7 @@
     <section class="flex flex-col gap-3">
         <h2 class="text-lg font-medium">{m.start_choose()}</h2>
         <div class="grid grid-cols-2 gap-3">
-            <!-- Someone in a session goes back to it first -->
+            <!-- Someone in a session goes back to it -->
             {#if data.current}
                 <Choice
                     href={resolve("/s/[id]", { id: data.current.id })}
@@ -62,14 +67,24 @@
                 />
             {/if}
             <Choice
-                href={resolve("/join")}
+                href={blocked ? undefined : resolve("/join")}
+                disabled={blocked}
                 icon={flows.join.icon}
                 title={flows.join.title()}
                 text={m.start_join_text()}
-                note={m.start_join_note()}
-                noteIcon={CircleCheckIcon}
+                note={blocked ? blockedNote : m.start_join_note()}
+                noteIcon={blocked ? LockIcon : CircleCheckIcon}
             />
-            {#if data.host.does === "start"}
+            {#if blocked}
+                <Choice
+                    disabled
+                    icon={flows.host.icon}
+                    title={flows.host.title()}
+                    text={m.start_host_text()}
+                    note={blockedNote}
+                    noteIcon={LockIcon}
+                />
+            {:else if data.startsAtOnce}
                 <!-- Starting changes things, so it is a form and never a link -->
                 <form
                     method="POST"
@@ -91,13 +106,6 @@
                         text={m.start_host_now_text()}
                     />
                 </form>
-            {:else if data.host.does === "open"}
-                <Choice
-                    href={resolve("/s/[id]", { id: data.host.session })}
-                    icon={flows.host.icon}
-                    title={flows.host.title()}
-                    text={m.session_running()}
-                />
             {:else}
                 <Choice
                     href={resolve("/host")}

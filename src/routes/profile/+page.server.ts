@@ -48,7 +48,7 @@ export const load: PageServerLoad = async ({ locals, cookies, url, setHeaders })
         pool: locals.profile ? await pools.list(locals.profile.id) : [],
         /** Tracks the person added to an inbox that are not in their pool yet. */
         poolWaiting: locals.profile ? await inboxes.waiting(locals.profile.id) : [],
-        current: await currentSession(locals.profile),
+        current: await currentSession(locals),
         refused: refused === "signin" ? refused : null,
         hosting: locals.account ? await hosting(locals.account) : null,
     }

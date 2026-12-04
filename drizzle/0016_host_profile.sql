@@ -1,0 +1,1 @@
+ALTER TABLE `session` ADD `host_profile_id` text REFERENCES profile(id) ON DELETE set null;

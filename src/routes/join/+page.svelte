@@ -2,8 +2,8 @@
     import { enhance } from "$app/forms"
     import { goto } from "$app/navigation"
     import { resolve } from "$app/paths"
-    import BackToSession from "#lib/components/back-to-session.svelte"
     import GuidedPage from "#lib/components/guided-page.svelte"
+    import LeaveFirst from "#lib/components/leave-first.svelte"
     import NameForm from "#lib/components/name-form.svelte"
     import QrScanner from "#lib/components/qr-scanner.svelte"
     import WizardSteps from "#lib/components/wizard-steps.svelte"
@@ -76,7 +76,9 @@
         <WizardSteps {steps} current={data.step === "who" ? 0 : 1} back={resolve("/")} />
     {/snippet}
 
-    {#if data.step === "who"}
+    {#if data.current}
+        <LeaveFirst session={data.current} />
+    {:else if data.step === "who"}
         <section class="flex flex-col gap-3">
             <div class="flex flex-col gap-1">
                 <h2 class="text-lg font-medium">{m.join_who_heading()}</h2>
@@ -92,7 +94,6 @@
             <p class="text-sm text-muted-foreground">{m.join_other_device()}</p>
         </section>
     {:else}
-        <BackToSession session={data.current} />
         <Card.Root>
             <Card.Header>
                 <Card.Title><h2>{m.join_find_heading()}</h2></Card.Title>

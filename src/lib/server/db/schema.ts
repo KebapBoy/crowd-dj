@@ -74,6 +74,13 @@ export const session = sqliteTable(
         hostId: text("host_id")
             .notNull()
             .references(() => spotifyAccount.id, { onDelete: "cascade" }),
+        /**
+         * The profile the host started the session with: it cannot leave it, signed in or not.
+         * Null when it was started without one.
+         */
+        hostProfileId: text("host_profile_id").references(() => profile.id, {
+            onDelete: "set null",
+        }),
         mode: text("mode", { enum: ["wishes_first", "pool_only", "wishes_only"] })
             .notNull()
             .default("wishes_first"),

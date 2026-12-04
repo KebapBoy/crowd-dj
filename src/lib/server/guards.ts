@@ -4,11 +4,9 @@ import {
     actionRateLimit,
     catalogRateLimit,
     codeRateLimit,
-    engine,
     events,
     inboxes,
     profileRateLimit,
-    sessionChanged,
     sessions,
 } from "./app"
 import { readyToPlay } from "./accounts"
@@ -98,23 +96,6 @@ export function triedWrongCode(getClientAddress: () => string) {
 }
 
 /**
- * The profile left the session (on purpose, or by joining another one). When it was the host's
- * own and nobody is left, or the host asked for it (`end`), the session ends for everyone; else its
- * pages show who is still there.
- */
-export async function leftSession(
-    left: { id: string; hostId: string },
-    accountId: string | null,
-    { end = false }: { end?: boolean } = {},
-) {
-    if (left.hostId === accountId && (end || (await sessions.members(left.id)).length === 0)) {
-        await sessions.end(left.id)
-        engine.stop(left.id)
-        events.publish(left.id)
-    } else sessionChanged(left.id)
-}
-
-/**
  * Creates the host's inbox in their Spotify account, in the visitor's language; failures turn into
  * errors with a text for them.
  */
@@ -175,25 +156,34 @@ export async function catalogCall<T>(
     }
 }
 
-/** The open session the visitor's profile is in, with its host's name, for a way back to it. */
-export async function currentSession(profile: { id: string } | null) {
-    const current = profile && (await sessions.current(profile.id))
-    return current && { id: current.id, hostName: accountName(await accounts.get(current.hostId)) }
+/**
+ * The open session the visitor is in, other than `except`: the one their profile is in, or else
+ * the one they host, which they cannot leave, only end. While there is one, they can neither join
+ * nor host another.
+ */
+export async function currentSession(locals: App.Locals, except?: string) {
+    const joined = locals.profile && (await sessions.current(locals.profile.id))
+    const current =
+        joined && joined.id !== except
+            ? joined
+            : locals.account && (await sessions.openOfHost(locals.account.id))
+    if (!current || current.id === except) return null
+    const signedIn = current.hostId === locals.account?.id
+    return {
+        id: current.id,
+        hostName: accountName(await accounts.get(current.hostId)),
+        /** Whether the visitor hosts it, and whether they are signed in to end it. */
+        own: signedIn || (!!locals.profile && current.hostProfileId === locals.profile.id),
+        signedIn,
+    }
 }
 
 /**
- * What "Host a session" on the start page does: with nothing left to ask, it opens the signed-in
- * host's running session (`open`) or starts one right away (`start`). Otherwise it leads through
- * the steps (`steps`): where the music plays and signing in with that account (again, when its
- * sign-in ended or it does not allow playback yet), or starting, which asks before leaving another
- * session.
+ * Whether "Host a session" on the start page starts one right away: with nothing left to ask.
+ * Otherwise it leads through the steps: signing in with the account the music plays through (again,
+ * when its sign-in ended or it does not allow playback yet), or saying that the session the visitor
+ * is in comes first.
  */
-export async function hostChoice(locals: App.Locals) {
-    const steps = { does: "steps" } as const
-    const host = locals.account
-    if (!host) return steps
-    const running = await sessions.openOfHost(host.id)
-    if (running) return { does: "open", session: running.id } as const
-    if (!readyToPlay(host)) return steps
-    return (await currentSession(locals.profile)) ? steps : ({ does: "start" } as const)
+export async function startsAtOnce(locals: App.Locals) {
+    return !!locals.account && readyToPlay(locals.account) && !(await currentSession(locals))
 }

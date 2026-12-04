@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, lt, ne, sql } from "drizzle-orm"
+import { and, asc, desc, eq, exists, inArray, isNull, lt, notExists, sql } from "drizzle-orm"
 import { randomId } from "./crypto"
 import type { Database } from "./db/open"
 import {
@@ -135,6 +135,20 @@ export function createSessions({ db, now = () => new Date() }: { db: Database; n
     /** Open sessions without a sign of life for too long; a visit meanwhile keeps them open. */
     const idle = () => and(isNull(session.endedAt), lt(session.activeAt, idleSince()))
 
+    /**
+     * Inserts a membership unless the profile is in another open session: it is in one at a time.
+     * One statement, so two requests at once cannot join two sessions.
+     */
+    const insertMember = (sessionId: string, profileId: string) => sql`
+        insert into session_member (session_id, profile_id, joined_at)
+        select ${sessionId}, ${profileId}, ${now().getTime()}
+        where not exists (
+            select 1 from session_member m
+            join session s on s.id = m.session_id
+            where m.profile_id = ${profileId} and m.session_id != ${sessionId}
+                and m.left_at is null and s.ended_at is null
+        )`
+
     async function end(sessionId: string, reason: "host" | "idle") {
         await db
             .update(session)
@@ -221,70 +235,62 @@ export function createSessions({ db, now = () => new Date() }: { db: Database; n
 
         /**
          * Joins the profile to the session on its first visit; true when it was not in it yet. One
-         * that left stays out, and so does one that is in another open session: a profile is in
-         * one session at a time, and only joining on purpose leaves the other (see `enter`).
+         * that left stays out (see `enter`), and so does one that is in another open session.
          */
         async join(sessionId: string, profileId: string): Promise<boolean> {
-            // One statement, so two visits at once cannot join two sessions
-            const result = await db.run(sql`
-                insert into session_member (session_id, profile_id, joined_at)
-                select ${sessionId}, ${profileId}, ${now().getTime()}
-                where not exists (
-                    select 1 from session_member m
-                    join session s on s.id = m.session_id
-                    where m.profile_id = ${profileId} and m.session_id != ${sessionId}
-                        and m.left_at is null and s.ended_at is null
-                )
+            const result = await db.run(sql`${insertMember(sessionId, profileId)}
                 on conflict do nothing`)
             return result.rowsAffected > 0
         },
 
         /**
-         * Joins on purpose, also after leaving; the profile's turns start again. It leaves the
-         * other open sessions it is in, which are returned.
+         * Joins on purpose, also after leaving; the profile's turns start again. False when it is
+         * in another open session, which it has to leave first.
          */
-        async enter(
-            sessionId: string,
-            profileId: string,
-        ): Promise<{ id: string; hostId: string }[]> {
-            const at = now()
-            const elsewhere = and(
-                eq(sessionMember.profileId, profileId),
-                ne(sessionMember.sessionId, sessionId),
-                isNull(sessionMember.leftAt),
-                inArray(
-                    sessionMember.sessionId,
-                    db.select({ id: session.id }).from(session).where(isNull(session.endedAt)),
-                ),
-            )
-            // A batch is atomic, so a profile never ends up in two sessions
-            const [left] = await db.batch([
-                db
-                    .select({ id: session.id, hostId: session.hostId })
-                    .from(sessionMember)
-                    .innerJoin(session, eq(session.id, sessionMember.sessionId))
-                    .where(elsewhere),
-                db.update(sessionMember).set({ leftAt: at }).where(elsewhere),
-                db
-                    .insert(sessionMember)
-                    .values({ sessionId, profileId, joinedAt: at })
-                    .onConflictDoUpdate({
-                        target: [sessionMember.sessionId, sessionMember.profileId],
-                        set: { joinedAt: at, leftAt: null },
-                    }),
-            ])
-            return left
+        async enter(sessionId: string, profileId: string): Promise<boolean> {
+            const result = await db.run(sql`${insertMember(sessionId, profileId)}
+                on conflict (session_id, profile_id)
+                do update set joined_at = excluded.joined_at, left_at = null`)
+            return result.rowsAffected > 0
+        },
+
+        /**
+         * Remembers the profile the host started their session with; the first one stays. Only a
+         * member counts.
+         */
+        async claim(sessionId: string, profileId: string) {
+            await db
+                .update(session)
+                .set({ hostProfileId: profileId })
+                .where(
+                    and(
+                        open(sessionId),
+                        isNull(session.hostProfileId),
+                        exists(
+                            db
+                                .select({ id: sessionMember.profileId })
+                                .from(sessionMember)
+                                .where(member(sessionId, profileId)),
+                        ),
+                    ),
+                )
         },
 
         /**
          * Leaves the session: the profile's turns end and its open wishes no longer play (they come
          * back when it joins again). Visits no longer join it; only `rejoin` does.
+         * False when nothing was left; the profile of the host never leaves (see `claim`).
          */
-        async leave(sessionId: string, profileId: string) {
-            await db
+        async leave(sessionId: string, profileId: string): Promise<boolean> {
+            const hosted = db
+                .select({ id: session.id })
+                .from(session)
+                .where(and(eq(session.id, sessionId), eq(session.hostProfileId, profileId)))
+            const result = await db
                 .update(sessionMember)
                 .set({ leftAt: now() })
-                .where(member(sessionId, profileId))
+                .where(and(member(sessionId, profileId), notExists(hosted)))
+            return result.rowsAffected > 0
         },
 
         /** Whether the profile is in the session, left it, or never joined. */
@@ -318,11 +324,17 @@ export function createSessions({ db, now = () => new Date() }: { db: Database; n
 
         /**
          * The open session the profile is in (has not left); a profile is in one at a time (see
-         * `enter`), and of ones joined before that rule, the newest.
+         * `join`), and of ones joined before that rule, the newest.
          */
-        async current(profileId: string): Promise<{ id: string; hostId: string } | null> {
+        async current(
+            profileId: string,
+        ): Promise<Pick<Session, "id" | "hostId" | "hostProfileId"> | null> {
             const [row] = await db
-                .select({ id: session.id, hostId: session.hostId })
+                .select({
+                    id: session.id,
+                    hostId: session.hostId,
+                    hostProfileId: session.hostProfileId,
+                })
                 .from(sessionMember)
                 .innerJoin(session, eq(session.id, sessionMember.sessionId))
                 .where(

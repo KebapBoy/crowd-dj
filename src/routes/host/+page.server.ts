@@ -1,7 +1,7 @@
 import { error, fail, redirect } from "@sveltejs/kit"
 import { readyToPlay } from "#lib/server/accounts.ts"
 import { profiles, sessions, setProfileCookie } from "#lib/server/app.ts"
-import { currentSession, hostChoice, leftSession, mayCreateProfile } from "#lib/server/guards.ts"
+import { currentSession, mayCreateProfile, startsAtOnce } from "#lib/server/guards.ts"
 import { normalizeName } from "#lib/server/profiles.ts"
 import { m } from "#lib/paraglide/messages.js"
 import type { Actions, PageServerLoad } from "./$types"
@@ -19,19 +19,21 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     const hosting = host ? await sessions.openOfHost(host.id) : null
     // A running session is there to open, whatever plays it
     const step = hosting || (host && readyToPlay(host)) ? "start" : "signin"
-    const current = await currentSession(locals.profile)
     return {
         step,
         host,
         /** The host's open session, if one runs. */
         hosting: hosting?.id ?? null,
-        /** Another session the host is in, which starting their own leaves. */
-        elsewhere: current && current.id !== hosting?.id ? current : null,
+        /** Another session the visitor is in, which they have to leave before hosting. */
+        elsewhere: await currentSession(locals, hosting?.id),
         refused,
     }
 }
 
-/** Starts the host's session (or opens the one that runs) and joins it, leaving any other. */
+/**
+ * Starts the host's session (or opens the one that runs) and joins it; not while in another
+ * session.
+ */
 async function start(locals: App.Locals) {
     const host = locals.account
     if (!host) error(401, m.sign_in_required())
@@ -40,11 +42,17 @@ async function start(locals: App.Locals) {
         return fail(409, {
             startError: m.session_start_expired({ name: host.displayName ?? host.id }),
         })
-    const session = await sessions.start(host.id)
-    if (locals.profile) {
-        const left = await sessions.enter(session.id, locals.profile.id)
-        for (const other of left) await leftSession(other, host.id)
+    const inAnother = () => fail(409, { startError: m.session_leave_first_title() })
+    const current = locals.profile && (await sessions.current(locals.profile.id))
+    if (current && current.hostId !== host.id) return inAnother()
+    const running = await sessions.openOfHost(host.id)
+    const session = running ?? (await sessions.start(host.id))
+    if (locals.profile && !(await sessions.enter(session.id, locals.profile.id))) {
+        // Joined another session meanwhile: no session starts
+        if (!running) await sessions.end(session.id)
+        return inAnother()
     }
+    if (!running && locals.profile) await sessions.claim(session.id, locals.profile.id)
     redirect(303, `/s/${session.id}`)
 }
 
@@ -64,7 +72,7 @@ export const actions: Actions = {
     },
     /** "Host a session" on the start page, when nothing is left to ask; else on to the steps. */
     now: async ({ locals }) => {
-        if ((await hostChoice(locals)).does !== "start") redirect(303, "/host")
+        if (!(await startsAtOnce(locals))) redirect(303, "/host")
         return start(locals)
     },
 }

@@ -11,6 +11,7 @@
     import { resolve } from "$app/paths"
     import InboxLinks from "#lib/components/inbox-links.svelte"
     import JoinCode from "#lib/components/join-code.svelte"
+    import LeaveFirst from "#lib/components/leave-first.svelte"
     import NameForm from "#lib/components/name-form.svelte"
     import NowPlaying from "#lib/components/now-playing.svelte"
     import PoolList from "#lib/components/pool-list.svelte"
@@ -39,15 +40,13 @@
     let membersOpen = $state(false)
     let tab = $state("wishes")
     let busy = $state(false)
-    let joinOpen = $state(false)
     let inviteOpen = $state(false)
 
-    /** Joins with the visitor's profile (again after leaving, or leaving another session). */
+    /** Joins with the visitor's profile (again after leaving). */
     const joining: SubmitFunction = () => {
         busy = true
         return async ({ result, update }) => {
             busy = false
-            joinOpen = false
             if (result.type === "success")
                 toast.success(data.left ? m.session_rejoined() : m.session_joined())
             else toast.error(m.action_failed())
@@ -63,8 +62,8 @@
         pool: data.pool,
     }))
     const openWishes = $derived(data.wishes.filter((wish) => !wish.playedAt).length)
-    /** The host is the only one in the session: leaving ends it. */
-    const hostAlone = $derived(data.members.length <= 1)
+    /** The host cannot leave their session, signed in or not. */
+    const hosts = $derived(data.isHost || data.isHostProfile)
     const canWish = $derived(states.canWish)
     const canPool = $derived(states.canPool)
 
@@ -229,17 +228,21 @@
                                 {/each}
                             </ul>
                         {/if}
-                        <Button
-                            variant="destructive"
-                            class="h-11 w-full sm:h-8"
-                            onclick={() => {
-                                membersOpen = false
-                                leaveOpen = true
-                            }}
-                        >
-                            <LogOutIcon data-icon="inline-start" />
-                            {m.session_leave()}
-                        </Button>
+                        {#if data.isHostProfile && !data.isHost}
+                            <p class="text-sm text-muted-foreground">{m.session_end_signin()}</p>
+                        {:else if !hosts}
+                            <Button
+                                variant="destructive"
+                                class="h-11 w-full sm:h-8"
+                                onclick={() => {
+                                    membersOpen = false
+                                    leaveOpen = true
+                                }}
+                            >
+                                <LogOutIcon data-icon="inline-start" />
+                                {m.session_leave()}
+                            </Button>
+                        {/if}
                     </Popover.Content>
                 </Popover.Root>
             {/if}
@@ -270,22 +273,12 @@
         </div>
     </div>
 
-    {#if data.member}
+    {#if data.member && !hosts}
         <AlertDialog.Root bind:open={leaveOpen}>
             <AlertDialog.Content>
                 <AlertDialog.Header>
-                    <AlertDialog.Title>
-                        {data.isHost && hostAlone ? m.session_end_title() : m.session_leave_title()}
-                    </AlertDialog.Title>
-                    <AlertDialog.Description>
-                        {#if !data.isHost}
-                            {m.session_leave_hint()}
-                        {:else if hostAlone}
-                            {m.session_leave_host_alone_hint()}
-                        {:else}
-                            {m.session_leave_hint()} {m.session_leave_host_hint()}
-                        {/if}
-                    </AlertDialog.Description>
+                    <AlertDialog.Title>{m.session_leave_title()}</AlertDialog.Title>
+                    <AlertDialog.Description>{m.session_leave_hint()}</AlertDialog.Description>
                 </AlertDialog.Header>
                 <form
                     method="POST"
@@ -305,52 +298,15 @@
                         <AlertDialog.Cancel type="button" class="h-11 sm:h-8">
                             {m.cancel()}
                         </AlertDialog.Cancel>
-                        {#if !data.isHost}
-                            <Button
-                                type="submit"
-                                variant="destructive"
-                                data-agent-confirm={m.agent_confirm_session_leave()}
-                                class="h-11 sm:h-8"
-                                disabled={busy}
-                            >
-                                {m.session_leave()}
-                            </Button>
-                        {:else if hostAlone}
-                            <Button
-                                type="submit"
-                                name="end"
-                                value="true"
-                                variant="destructive"
-                                data-agent-confirm={m.agent_confirm_session_leave_end()}
-                                class="h-11 sm:h-8"
-                                disabled={busy}
-                            >
-                                {m.session_leave_and_end()}
-                            </Button>
-                        {:else}
-                            <Button
-                                type="submit"
-                                name="end"
-                                value="false"
-                                variant="outline"
-                                data-agent-confirm={m.agent_confirm_session_leave()}
-                                class="h-11 sm:h-8"
-                                disabled={busy}
-                            >
-                                {m.session_leave_only()}
-                            </Button>
-                            <Button
-                                type="submit"
-                                name="end"
-                                value="true"
-                                variant="destructive"
-                                data-agent-confirm={m.agent_confirm_session_end()}
-                                class="h-11 sm:h-8"
-                                disabled={busy}
-                            >
-                                {m.session_end()}
-                            </Button>
-                        {/if}
+                        <Button
+                            type="submit"
+                            variant="destructive"
+                            data-agent-confirm={m.agent_confirm_session_leave()}
+                            class="h-11 sm:h-8"
+                            disabled={busy}
+                        >
+                            {m.session_leave()}
+                        </Button>
                     </AlertDialog.Footer>
                 </form>
             </AlertDialog.Content>
@@ -366,7 +322,9 @@
         />
     {/if}
 
-    {#if !data.profile}
+    {#if data.elsewhere}
+        <LeaveFirst session={data.elsewhere} />
+    {:else if !data.profile}
         <Card.Root>
             <Card.Header>
                 <Card.Title><h2>{m.session_join_heading()}</h2></Card.Title>
@@ -399,58 +357,12 @@
                     {data.left ? m.session_left_intro() : m.session_join_profile_intro()}
                 </Card.Description>
             </Card.Header>
-            {#if data.elsewhere}
-                <Card.Content>
-                    <p class="text-sm text-muted-foreground">
-                        {m.session_join_leaves({ host: data.elsewhere.hostName })}
-                    </p>
-                </Card.Content>
-            {/if}
             <Card.Footer>
-                {#if data.elsewhere}
-                    {@const host = data.elsewhere.hostName}
-                    <AlertDialog.Root bind:open={joinOpen}>
-                        <AlertDialog.Trigger class="h-11 w-full sm:h-8 sm:w-auto">
-                            {label}
-                        </AlertDialog.Trigger>
-                        <AlertDialog.Content>
-                            <AlertDialog.Header>
-                                <AlertDialog.Title>
-                                    {m.session_join_leaves_title({ host })}
-                                </AlertDialog.Title>
-                                <AlertDialog.Description>
-                                    {m.session_join_leaves({ host })}
-                                </AlertDialog.Description>
-                            </AlertDialog.Header>
-                            <form method="POST" action="?/join" use:enhance={joining}>
-                                <AlertDialog.Footer>
-                                    <AlertDialog.Cancel type="button" class="h-11 sm:h-8">
-                                        {m.cancel()}
-                                    </AlertDialog.Cancel>
-                                    <Button
-                                        type="submit"
-                                        data-agent-confirm={m.agent_confirm_join_leave({ host })}
-                                        class="h-11 sm:h-8"
-                                        disabled={busy}
-                                    >
-                                        {label}
-                                    </Button>
-                                </AlertDialog.Footer>
-                            </form>
-                        </AlertDialog.Content>
-                    </AlertDialog.Root>
-                {:else}
-                    <form
-                        method="POST"
-                        action="?/join"
-                        class="w-full sm:w-auto"
-                        use:enhance={joining}
-                    >
-                        <Button type="submit" class="h-11 w-full sm:h-8 sm:w-auto" disabled={busy}>
-                            {label}
-                        </Button>
-                    </form>
-                {/if}
+                <form method="POST" action="?/join" class="w-full sm:w-auto" use:enhance={joining}>
+                    <Button type="submit" class="h-11 w-full sm:h-8 sm:w-auto" disabled={busy}>
+                        {label}
+                    </Button>
+                </form>
             </Card.Footer>
         </Card.Root>
     {:else}

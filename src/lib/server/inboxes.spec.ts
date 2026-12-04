@@ -149,7 +149,8 @@ describe("inboxes", () => {
         await inboxes.syncOpen()
         expect(await inboxes.importFor("ana")).toEqual([])
         expect(await poolOf(eve.id)).toEqual([])
-        // Joined, the next look imports
+        // Joined, after leaving the other, the next look imports
+        await sessions.leave(other.id, eve.id)
         await sessions.enter(session.id, eve.id)
         await inboxes.syncOpen()
         expect(await poolOf(eve.id)).toEqual([ID(1)])

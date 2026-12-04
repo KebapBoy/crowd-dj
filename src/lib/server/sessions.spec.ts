@@ -111,20 +111,45 @@ describe("sessions", () => {
         // A visit to another session does not join it ...
         expect(await sessions.join(second.id, alex.profile.id)).toBe(false)
         expect(await sessions.membership(second.id, alex.profile.id)).toBeNull()
-        expect(await sessions.current(alex.profile.id)).toEqual({ id: first.id, hostId: "host" })
-        // ... joining on purpose does, and leaves the first one
-        expect(await sessions.enter(second.id, alex.profile.id)).toEqual([
-            { id: first.id, hostId: "host" },
-        ])
+        expect(await sessions.current(alex.profile.id)).toMatchObject({
+            id: first.id,
+            hostId: "host",
+        })
+        // ... and neither does joining on purpose, until it left the first one
+        expect(await sessions.enter(second.id, alex.profile.id)).toBe(false)
+        expect(await sessions.membership(first.id, alex.profile.id)).toBe("member")
+        expect(await sessions.membership(second.id, alex.profile.id)).toBeNull()
+        await sessions.leave(first.id, alex.profile.id)
+        expect(await sessions.enter(second.id, alex.profile.id)).toBe(true)
+        expect(await sessions.current(alex.profile.id)).toMatchObject({
+            id: second.id,
+            hostId: "other",
+        })
+        // Going back to the first one needs leaving again
+        expect(await sessions.enter(first.id, alex.profile.id)).toBe(false)
         expect(await sessions.membership(first.id, alex.profile.id)).toBe("left")
-        expect(await sessions.current(alex.profile.id)).toEqual({ id: second.id, hostId: "other" })
-        expect(await sessions.enter(second.id, alex.profile.id)).toEqual([])
         // An ended session does not keep anyone out of another
         await sessions.end(second.id)
         expect(await sessions.current(alex.profile.id)).toBeNull()
-        const third = await sessions.start("other")
-        expect(await sessions.join(third.id, alex.profile.id)).toBe(true)
+        expect(await sessions.enter(first.id, alex.profile.id)).toBe(true)
         expect(await sessions.current("nobody")).toBeNull()
+    })
+
+    it("never lets the profile of the host leave", async () => {
+        const { id } = await sessions.start("host")
+        const alex = await profiles.create("Alex")
+        const sam = await profiles.create("Sam")
+        // Only a member is remembered, and the first one stays
+        await sessions.claim(id, alex.profile.id)
+        expect((await sessions.get(id))?.hostProfileId).toBeNull()
+        await sessions.join(id, alex.profile.id)
+        await sessions.join(id, sam.profile.id)
+        await sessions.claim(id, alex.profile.id)
+        await sessions.claim(id, sam.profile.id)
+        expect((await sessions.get(id))?.hostProfileId).toBe(alex.profile.id)
+        expect(await sessions.leave(id, alex.profile.id)).toBe(false)
+        expect(await sessions.membership(id, alex.profile.id)).toBe("member")
+        expect(await sessions.leave(id, sam.profile.id)).toBe(true)
     })
 
     it("stores settings and keeps the vote thresholds while voting is off", async () => {
