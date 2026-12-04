@@ -7,7 +7,9 @@
     import { resolve } from "$app/paths"
     import Choice from "#lib/components/choice.svelte"
     import GuidedPage from "#lib/components/guided-page.svelte"
+    import SessionSummary from "#lib/components/session-summary.svelte"
     import TurnDemo from "#lib/components/turn-demo.svelte"
+    import { Button } from "#lib/components/ui/button/index.js"
     import { flows } from "#lib/flows.ts"
     import { m } from "#lib/paraglide/messages.js"
     import type { PageProps } from "./$types"
@@ -55,16 +57,21 @@
         <div class="grid grid-cols-2 gap-3">
             <!-- Someone in a session goes back to it -->
             {#if data.current}
-                <Choice
-                    href={resolve("/s/[id]", { id: data.current.id })}
-                    icon={PlayIcon}
-                    title={m.start_current_title()}
-                    text={data.current.own
-                        ? m.session_running()
-                        : m.start_current_guest({ host: data.current.hostName })}
-                    selected
-                    class="col-span-2 min-h-0 sm:min-h-0"
-                />
+                {@const current = data.current}
+                <SessionSummary session={current} class="col-span-2 ring-primary">
+                    {#snippet title()}
+                        <h3>{m.start_current_title()}</h3>
+                    {/snippet}
+                    {#snippet action()}
+                        <Button
+                            href={resolve("/s/[id]", { id: current.id })}
+                            class="h-11 w-full sm:h-9 sm:w-auto"
+                        >
+                            <PlayIcon data-icon="inline-start" />
+                            {m.session_open()}
+                        </Button>
+                    {/snippet}
+                </SessionSummary>
             {/if}
             <Choice
                 href={blocked ? undefined : resolve("/join")}

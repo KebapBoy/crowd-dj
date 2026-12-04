@@ -1,7 +1,7 @@
 import { error, fail, redirect } from "@sveltejs/kit"
 import { readyToPlay } from "#lib/server/accounts.ts"
 import { profiles, sessions, setProfileCookie } from "#lib/server/app.ts"
-import { currentSession, mayCreateProfile, startsAtOnce } from "#lib/server/guards.ts"
+import { currentSessionSummary, mayCreateProfile, startsAtOnce } from "#lib/server/guards.ts"
 import { normalizeName } from "#lib/server/profiles.ts"
 import { m } from "#lib/paraglide/messages.js"
 import type { Actions, PageServerLoad } from "./$types"
@@ -25,7 +25,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
         /** The host's open session, if one runs. */
         hosting: hosting?.id ?? null,
         /** Another session the visitor is in, which they have to leave before hosting. */
-        elsewhere: await currentSession(locals, hosting?.id),
+        elsewhere: await currentSessionSummary(locals, hosting?.id),
         refused,
     }
 }

@@ -6,6 +6,7 @@ import {
     codeRateLimit,
     events,
     inboxes,
+    playing,
     profileRateLimit,
     sessions,
 } from "./app"
@@ -177,6 +178,32 @@ export async function currentSession(locals: App.Locals, except?: string) {
         signedIn,
     }
 }
+
+/** The names a session's summary shows at most. */
+const SUMMARY_NAMES = 3
+
+/**
+ * `currentSession` with what the pages show of it: the track that plays, the names of the first
+ * others who take part and how many more there are. Others than the visitor and the host, whom the
+ * sentence around the names stands for. Only the visitor's own session, so nobody else learns who
+ * is in it.
+ */
+export async function currentSessionSummary(locals: App.Locals, except?: string) {
+    const current = await currentSession(locals, except)
+    if (!current) return null
+    const hostProfileId = (await sessions.get(current.id))?.hostProfileId
+    const others = (await sessions.members(current.id)).filter(
+        (member) => member.id !== locals.profile?.id && member.id !== hostProfileId,
+    )
+    return {
+        ...current,
+        track: await playing.track(current.id),
+        names: others.slice(0, SUMMARY_NAMES).map((member) => member.name),
+        more: Math.max(0, others.length - SUMMARY_NAMES),
+    }
+}
+
+export type SessionSummary = NonNullable<Awaited<ReturnType<typeof currentSessionSummary>>>
 
 /**
  * Whether "Host a session" on the start page starts one right away: with nothing left to ask.

@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm"
+import { and, eq, isNotNull, isNull } from "drizzle-orm"
 import { trackView, type TrackView } from "./catalog"
 import type { Database } from "./db/open"
 import { play, profile, track, type Playback, type Session } from "./db/schema"
@@ -89,6 +89,23 @@ export function createPlayingView({
     }
 
     return {
+        /** The session's track that plays, without whose turn it is. */
+        async track(sessionId: string): Promise<TrackView | null> {
+            const [row] = await db
+                .select({ track })
+                .from(play)
+                .innerJoin(track, eq(track.id, play.trackId))
+                .where(
+                    and(
+                        eq(play.sessionId, sessionId),
+                        isNotNull(play.startedAt),
+                        isNull(play.endedAt),
+                    ),
+                )
+                .limit(1)
+            return row ? trackView(row.track) : null
+        },
+
         /** The session's music as a viewer sees it. */
         async view(session: Session, viewer: Viewer): Promise<PlayingView> {
             const viewerId = viewer.profileId

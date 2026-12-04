@@ -1,6 +1,11 @@
 import { fail, redirect } from "@sveltejs/kit"
 import { joinCodes, profiles, sessions, setProfileCookie } from "#lib/server/app.ts"
-import { currentSession, mayCreateProfile, mayTryCode, triedWrongCode } from "#lib/server/guards.ts"
+import {
+    currentSessionSummary,
+    mayCreateProfile,
+    mayTryCode,
+    triedWrongCode,
+} from "#lib/server/guards.ts"
 import { normalizeName } from "#lib/server/profiles.ts"
 import { sessionIdOf } from "#lib/session-links.ts"
 import type { Actions, PageServerLoad } from "./$types"
@@ -16,7 +21,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
     setHeaders({ "cache-control": "private, no-store" })
     return {
         step: locals.profile ? "find" : "who",
-        current: await currentSession(locals),
+        current: await currentSessionSummary(locals),
     }
 }
 

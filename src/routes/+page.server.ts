@@ -1,4 +1,4 @@
-import { currentSession, startsAtOnce } from "#lib/server/guards.ts"
+import { currentSessionSummary, startsAtOnce } from "#lib/server/guards.ts"
 import type { PageServerLoad } from "./$types"
 
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
@@ -10,6 +10,6 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
          * The session the visitor is in or hosts: the start page leads there, and joining and
          * hosting are disabled meanwhile.
          */
-        current: await currentSession(locals),
+        current: await currentSessionSummary(locals),
     }
 }

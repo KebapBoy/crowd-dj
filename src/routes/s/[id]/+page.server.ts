@@ -19,6 +19,7 @@ import { isSpotifyId } from "#lib/server/catalog.ts"
 import {
     catalogCall,
     currentSession,
+    currentSessionSummary,
     hostSession,
     mayChange,
     mayCreateProfile,
@@ -70,7 +71,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
         /** Whether the profile left the session (and may join again). */
         left: membership === "left",
         /** The other session the visitor is in, which comes to an end before joining this one. */
-        elsewhere: member ? null : other,
+        elsewhere: member || !other ? null : await currentSessionSummary(locals, session.id),
         playing: await playing.view(session, { profileId: profile?.id ?? null, isHost, member }),
         members: member ? await sessions.members(session.id) : [],
         wishes: member && profile ? await wishes.list(session.id, profile.id) : [],

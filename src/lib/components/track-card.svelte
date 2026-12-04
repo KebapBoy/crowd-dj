@@ -29,6 +29,7 @@
         size = "default",
         class: className,
         showAlbum = false,
+        spotifyLink = true,
         onArtist,
         onAlbum,
         actions,
@@ -40,6 +41,8 @@
         class?: string
         /** Shows the album after the artists. */
         showAlbum?: boolean
+        /** Off where the card only says what plays. */
+        spotifyLink?: boolean
         /** Makes each artist whose ID is known a button that calls this. */
         onArtist?: (id: string, name: string) => void
         /** Makes the album a button that calls this, when its ID is known. */
@@ -117,17 +120,19 @@
         {/if}
         {@render note?.()}
     </div>
-    <Button
-        href={track.spotifyUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        variant="ghost"
-        size="icon"
-        class="size-11 shrink-0 sm:size-9"
-        aria-label={m.track_open_spotify({ title: track.title })}
-        title={m.track_open_spotify({ title: track.title })}
-    >
-        <ExternalLinkIcon />
-    </Button>
+    {#if spotifyLink}
+        <Button
+            href={track.spotifyUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            variant="ghost"
+            size="icon"
+            class="size-11 shrink-0 sm:size-9"
+            aria-label={m.track_open_spotify({ title: track.title })}
+            title={m.track_open_spotify({ title: track.title })}
+        >
+            <ExternalLinkIcon />
+        </Button>
+    {/if}
     {@render actions?.()}
 </div>

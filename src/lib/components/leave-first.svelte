@@ -1,31 +1,29 @@
 <script lang="ts">
     import BackToSession from "#lib/components/back-to-session.svelte"
-    import * as Card from "#lib/components/ui/card/index.js"
+    import SessionSummaryCard from "#lib/components/session-summary.svelte"
     import { m } from "#lib/paraglide/messages.js"
+    import type { SessionSummary } from "#lib/server/guards.ts"
 
     /**
      * Instead of joining or hosting while the visitor is in a session: they leave that one first,
      * or end it as its host (`own`), on its page.
      */
-    let {
-        session,
-    }: { session: { id: string; hostName: string; own: boolean; signedIn: boolean } } = $props()
+    let { session }: { session: SessionSummary } = $props()
 
-    const text = $derived(
+    const hint = $derived(
         !session.own
-            ? m.session_leave_first({ host: session.hostName })
+            ? m.session_leave_first()
             : session.signedIn
               ? m.session_end_first()
               : m.session_end_first_signin(),
     )
 </script>
 
-<Card.Root>
-    <Card.Header>
-        <Card.Title><h2>{m.session_leave_first_title()}</h2></Card.Title>
-        <Card.Description>{text}</Card.Description>
-    </Card.Header>
-    <Card.Footer>
+<SessionSummaryCard {session} {hint}>
+    {#snippet title()}
+        <h2>{m.session_leave_first_title()}</h2>
+    {/snippet}
+    {#snippet action()}
         <BackToSession {session} />
-    </Card.Footer>
-</Card.Root>
+    {/snippet}
+</SessionSummaryCard>
