@@ -60,6 +60,8 @@ export const profile = sqliteTable("profile", {
      */
     spotifyVerifiedUntil: integer("spotify_verified_until", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    /** Last use by a browser, to the day; a profile unused for long is deleted. */
+    lastSeenAt: integer("last_seen_at", { mode: "timestamp_ms" }),
 })
 
 /**

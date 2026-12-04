@@ -97,6 +97,7 @@ const handleProfile: Handle = async ({ event, resolve }) => {
     const token = cookies.get(PROFILE_COOKIE)
     locals.profile = token ? await profiles.forToken(token) : null
     if (token && !locals.profile) cookies.delete(PROFILE_COOKIE, { path: "/" })
+    if (locals.profile) await profiles.seen(locals.profile.id)
     if (locals.account) {
         if (!locals.profile && mayCreateProfile(event.getClientAddress)) {
             const created = await profiles.create(spotifyProfileName(locals.account))

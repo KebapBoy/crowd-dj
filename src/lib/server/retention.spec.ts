@@ -1,9 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { migrateDatabase } from "./db/migrate"
 import { openDatabase, type Database } from "./db/open"
-import { play, poolItem, spotifyAccount, track, wish } from "./db/schema"
+import { play, poolItem, profile, skipVote, spotifyAccount, track, wish } from "./db/schema"
 import { createProfiles } from "./profiles"
-import { createRetention, KEEP_MS, REFRESH_PER_ROUND, TRACK_MISSES } from "./retention"
+import {
+    createRetention,
+    KEEP_MS,
+    PROFILE_UNUSED_MS,
+    REFRESH_PER_ROUND,
+    TRACK_MISSES,
+} from "./retention"
 import { createSessions } from "./sessions"
 import type { SpotifyTrack } from "./spotify/api"
 
@@ -73,6 +79,55 @@ describe("expiry", () => {
         later(KEEP_MS - 1000)
         await retention().expire()
         expect(await tracks()).toEqual(["fresh"])
+    })
+})
+
+describe("profiles", () => {
+    const names = async () => (await db.select().from(profile)).map((row) => row.name).sort()
+
+    it("go after long without use, but not while they are in an open session", async () => {
+        const profiles = createProfiles({ db, now: () => now })
+        const { profile: sam } = await profiles.create("Sam")
+        const { profile: kim } = await profiles.create("Kim")
+        const { id } = await sessions.start("host")
+        await sessions.join(id, sam.id)
+        later(PROFILE_UNUSED_MS - 1000)
+        await profiles.seen(kim.id)
+        later(PROFILE_UNUSED_MS + 1000)
+        await sessions.touch(id)
+        await retention().expire()
+        expect(await names()).toEqual(["Kim", "Sam"])
+        await sessions.end(id)
+        await retention().expire()
+        expect(await names()).toEqual(["Kim"])
+    })
+
+    it("can be deleted with all that is theirs, unless they host an open session", async () => {
+        const profiles = createProfiles({ db, now: () => now })
+        const { id } = await sessions.start("host")
+        await sessions.join(id, profileId)
+        await sessions.claim(id, profileId)
+        await addTrack("song")
+        await db.insert(poolItem).values({ profileId, trackId: "song", addedAt: now })
+        await db
+            .insert(wish)
+            .values({ id: "w", sessionId: id, profileId, trackId: "song", createdAt: now })
+        await db.insert(play).values({
+            id: "p",
+            sessionId: id,
+            trackId: "song",
+            profileId,
+            wishId: "w",
+            queuedAt: now,
+        })
+        await db.insert(skipVote).values({ playId: "p", profileId, createdAt: now })
+        expect(await profiles.remove(profileId)).toBe(false)
+        await sessions.end(id)
+        expect(await profiles.remove(profileId)).toBe(true)
+        for (const table of [poolItem, wish, skipVote])
+            expect(await db.select().from(table)).toEqual([])
+        expect(await db.select().from(play)).toMatchObject([{ profileId: null, wishId: null }])
+        expect((await sessions.get(id))?.hostProfileId).toBeNull()
     })
 })
 

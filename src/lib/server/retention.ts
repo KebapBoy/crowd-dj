@@ -6,6 +6,8 @@ import type { SpotifyApi } from "./spotify/api"
 const DAY_MS = 24 * 60 * 60 * 1000
 /** How long data from Spotify and what happened in an ended session are kept. */
 export const KEEP_MS = 30 * DAY_MS
+/** A profile no browser used for this long is deleted. */
+export const PROFILE_UNUSED_MS = 365 * DAY_MS
 /** Tracks looked up again per round (a minute): few, since the quota is shared. */
 export const REFRESH_PER_ROUND = 5
 /** Lookups in a row that must not find a track before it counts as gone from Spotify. */
@@ -53,12 +55,26 @@ export function createRetention({
 
     return {
         /**
-         * Deletes the wishes and plays (with their votes) of sessions that ended a while ago, then
-         * the tracks nothing uses that have not been looked up for as long.
+         * Deletes profiles unused for long (not while they are in an open session or host one), the
+         * wishes and plays (with their votes) of sessions that ended a while ago, then the tracks
+         * nothing uses that have not been looked up for as long.
          */
         async expire() {
             const old = sql`select id from session where ended_at < ${cutoff()}`
+            const unused = now().getTime() - PROFILE_UNUSED_MS
             await db.batch([
+                db.run(sql`
+                    delete from profile
+                    where coalesce(last_seen_at, created_at) < ${unused}
+                    and not exists (
+                        select 1 from session_member m join session s on s.id = m.session_id
+                        where m.profile_id = profile.id and m.left_at is null
+                            and s.ended_at is null
+                    )
+                    and not exists (
+                        select 1 from session s
+                        where s.host_profile_id = profile.id and s.ended_at is null
+                    )`),
                 db.run(sql`delete from play where session_id in (${old})`),
                 db.run(sql`delete from wish where session_id in (${old})`),
                 db.run(sql`delete from track where fetched_at < ${cutoff()} and not ${used}`),

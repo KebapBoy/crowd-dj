@@ -35,6 +35,7 @@
 
     let removing = $state<string | null>(null)
     let deleteOpen = $state(false)
+    let profileDeleteOpen = $state(false)
     let busy = $state(false)
 
     async function remove(id: string) {
@@ -285,6 +286,58 @@
             <Card.Content>
                 <PoolList pool={data.pool} waiting={data.poolWaiting} trackActions={removeButton} />
             </Card.Content>
+        </Card.Root>
+    {/if}
+
+    {#if data.profile}
+        <Card.Root class="ring-destructive/30">
+            <Card.Header>
+                <Card.Title><h2>{m.profile_delete()}</h2></Card.Title>
+                <Card.Description>
+                    {data.current?.own ? m.profile_delete_hosting() : m.profile_delete_hint()}
+                </Card.Description>
+            </Card.Header>
+            {#if !data.current?.own}
+                <Card.Footer>
+                    <AlertDialog.Root bind:open={profileDeleteOpen}>
+                        <AlertDialog.Trigger variant="destructive" class={touch}>
+                            <Trash2Icon data-icon="inline-start" />
+                            {m.profile_delete()}
+                        </AlertDialog.Trigger>
+                        <AlertDialog.Content>
+                            <AlertDialog.Header>
+                                <AlertDialog.Title>{m.profile_delete_title()}</AlertDialog.Title>
+                                <AlertDialog.Description>
+                                    {m.profile_delete_hint()}
+                                </AlertDialog.Description>
+                            </AlertDialog.Header>
+                            <form
+                                method="POST"
+                                action="?/deleteProfile"
+                                use:enhance={confirmed(
+                                    m.profile_deleted,
+                                    () => (profileDeleteOpen = false),
+                                )}
+                            >
+                                <AlertDialog.Footer>
+                                    <AlertDialog.Cancel type="button" class="h-11 sm:h-8">
+                                        {m.cancel()}
+                                    </AlertDialog.Cancel>
+                                    <Button
+                                        type="submit"
+                                        data-agent-confirm={m.agent_confirm_profile_delete()}
+                                        variant="destructive"
+                                        class="h-11 sm:h-8"
+                                        disabled={busy}
+                                    >
+                                        {m.profile_delete()}
+                                    </Button>
+                                </AlertDialog.Footer>
+                            </form>
+                        </AlertDialog.Content>
+                    </AlertDialog.Root>
+                </Card.Footer>
+            {/if}
         </Card.Root>
     {/if}
 

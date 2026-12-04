@@ -244,9 +244,12 @@ describe("inboxes", () => {
         expect((await linked()).Ben).toBe("victim -")
         expect(await profiles.claimSpotify(cem.id, "victim", later(30))).toBe(true)
 
-        // Deleting the account frees what sign-ins linked
+        // Deleting the account frees every link to it, a pasted one too
         await profiles.releaseAccount("victim")
         expect((await linked()).Cem).toBeNull()
+        expect(await profiles.linkSpotify(ana.id, "pasted")).toBe(true)
+        await profiles.releaseAccount("pasted")
+        expect((await linked()).Ana).toBeNull()
     })
 
     it("makes a track added again the newest of a pool", async () => {

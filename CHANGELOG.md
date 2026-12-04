@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Delete profile** on **My profile**, with its pool and wishes. Profiles that no browser has used for a year are deleted by themselves.
 - While you are in a session, the start page and the pages that say so show it at a glance: up to three of the others in it by name (and how many more there are) and the track that plays.
 - The start page shows at a glance what crowd-dj is for: a short pitch and a made-up queue in which the turns go round, the track that plays marked with the logo moving like a level meter. **My profile** appears in the header only once you have a profile (by joining or hosting); before that, its address leads to the start page.
 - The choices on the start page say what they need: joining no Spotify account, hosting a Spotify Premium account. Finding a session (QR code and code) and the Spotify sign-in of hosting (with the allowlist notice) sit side by side on larger screens, so nothing needs scrolling, and the code fits on narrow phones.
@@ -19,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Deleting the Spotify connection also unlinks every profile from that account, also one linked by a pasted profile link.
 - Old data is deleted, as Spotify's terms ask: wishes, plays and votes 30 days after their session ended, and cached tracks that nothing uses after 30 days. Cached tracks still in use are looked up again while a session is open, and one that no longer exists in Spotify leaves the pools.
 - Links to Spotify show Spotify's icon, and everything shown from Spotify has one: besides tracks also albums and artists in the search, and the track in the card of the session you are in.
 - You are in one session at a time: while you are in one or host one, joining and hosting are disabled, and opening another session no longer joins it. Leave your session first, or end it if you are its host; the start page offers **Back to the session**.

@@ -120,6 +120,13 @@
       "when": 1796418652021,
       "tag": "0016_host_profile",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1796422096095,
+      "tag": "0017_last_seen",
+      "breakpoints": true
     }
   ]
 }

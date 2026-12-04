@@ -5,6 +5,9 @@ import type { Database } from "./db/open"
 import { profile } from "./db/schema"
 import { NAME_MAX_LENGTH } from "../limits"
 
+/** Uses closer together than this do not write a profile's last use again. */
+const SEEN_INTERVAL_MS = 24 * 60 * 60 * 1000
+
 /** What pages may see of a profile: never the token. */
 export interface ProfileView {
     id: string
@@ -97,7 +100,14 @@ export function createProfiles({ db, now = () => new Date() }: { db: Database; n
         /** Creates a profile; returns it with the token for its cookie and personal link. */
         async create(name: string): Promise<{ profile: ProfileView; token: string }> {
             const token = randomToken()
-            const row = { id: randomId(), tokenHash: hashToken(token), name, createdAt: now() }
+            const at = now()
+            const row = {
+                id: randomId(),
+                tokenHash: hashToken(token),
+                name,
+                createdAt: at,
+                lastSeenAt: at,
+            }
             await db.insert(profile).values(row)
             return {
                 profile: { id: row.id, name, spotifyUserId: null, spotifyVerifiedUntil: null },
@@ -111,6 +121,37 @@ export function createProfiles({ db, now = () => new Date() }: { db: Database; n
                 where: eq(profile.tokenHash, hashToken(token)),
             })
             return row ? view(row) : null
+        },
+
+        /** A browser uses the profile. */
+        async seen(profileId: string) {
+            const at = now()
+            await db
+                .update(profile)
+                .set({ lastSeenAt: at })
+                .where(
+                    and(
+                        eq(profile.id, profileId),
+                        or(
+                            isNull(profile.lastSeenAt),
+                            lte(profile.lastSeenAt, new Date(at.getTime() - SEEN_INTERVAL_MS)),
+                        ),
+                    ),
+                )
+        },
+
+        /**
+         * Deletes the profile with its pool, memberships, wishes and votes; what played for it stays
+         * without a name. Not while it hosts an open session: false then.
+         */
+        async remove(profileId: string): Promise<boolean> {
+            // One statement, so a session started meanwhile cannot lose its host's profile
+            const result = await db.run(sql`
+                delete from profile where id = ${profileId} and not exists (
+                    select 1 from session s
+                    where s.host_profile_id = profile.id and s.ended_at is null
+                )`)
+            return result.rowsAffected > 0
         },
 
         async rename(profileId: string, name: string) {
@@ -203,17 +244,15 @@ export function createProfiles({ db, now = () => new Date() }: { db: Database; n
                 )
         },
 
-        /** Lets go of every link sign-ins vouched for, when the account is deleted. */
+        /**
+         * Lets go of every link to the Spotify user, vouched for or pasted, when its account is
+         * deleted: nothing of it is processed any more.
+         */
         async releaseAccount(spotifyUserId: string) {
             await db
                 .update(profile)
                 .set({ spotifyUserId: null, spotifyVerifiedUntil: null })
-                .where(
-                    and(
-                        eq(profile.spotifyUserId, spotifyUserId),
-                        isNotNull(profile.spotifyVerifiedUntil),
-                    ),
-                )
+                .where(eq(profile.spotifyUserId, spotifyUserId))
         },
     }
 }

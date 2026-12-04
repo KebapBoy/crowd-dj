@@ -15,7 +15,7 @@ A shared music queue for a room full of people. Someone starts a session, everyo
 - **Find music** by searching tracks, albums and artists, or by pasting track links from the Spotify app.
 - **Fill your pool from the Spotify app:** add tracks to the host's inbox playlist right in Spotify, wherever you are, and they land in your pool. Each host has one inbox for all their sessions.
 - Light and dark theme, English and German.
-- **Ready for browser agents:** a browser with a built-in AI assistant (WebMCP) gets tools to read the page and use it for you: search, wish, fill your pool, change settings. Before those tools skip a track, take back a wish, leave or end a session, delete a Spotify connection or switch profiles, crowd-dj asks you, and your personal link stays out of their reach. An assistant that clicks through the page by itself, like a person, is not held back by this; it can still do only what you can do.
+- **Ready for browser agents:** a browser with a built-in AI assistant (WebMCP) gets tools to read the page and use it for you: search, wish, fill your pool, change settings. Before those tools skip a track, take back a wish, leave or end a session, delete a Spotify connection or a profile or switch profiles, crowd-dj asks you, and your personal link stays out of their reach. An assistant that clicks through the page by itself, like a person, is not held back by this; it can still do only what you can do.
 
 ## How it works
 
@@ -93,10 +93,11 @@ The session page shows **Now playing** (cover, title, artists, for whom it plays
 - **End** (the **End** button at the top): ends the session for everyone; its link then shows "This session has ended". As its host you cannot leave it, only end it; that also holds for the profile you started it with while you are signed out or use it on another device.
 - **Permissions:** signing in lets crowd-dj read the account's Spotify profile and read and control its playback, since it plays your sessions; once you set up an inbox, also create playlists, read them and remove tracks from them. Nothing else: no library, no listening history.
 - **Inbox** (on **My profile**): **Set up inbox** creates a collaborative playlist in the Spotify account you are signed in with (Spotify asks it once for the playlist permission; confirm with it, or choose "Not you?" if Spotify shows another). Open it in the Spotify app, choose **Invite collaborators** and paste that link into crowd-dj: your sessions then show it to everyone. **Remove inbox** makes crowd-dj forget it; the playlist stays in your library.
-- **Sign-in** (on **My profile**): see until when your sign-in is valid: Spotify requires signing in again every 6 months, and crowd-dj warns two weeks before. **Delete Spotify connection** removes your stored tokens and signs you out everywhere; your profile and your pool stay.
+- **Sign-in** (on **My profile**): see until when your sign-in is valid: Spotify requires signing in again every 6 months, and crowd-dj warns two weeks before. **Delete Spotify connection** removes your stored tokens and signs you out everywhere, and no profile stays linked to the account; your profile and your pool stay.
 
 ### What is kept
 
+- **Delete profile** on **My profile** deletes your name, pool and wishes and signs the browser out; end a session you host first. A profile no browser has used for a year is deleted by itself.
 - 30 days after a session ended, its wishes, what played and the skip votes are deleted.
 - crowd-dj keeps a copy of the titles, artists and covers it shows. After 30 days it deletes those nothing uses any more and looks up the others again while a session is open; a track that no longer exists in Spotify leaves the pools.
 

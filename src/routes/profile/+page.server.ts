@@ -7,6 +7,8 @@ import {
     poolsChanged,
     PROFILE_COOKIE,
     profiles,
+    sessionChanged,
+    sessions,
     setProfileCookie,
 } from "#lib/server/app.ts"
 import type { AccountView } from "#lib/server/accounts.ts"
@@ -86,6 +88,25 @@ export const actions: Actions = {
         const trackId = (await request.formData()).get("track")
         if (!locals.profile || !isSpotifyId(trackId)) return fail(400, { error: m.error_request() })
         await pools.remove(locals.profile.id, trackId)
+    },
+    /**
+     * Deletes this browser's profile with its pool. A browser signed in with Spotify is signed out,
+     * or it would get a new profile right away; the Spotify connection stays.
+     */
+    deleteProfile: async ({ locals, cookies }) => {
+        const { profile, account } = locals
+        if (!profile) error(400, m.error_request())
+        if (!mayChange(profile.id)) return fail(429, { error: m.session_too_many() })
+        const hosting = () => fail(409, { error: m.profile_delete_hosting() })
+        if (account && (await sessions.openOfHost(account.id))) return hosting()
+        const joined = await sessions.openWith([profile.id])
+        if (!(await profiles.remove(profile.id))) return hosting()
+        const login = cookies.get(LOGIN_COOKIE)
+        if (login) await accounts.deleteLogin(login)
+        cookies.delete(LOGIN_COOKIE, { path: "/" })
+        cookies.delete(PROFILE_COOKIE, { path: "/" })
+        for (const id of joined) sessionChanged(id)
+        redirect(303, "/")
     },
     /** Deletes the host's Spotify connection; the profile and its pool stay. */
     deleteAccount: async ({ locals, cookies }) => {
