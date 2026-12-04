@@ -4,7 +4,7 @@ How crowd-dj works and why it is built this way, for developers. How to use and 
 
 ## The idea
 
-A group of people in one room (an office, a party) shares one speaker. A host starts a **session**, everyone else joins through a link or QR code, and everybody contributes music. crowd-dj picks the next track **in turns**, so nobody takes over the queue, and plays it through one Spotify account. Joining needs no Spotify sign-in, so it works for people without Spotify or without Premium.
+A group of people in one room (a party, a shared flat) shares one speaker. A host starts a **session**, everyone else joins through a link or QR code, and everybody contributes music. crowd-dj picks the next track **in turns**, so nobody takes over the queue, and plays it through one Spotify account. Joining needs no Spotify sign-in, so it works for people without Spotify or without Premium.
 
 Two kinds of music feed the turns:
 

@@ -26,25 +26,9 @@ A shared music queue for a room full of people. Someone starts a session, everyo
 
 How the turns and the pools work in detail, and why crowd-dj is built the way it is, is explained in [docs/concept.md](docs/concept.md).
 
-## crowd-dj or Spotify Jam?
+## Spotify's Jam
 
-Spotify's own [Jam](https://support.spotify.com/article/jam/) also lets a group fill one queue. It is built into the Spotify app and needs no setup, so for a few friends who all have Spotify it is often the simpler choice. crowd-dj is made for a room where not everyone has Spotify, and where the music should be shared fairly.
-
-**What crowd-dj does that Jam does not:**
-
-- **Anyone can join.** A browser and a name are enough. A Jam guest needs the Spotify app and an account (Free only in the same room, Premium to join from elsewhere).
-- **Fair turns.** Whoever has waited longest for a track of theirs comes next. A Jam has one shared queue, so whoever adds the most gets the most played.
-- **Pools that last.** Your favourite tracks stay with your profile and fill your turns in every session, also when you are not adding anything right now. A Jam fills gaps with Spotify's recommendations.
-- **House rules.** The host sets how wishes and pools mix, limits per person, anonymous sessions and who may skip. Participants add music, but cannot pause or turn up the volume on the room's speaker, and a track nobody likes goes by vote, not because one person did not like it.
-- **It keeps going without the host.** The session runs on your server, so the host's phone can stay in their pocket or go home with them. A Jam ends when its host leaves.
-- **Your own installation.** It runs on your server, with your data.
-
-**What Jam does that crowd-dj does not:**
-
-- **No setup.** Every Premium user can start a Jam in the Spotify app. crowd-dj needs a server, a Spotify developer app and allows at most 5 hosts.
-- **Listening from elsewhere.** Premium guests hear the Jam on their own devices; crowd-dj plays only in the room.
-- **Guests control the music.** In a Jam, guests can skip and change what plays (unless the host turns it off); in crowd-dj they only skip their own tracks or vote, if the host allows it.
-- **Everywhere Spotify is.** Joining by holding phones together, Jams that start by themselves on smart speakers, on TVs and in the car, and recommendations that take the group's taste into account.
+Spotify's own [Jam](https://support.spotify.com/article/jam/) also lets a group fill one queue. It is built into the Spotify app and needs no setup, so for friends who all have Spotify it is often the simpler choice. crowd-dj adds to Spotify what a room with mixed company may want: people without a Spotify account join too, turns keep it fair, everyone's pool lasts from session to session, and the host sets house rules.
 
 ## Using it
 
@@ -116,9 +100,8 @@ The session page shows **Now playing** (cover, title, artists, for whom it plays
 
 Ideas that may come next. No promises and no dates, but this is where crowd-dj is heading:
 
-- **Listen along from anywhere.** Not in the room? Sign in with your own Spotify Premium and hear the same track at the same moment, in a browser tab or in your Spotify app.
 - **Share to crowd-dj.** On Android, "Share → crowd-dj" in the Spotify app adds a track to your pool.
-- **A shared speaker for the office.** The account at the room's speaker connected once, with a start code: colleagues start a session on it without any Spotify sign-in of their own.
+- **A shared speaker.** The account at the room's speaker connected once, with a start code: people in the room start a session on it without any Spotify sign-in of their own.
 - **Reorder your wishes**, and **renew your personal link** so an old one stops working.
 
 ## Requirements
