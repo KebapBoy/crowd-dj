@@ -9,6 +9,7 @@
     import { toast } from "#lib/components/ui/toast/index.js"
     import { resolve } from "$app/paths"
     import { errorMessage, runAction } from "#lib/actions.ts"
+    import SpotifyLink from "#lib/components/spotify-link.svelte"
     import TrackCard from "#lib/components/track-card.svelte"
     import { Button } from "#lib/components/ui/button/index.js"
     import { Input } from "#lib/components/ui/input/index.js"
@@ -19,7 +20,7 @@
     import { m } from "#lib/paraglide/messages.js"
     import { getLocale } from "#lib/paraglide/runtime.js"
     import type { AlbumView, ArtistView, SearchResult, TrackView } from "#lib/server/catalog.ts"
-    import { LINKS_MAX, parseAlbumId, parseTrackIds } from "#lib/spotify-links.ts"
+    import { LINKS_MAX, parseAlbumId, parseTrackIds, spotifyUrl } from "#lib/spotify-links.ts"
     import { cn } from "#lib/utils.ts"
 
     /** Search, pasted links and browsing artists and albums, for a session's participants. */
@@ -140,7 +141,7 @@
     }
 
     const row =
-        "flex min-h-14 w-full items-center gap-3 rounded-lg p-1 text-left hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
+        "flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-lg p-1 text-left hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50"
 </script>
 
 {#snippet tracks(items: TrackView[], onlyArtist = false)}
@@ -165,7 +166,7 @@
 {#snippet albums(items: AlbumView[], showArtists: boolean, showType = false)}
     <ul class="flex flex-col gap-1">
         {#each items as album (album.id)}
-            <li>
+            <li class="flex items-center gap-3">
                 <button
                     type="button"
                     class={row}
@@ -204,6 +205,7 @@
                     </span>
                     <ChevronRightIcon class="size-4 shrink-0 text-muted-foreground" />
                 </button>
+                <SpotifyLink href={album.spotifyUrl} title={album.name} />
             </li>
         {/each}
     </ul>
@@ -241,7 +243,7 @@
 {#snippet artistRows(items: ArtistView[])}
     <ul class="flex flex-col gap-1">
         {#each items as artist (artist.id)}
-            <li>
+            <li class="flex items-center gap-3">
                 <button
                     type="button"
                     class={row}
@@ -265,6 +267,7 @@
                     <span class="min-w-0 flex-1 truncate font-medium">{artist.name}</span>
                     <ChevronRightIcon class="size-4 shrink-0 text-muted-foreground" />
                 </button>
+                <SpotifyLink href={artist.spotifyUrl} title={artist.name} />
             </li>
         {/each}
     </ul>
@@ -375,16 +378,22 @@
                                 .join(" · ")}
                         </p>
                     </div>
-                    {#if view.tracks.length > 1}
-                        {@render addAllButton(view.tracks)}
-                    {/if}
+                    <div class="flex items-center gap-3">
+                        <SpotifyLink href={view.album.spotifyUrl} title={view.album.name} />
+                        {#if view.tracks.length > 1}
+                            {@render addAllButton(view.tracks)}
+                        {/if}
+                    </div>
                 </div>
                 {@render tracks(view.tracks, true)}
             </section>
         {:else if view?.kind === "artist"}
             {@const artist = view}
             <section class="flex flex-col gap-3">
-                <h3 class="truncate font-semibold">{artist.name}</h3>
+                <div class="flex items-center justify-between gap-3">
+                    <h3 class="truncate font-semibold">{artist.name}</h3>
+                    <SpotifyLink href={spotifyUrl("artist", artist.id)} title={artist.name} />
+                </div>
                 <div class="flex flex-col gap-2">
                     {@render heading(m.artist_popular())}
                     {#if artist.tracks.length === 0}

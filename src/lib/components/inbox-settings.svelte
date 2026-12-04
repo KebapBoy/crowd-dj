@@ -1,5 +1,4 @@
 <script lang="ts">
-    import ExternalLinkIcon from "@lucide/svelte/icons/external-link"
     import ShieldCheckIcon from "@lucide/svelte/icons/shield-check"
     import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert"
     import Trash2Icon from "@lucide/svelte/icons/trash-2"
@@ -7,6 +6,7 @@
     import { enhance } from "$app/forms"
     import { resolve } from "$app/paths"
     import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js"
+    import SpotifyIcon from "#lib/components/spotify-icon.svelte"
     import { Button } from "#lib/components/ui/button/index.js"
     import { Input } from "#lib/components/ui/input/index.js"
     import { Label } from "#lib/components/ui/label/index.js"
@@ -62,7 +62,7 @@
             variant="outline"
             class={touch}
         >
-            <ExternalLinkIcon data-icon="inline-start" />
+            <SpotifyIcon data-icon="inline-start" />
             {m.inbox_open()}
         </Button>
     </div>

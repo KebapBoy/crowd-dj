@@ -1,5 +1,5 @@
 <script lang="ts" module>
-    /** What the Developer Policy (II.5) asks to show with anything that plays. */
+    /** What the Developer Policy asks to show with a track: these and a link back to Spotify. */
     export interface TrackInfo {
         title: string
         artists: string[]
@@ -18,8 +18,7 @@
 <script lang="ts">
     import type { Snippet } from "svelte"
     import DiscIcon from "@lucide/svelte/icons/disc-3"
-    import ExternalLinkIcon from "@lucide/svelte/icons/external-link"
-    import { Button } from "#lib/components/ui/button/index.js"
+    import SpotifyLink from "#lib/components/spotify-link.svelte"
     import { m } from "#lib/paraglide/messages.js"
     import { getLocale } from "#lib/paraglide/runtime.js"
     import { cn } from "#lib/utils.ts"
@@ -29,7 +28,6 @@
         size = "default",
         class: className,
         showAlbum = false,
-        spotifyLink = true,
         onArtist,
         onAlbum,
         actions,
@@ -41,8 +39,6 @@
         class?: string
         /** Shows the album after the artists. */
         showAlbum?: boolean
-        /** Off where the card only says what plays. */
-        spotifyLink?: boolean
         /** Makes each artist whose ID is known a button that calls this. */
         onArtist?: (id: string, name: string) => void
         /** Makes the album a button that calls this, when its ID is known. */
@@ -120,19 +116,6 @@
         {/if}
         {@render note?.()}
     </div>
-    {#if spotifyLink}
-        <Button
-            href={track.spotifyUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            variant="ghost"
-            size="icon"
-            class="size-11 shrink-0 sm:size-9"
-            aria-label={m.track_open_spotify({ title: track.title })}
-            title={m.track_open_spotify({ title: track.title })}
-        >
-            <ExternalLinkIcon />
-        </Button>
-    {/if}
+    <SpotifyLink href={track.spotifyUrl} title={track.title} />
     {@render actions?.()}
 </div>

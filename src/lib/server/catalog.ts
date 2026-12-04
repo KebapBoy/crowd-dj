@@ -9,6 +9,7 @@ import {
     type SpotifyArtist,
     type SpotifyTrack,
 } from "./spotify/api"
+import { spotifyUrl } from "../spotify-links"
 
 /** How long search results, albums and artists are reused. */
 const BROWSE_CACHE_MS = 10 * 60 * 1000
@@ -58,9 +59,6 @@ export interface ArtistPage {
     tracks: TrackView[]
     albums: AlbumView[]
 }
-
-const spotifyUrl = (kind: "track" | "album" | "artist", id: string) =>
-    `https://open.spotify.com/${kind}/${id}`
 
 const albumView = (album: SpotifyAlbum): AlbumView => ({
     ...album,

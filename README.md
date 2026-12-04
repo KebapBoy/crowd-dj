@@ -152,4 +152,4 @@ How to work on the code is in [AGENTS.md](AGENTS.md). To try the image locally, 
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Spotify's name and icon are trademarks of Spotify and not covered by it.

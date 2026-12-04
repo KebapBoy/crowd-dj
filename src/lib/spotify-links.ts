@@ -1,5 +1,9 @@
 /** Spotify links and URIs in pasted text; used by the browser and the server. */
 
+/** The page of a track, album or artist in Spotify. */
+export const spotifyUrl = (kind: "track" | "album" | "artist", id: string) =>
+    `https://open.spotify.com/${kind}/${id}`
+
 /** Most track links taken from one paste. */
 export const LINKS_MAX = 100
 

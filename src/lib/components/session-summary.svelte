@@ -59,7 +59,7 @@
         </Card.Header>
         <Card.Content class="min-w-0">
             {#if session.track}
-                <TrackCard track={session.track} spotifyLink={false} />
+                <TrackCard track={session.track} />
             {:else}
                 <p class="text-sm text-muted-foreground">{m.summary_nothing_plays()}</p>
             {/if}

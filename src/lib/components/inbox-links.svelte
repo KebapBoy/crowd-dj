@@ -1,6 +1,6 @@
 <script lang="ts">
-    import ExternalLinkIcon from "@lucide/svelte/icons/external-link"
     import { resolve } from "$app/paths"
+    import SpotifyIcon from "#lib/components/spotify-icon.svelte"
     import { Button } from "#lib/components/ui/button/index.js"
     import { m } from "#lib/paraglide/messages.js"
 
@@ -28,7 +28,7 @@
         variant="outline"
         class="h-11 w-full sm:h-8 sm:w-fit"
     >
-        <ExternalLinkIcon data-icon="inline-start" />
+        <SpotifyIcon data-icon="inline-start" />
         {m.inbox_open_invite()}
     </Button>
     {#if !linked}

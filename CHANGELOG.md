@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Links to Spotify show Spotify's icon, and everything shown from Spotify has one: besides tracks also albums and artists in the search, and the track in the card of the session you are in.
 - You are in one session at a time: while you are in one or host one, joining and hosting are disabled, and opening another session no longer joins it. Leave your session first, or end it if you are its host; the start page offers **Back to the session**.
 - Hosts can no longer leave their own session and keep it running for the others: **End** ends it for everyone. This also holds for the profile they started it with while it is signed out or used on another device.
 - **My account** is part of **My profile** now: one page, under the person icon at the top, holds your name, your Spotify link, the personal link and your pool, and for hosts the sign-in, the inbox and deleting the Spotify connection. The address `/account` is gone.
