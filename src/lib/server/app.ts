@@ -12,6 +12,7 @@ import { createPlayingView } from "./playing"
 import { createPools } from "./pools"
 import { createProfiles } from "./profiles"
 import { createRateLimit } from "./rate-limit"
+import { createRetention } from "./retention"
 import { createSessions } from "./sessions"
 import { createSkips } from "./skips"
 import { createSpotifyApi } from "./spotify/api"
@@ -107,6 +108,14 @@ export async function syncInboxes() {
         const session = await sessions.openOfHost(hostId)
         if (session) events.publish(session.id)
     }
+}
+
+/** Deletes data that is not needed any more, and keeps what comes from Spotify current. */
+export const retention = createRetention({ db, api: spotify })
+
+/** Looks up a few old tracks again; sessions whose music changed by that are told. */
+export async function refreshTracks() {
+    for (const id of await retention.refresh()) sessionChanged(id)
 }
 
 /**

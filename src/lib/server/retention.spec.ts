@@ -1,0 +1,126 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { migrateDatabase } from "./db/migrate"
+import { openDatabase, type Database } from "./db/open"
+import { play, poolItem, spotifyAccount, track, wish } from "./db/schema"
+import { createProfiles } from "./profiles"
+import { createRetention, KEEP_MS, REFRESH_PER_ROUND, TRACK_MISSES } from "./retention"
+import { createSessions } from "./sessions"
+import type { SpotifyTrack } from "./spotify/api"
+
+const start = new Date("2026-12-04T12:00:00Z")
+let db: Database
+let now: Date
+let sessions: ReturnType<typeof createSessions>
+let profileId: string
+const lookup = vi.fn<(accountId: string, trackId: string) => Promise<SpotifyTrack | null>>()
+
+const later = (ms: number) => (now = new Date(start.getTime() + ms))
+const retention = () => createRetention({ db, api: { track: lookup }, now: () => now })
+
+async function addTrack(id: string, fetchedAt = now) {
+    await db
+        .insert(track)
+        .values({ id, title: id, artists: ["A"], album: "B", durationMs: 1000, fetchedAt })
+}
+
+const tracks = async () =>
+    (await db.select({ id: track.id, title: track.title }).from(track)).map((row) => row.title)
+
+beforeEach(async () => {
+    db = openDatabase("file::memory:")
+    await migrateDatabase(db)
+    now = start
+    lookup.mockReset()
+    await db
+        .insert(spotifyAccount)
+        .values({ id: "host", refreshToken: "x", scope: "", authorizedAt: now, createdAt: now })
+    sessions = createSessions({ db, now: () => now })
+    profileId = (await createProfiles({ db, now: () => now }).create("Alex")).profile.id
+})
+
+describe("expiry", () => {
+    it("deletes the history of sessions a while after they ended, and tracks nothing uses", async () => {
+        const { id } = await sessions.start("host")
+        for (const trackId of ["wished", "played", "pooled", "unused"]) await addTrack(trackId)
+        await db.insert(wish).values({
+            id: "w",
+            sessionId: id,
+            profileId,
+            trackId: "wished",
+            createdAt: now,
+        })
+        await db.insert(play).values({ id: "p", sessionId: id, trackId: "played", queuedAt: now })
+        await db.insert(poolItem).values({ profileId, trackId: "pooled", addedAt: now })
+
+        // An open session keeps its history, however old
+        later(KEEP_MS + 1000)
+        await retention().expire()
+        expect(await tracks()).toEqual(["wished", "played", "pooled"])
+
+        await sessions.end(id)
+        await retention().expire()
+        expect(await db.select().from(play)).toHaveLength(1)
+
+        later(2 * KEEP_MS + 2000)
+        await retention().expire()
+        expect(await db.select().from(play)).toEqual([])
+        expect(await db.select().from(wish)).toEqual([])
+        expect(await tracks()).toEqual(["pooled"])
+    })
+
+    it("keeps tracks looked up recently, used or not", async () => {
+        await addTrack("fresh")
+        later(KEEP_MS - 1000)
+        await retention().expire()
+        expect(await tracks()).toEqual(["fresh"])
+    })
+})
+
+describe("looking tracks up again", () => {
+    async function pooled(...ids: string[]) {
+        for (const trackId of ids) {
+            await addTrack(trackId, start)
+            await db.insert(poolItem).values({ profileId, trackId, addedAt: start })
+        }
+    }
+
+    it("waits for an open session and takes a few old, used tracks", async () => {
+        const ids = Array.from({ length: REFRESH_PER_ROUND + 2 }, (_, i) => `track${i}`)
+        await pooled(...ids)
+        await addTrack("unused", start)
+        later(KEEP_MS + 1000)
+        const current = retention()
+        expect(await current.refresh()).toEqual([])
+        expect(lookup).not.toHaveBeenCalled()
+
+        await sessions.start("host")
+        lookup.mockImplementation(async (_, id) => ({
+            // Spotify may answer with another ID for the same track
+            id: "other",
+            title: `new ${id}`,
+            artists: ["A"],
+            album: "B",
+            albumId: null,
+            artistIds: [],
+            coverUrl: null,
+            durationMs: 1000,
+        }))
+        await current.refresh()
+        expect(lookup).toHaveBeenCalledTimes(REFRESH_PER_ROUND)
+        await current.refresh()
+        expect(lookup).toHaveBeenCalledTimes(ids.length)
+        expect(await tracks()).toEqual([...ids.map((id) => `new ${id}`), "unused"])
+    })
+
+    it("takes a track out of the pools once Spotify repeatedly does not know it", async () => {
+        await pooled("gone")
+        later(KEEP_MS + 1000)
+        const { id } = await sessions.start("host")
+        lookup.mockResolvedValue(null)
+        const current = retention()
+        for (let miss = 1; miss < TRACK_MISSES; miss++) expect(await current.refresh()).toEqual([])
+        expect(await db.select().from(poolItem)).toHaveLength(1)
+        expect(await current.refresh()).toEqual([id])
+        expect(await db.select().from(poolItem)).toEqual([])
+    })
+})

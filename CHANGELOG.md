@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Old data is deleted, as Spotify's terms ask: wishes, plays and votes 30 days after their session ended, and cached tracks that nothing uses after 30 days. Cached tracks still in use are looked up again while a session is open, and one that no longer exists in Spotify leaves the pools.
 - Links to Spotify show Spotify's icon, and everything shown from Spotify has one: besides tracks also albums and artists in the search, and the track in the card of the session you are in.
 - You are in one session at a time: while you are in one or host one, joining and hosting are disabled, and opening another session no longer joins it. Leave your session first, or end it if you are its host; the start page offers **Back to the session**.
 - Hosts can no longer leave their own session and keep it running for the others: **End** ends it for everyone. This also holds for the profile they started it with while it is signed out or used on another device.

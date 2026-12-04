@@ -95,6 +95,11 @@ The session page shows **Now playing** (cover, title, artists, for whom it plays
 - **Inbox** (on **My profile**): **Set up inbox** creates a collaborative playlist in the Spotify account you are signed in with (Spotify asks it once for the playlist permission; confirm with it, or choose "Not you?" if Spotify shows another). Open it in the Spotify app, choose **Invite collaborators** and paste that link into crowd-dj: your sessions then show it to everyone. **Remove inbox** makes crowd-dj forget it; the playlist stays in your library.
 - **Sign-in** (on **My profile**): see until when your sign-in is valid: Spotify requires signing in again every 6 months, and crowd-dj warns two weeks before. **Delete Spotify connection** removes your stored tokens and signs you out everywhere; your profile and your pool stay.
 
+### What is kept
+
+- 30 days after a session ended, its wishes, what played and the skip votes are deleted.
+- crowd-dj keeps a copy of the titles, artists and covers it shows. After 30 days it deletes those nothing uses any more and looks up the others again while a session is open; a track that no longer exists in Spotify leaves the pools.
+
 ## What it does not do
 
 - **No streaming to phones.** The music plays on the speaker of the playing account; Spotify's terms do not allow passing that sound on to several listeners, so crowd-dj never will.

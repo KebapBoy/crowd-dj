@@ -1,0 +1,122 @@
+import { and, eq, isNull, sql } from "drizzle-orm"
+import type { Database } from "./db/open"
+import { session, spotifyAccount, track } from "./db/schema"
+import type { SpotifyApi } from "./spotify/api"
+
+const DAY_MS = 24 * 60 * 60 * 1000
+/** How long data from Spotify and what happened in an ended session are kept. */
+export const KEEP_MS = 30 * DAY_MS
+/** Tracks looked up again per round (a minute): few, since the quota is shared. */
+export const REFRESH_PER_ROUND = 5
+/** Lookups in a row that must not find a track before it counts as gone from Spotify. */
+export const TRACK_MISSES = 3
+
+export type RetentionApi = Pick<SpotifyApi, "track">
+
+/**
+ * Spotify's terms do not allow keeping their content indefinitely, and what is displayed should be
+ * current: what nothing uses any more is deleted after a while, and what is still used is looked up
+ * again.
+ */
+export function createRetention({
+    db,
+    api,
+    now = () => new Date(),
+}: {
+    db: Database
+    api: RetentionApi
+    now?: () => Date
+}) {
+    const cutoff = () => now().getTime() - KEEP_MS
+    /** Something refers to the track: a pool, a wish, a play or an inbox. */
+    const used = sql`(
+        exists (select 1 from pool_item where pool_item.track_id = track.id)
+        or exists (select 1 from wish where wish.track_id = track.id)
+        or exists (select 1 from play where play.track_id = track.id)
+        or exists (select 1 from inbox_item where inbox_item.track_id = track.id)
+    )`
+    /** Lookups in a row that did not find a track. */
+    const misses = new Map<string, number>()
+    /** Whose turn it is to lend their sign-in, so one that fails does not stop the others. */
+    let turn = 0
+
+    /** The track is gone from Spotify: nobody can hear it any more. */
+    async function drop(trackId: string) {
+        await db.batch([
+            db.run(sql`delete from pool_item where track_id = ${trackId}`),
+            db.run(sql`delete from inbox_item where track_id = ${trackId}`),
+            db.run(sql`delete from wish where track_id = ${trackId} and played_at is null`),
+            // What played keeps the row until the session's history goes
+            db.update(track).set({ fetchedAt: now() }).where(eq(track.id, trackId)),
+        ])
+    }
+
+    return {
+        /**
+         * Deletes the wishes and plays (with their votes) of sessions that ended a while ago, then
+         * the tracks nothing uses that have not been looked up for as long.
+         */
+        async expire() {
+            const old = sql`select id from session where ended_at < ${cutoff()}`
+            await db.batch([
+                db.run(sql`delete from play where session_id in (${old})`),
+                db.run(sql`delete from wish where session_id in (${old})`),
+                db.run(sql`delete from track where fetched_at < ${cutoff()} and not ${used}`),
+            ])
+        },
+
+        /**
+         * Looks up a few of the used tracks that were looked up longest ago, while a session is open,
+         * with the sign-in of one of their hosts. Returns the open sessions when a track turned out
+         * to be gone, since their pages change; else none.
+         */
+        async refresh(): Promise<string[]> {
+            const open = await db
+                .select({ id: session.id, hostId: session.hostId })
+                .from(session)
+                .innerJoin(spotifyAccount, eq(spotifyAccount.id, session.hostId))
+                .where(and(isNull(session.endedAt), isNull(spotifyAccount.revokedAt)))
+            if (open.length === 0) return []
+            const stale = await db.all<{ id: string }>(sql`
+                select id from track where fetched_at < ${cutoff()} and ${used}
+                order by fetched_at limit ${REFRESH_PER_ROUND}`)
+            const { hostId } = open[turn++ % open.length]
+            let gone = false
+            for (const { id } of stale) {
+                // A failure (a rate limit, a sign-in) ends the round
+                const found = await api.track(hostId, id)
+                if (found) {
+                    misses.delete(id)
+                    // Under the ID it is known by here, even when Spotify answers with another
+                    const { title, artists, album, albumId, artistIds, coverUrl, durationMs } =
+                        found
+                    await db
+                        .update(track)
+                        .set({
+                            title,
+                            artists,
+                            album,
+                            albumId,
+                            artistIds,
+                            coverUrl,
+                            durationMs,
+                            fetchedAt: now(),
+                        })
+                        .where(eq(track.id, id))
+                    continue
+                }
+                const count = (misses.get(id) ?? 0) + 1
+                if (count < TRACK_MISSES) {
+                    misses.set(id, count)
+                    continue
+                }
+                misses.delete(id)
+                await drop(id)
+                gone = true
+            }
+            return gone ? open.map((row) => row.id) : []
+        },
+    }
+}
+
+export type Retention = ReturnType<typeof createRetention>

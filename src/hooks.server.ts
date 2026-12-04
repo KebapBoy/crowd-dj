@@ -8,6 +8,8 @@ import {
     poolsChanged,
     PROFILE_COOKIE,
     profiles,
+    refreshTracks,
+    retention,
     sessions,
     setProfileCookie,
     syncInboxes,
@@ -22,22 +24,26 @@ import { m } from "#lib/paraglide/messages.js"
 import { getTextDirection } from "#lib/paraglide/runtime.js"
 import { paraglideMiddleware } from "#lib/paraglide/server.js"
 
-/** How often idle sessions are ended. */
+/** How often idle sessions are ended and old tracks looked up again. */
 const IDLE_CHECK_MS = 60 * 1000
+/** How often data that is not needed any more is deleted. */
+const EXPIRY_MS = 60 * 60 * 1000
 
 /** Where `init` leaves how to stop what it started, across loads of this module. */
 const STOP = Symbol.for("crowd-dj.stop")
 const started = globalThis as typeof globalThis & { [STOP]?: () => Promise<void> }
 
 /**
- * Brings the database up to date before the first request, starts ending idle sessions and picks
- * up the sessions that were playing.
+ * Brings the database up to date before the first request, starts ending idle sessions and
+ * deleting old data, and picks up the sessions that were playing.
  */
 export const init: ServerInit = async () => {
     // The dev server loads the server modules anew after a change and runs `init` again: the old
     // engine would go on playing the same sessions alongside the new one
     await started[STOP]?.()
     await migrateDatabase(db)
+    const expire = () => retention.expire().catch((error) => console.error(errorSummary(error)))
+    await expire()
     await engine.start()
     const idle = setInterval(() => {
         sessions.endIdle().catch((error) => console.error(errorSummary(error)))
@@ -45,7 +51,13 @@ export const init: ServerInit = async () => {
     const inbox = setInterval(() => {
         syncInboxes().catch((error) => console.error(errorSummary(error)))
     }, INBOX_SYNC_MS).unref()
+    const expiry = setInterval(expire, EXPIRY_MS).unref()
+    const refresh = setInterval(() => {
+        refreshTracks().catch((error) => console.error(errorSummary(error)))
+    }, IDLE_CHECK_MS).unref()
     started[STOP] = async () => {
+        clearInterval(expiry)
+        clearInterval(refresh)
         clearInterval(idle)
         clearInterval(inbox)
         await engine.shutdown()
