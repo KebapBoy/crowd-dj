@@ -3,13 +3,7 @@ import { migrateDatabase } from "./db/migrate"
 import { openDatabase, type Database } from "./db/open"
 import { play, poolItem, profile, skipVote, spotifyAccount, track, wish } from "./db/schema"
 import { createProfiles } from "./profiles"
-import {
-    createRetention,
-    KEEP_MS,
-    PROFILE_UNUSED_MS,
-    REFRESH_PER_ROUND,
-    TRACK_MISSES,
-} from "./retention"
+import { createRetention, KEEP_MS, UNUSED_MS, REFRESH_PER_ROUND, TRACK_MISSES } from "./retention"
 import { createSessions } from "./sessions"
 import type { SpotifyTrack } from "./spotify/api"
 
@@ -91,9 +85,9 @@ describe("profiles", () => {
         const { profile: kim } = await profiles.create("Kim")
         const { id } = await sessions.start("host")
         await sessions.join(id, sam.id)
-        later(PROFILE_UNUSED_MS - 1000)
+        later(UNUSED_MS - 1000)
         await profiles.seen(kim.id)
-        later(PROFILE_UNUSED_MS + 1000)
+        later(UNUSED_MS + 1000)
         await sessions.touch(id)
         await retention().expire()
         expect(await names()).toEqual(["Kim", "Sam"])
@@ -128,6 +122,22 @@ describe("profiles", () => {
             expect(await db.select().from(table)).toEqual([])
         expect(await db.select().from(play)).toMatchObject([{ profileId: null, wishId: null }])
         expect((await sessions.get(id))?.hostProfileId).toBeNull()
+    })
+})
+
+describe("host accounts", () => {
+    it("go a year after the last sign-in with their links, unless a session is open", async () => {
+        const profiles = createProfiles({ db, now: () => now })
+        await profiles.linkSpotify(profileId, "host")
+        const { id } = await sessions.start("host")
+        later(UNUSED_MS + 1000)
+        await profiles.seen(profileId)
+        await retention().expire()
+        expect(await db.select().from(spotifyAccount)).toHaveLength(1)
+        await sessions.end(id)
+        await retention().expire()
+        expect(await db.select().from(spotifyAccount)).toEqual([])
+        expect(await db.select().from(profile)).toMatchObject([{ spotifyUserId: null }])
     })
 })
 

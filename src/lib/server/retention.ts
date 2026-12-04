@@ -6,8 +6,8 @@ import type { SpotifyApi } from "./spotify/api"
 const DAY_MS = 24 * 60 * 60 * 1000
 /** How long data from Spotify and what happened in an ended session are kept. */
 export const KEEP_MS = 30 * DAY_MS
-/** A profile no browser used for this long is deleted. */
-export const PROFILE_UNUSED_MS = 365 * DAY_MS
+/** A profile no browser used, or a host account nobody signed in with, for this long is deleted. */
+export const UNUSED_MS = 365 * DAY_MS
 /** Tracks looked up again per round (a minute): few, since the quota is shared. */
 export const REFRESH_PER_ROUND = 5
 /** Lookups in a row that must not find a track before it counts as gone from Spotify. */
@@ -55,14 +55,25 @@ export function createRetention({
 
     return {
         /**
-         * Deletes profiles unused for long (not while they are in an open session or host one), the
-         * wishes and plays (with their votes) of sessions that ended a while ago, then the tracks
+         * Deletes host accounts nobody signed in with for long (not while one has an open session),
+         * with their sessions and inboxes; profiles unused for long (not while they are in an open
+         * session or host one); the wishes and plays (with their votes) of sessions that ended a while ago, then the tracks
          * nothing uses that have not been looked up for as long.
          */
         async expire() {
             const old = sql`select id from session where ended_at < ${cutoff()}`
-            const unused = now().getTime() - PROFILE_UNUSED_MS
+            const unused = now().getTime() - UNUSED_MS
+            const accounts = sql`
+                select a.id from spotify_account a where a.authorized_at < ${unused}
+                and not exists (
+                    select 1 from session s where s.host_id = a.id and s.ended_at is null
+                )`
             await db.batch([
+                // As when the host deletes the connection: no profile stays linked to it
+                db.run(sql`
+                    update profile set spotify_user_id = null, spotify_verified_until = null
+                    where spotify_user_id in (${accounts})`),
+                db.run(sql`delete from spotify_account where id in (${accounts})`),
                 db.run(sql`
                     delete from profile
                     where coalesce(last_seen_at, created_at) < ${unused}

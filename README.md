@@ -82,6 +82,7 @@ The session page shows **Now playing** (cover, title, artists, for whom it plays
 ### What is kept
 
 - **Delete profile** on **My profile** deletes your name, pool and wishes and signs the browser out; end a session you host first. A profile no browser has used for a year is deleted by itself.
+- A host account whose last sign-in with Spotify is a year old is deleted, with its sessions and inbox.
 - 30 days after a session ended, its wishes, what played and the skip votes are deleted.
 - crowd-dj keeps a copy of the titles, artists and covers it shows. After 30 days it deletes those nothing uses any more and looks up the others again while a session is open; a track that no longer exists in Spotify leaves the pools.
 
