@@ -154,9 +154,7 @@
                     <span
                         class={cn(
                             "flex gap-1",
-                            mode === item.value
-                                ? "text-green-700 dark:text-primary"
-                                : "text-muted-foreground",
+                            mode === item.value ? "text-primary" : "text-muted-foreground",
                         )}
                         aria-hidden="true"
                     >

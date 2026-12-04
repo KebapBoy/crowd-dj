@@ -5,7 +5,7 @@
     export type Status = "ok" | "warning" | "error" | "neutral"
 
     const classes: Record<Status, string> = {
-        ok: "bg-primary/15 text-green-700 dark:text-primary",
+        ok: "bg-primary/15 text-primary",
         warning: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
         error: "bg-destructive/10 text-destructive dark:bg-destructive/20",
         neutral: "bg-muted text-muted-foreground",

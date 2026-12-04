@@ -7,7 +7,7 @@ export const buttonVariants = tv({
         variant: {
             default: "bg-primary text-primary-foreground hover:bg-primary/80",
             outline:
-                "border-border bg-background hover:bg-muted hover:text-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 data-open:bg-muted data-open:text-foreground aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-green-700 dark:aria-pressed:border-primary dark:aria-pressed:bg-primary/15 dark:aria-pressed:text-primary",
+                "border-border bg-background hover:bg-muted hover:text-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 data-open:bg-muted data-open:text-foreground aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary dark:aria-pressed:border-primary dark:aria-pressed:bg-primary/15",
             secondary:
                 "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] data-open:bg-secondary data-open:text-secondary-foreground",
             ghost: "hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 data-open:bg-muted data-open:text-foreground",
