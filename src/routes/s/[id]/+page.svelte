@@ -18,7 +18,6 @@
     import NowPlaying from "#lib/components/now-playing.svelte"
     import PoolList from "#lib/components/pool-list.svelte"
     import ShareLink from "#lib/components/share-link.svelte"
-    import StatusBadge from "#lib/components/status-badge.svelte"
     import SessionTrackActions from "#lib/components/session-track-actions.svelte"
     import WishList from "#lib/components/wish-list.svelte"
     import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js"
@@ -235,7 +234,10 @@
                                         </Avatar.Root>
                                         <span class="truncate">{member.name}</span>
                                         {#if member.id === data.profile?.id}
-                                            <StatusBadge status="neutral" label={m.you()} />
+                                            <span
+                                                class="shrink-0 text-xs font-semibold text-primary"
+                                                >{m.you()}</span
+                                            >
                                         {/if}
                                     </li>
                                 {/each}
