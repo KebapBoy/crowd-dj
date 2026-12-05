@@ -120,6 +120,7 @@
                     <OtpInput.Root
                         id="join-code"
                         name="code"
+                        autofocus
                         bind:value={code}
                         maxLength={6}
                         pattern="digits"

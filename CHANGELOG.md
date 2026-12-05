@@ -41,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Join a session** puts the cursor into the first digit of the code, so you can type it right away.
 - **My profile** tells browsers and proxies not to keep a copy of it, so a cache in front of crowd-dj cannot hand your personal link or your inbox to someone else.
 
 ## [0.5.1] - 2026-11-29
