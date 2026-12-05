@@ -4,9 +4,9 @@
     import SkipForwardIcon from "@lucide/svelte/icons/skip-forward"
     import ThumbsDownIcon from "@lucide/svelte/icons/thumbs-down"
     import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert"
-    import UserRoundIcon from "@lucide/svelte/icons/user-round"
     import { runAction } from "#lib/actions.ts"
     import DevicePicker from "#lib/components/device-picker.svelte"
+    import Person from "#lib/components/person.svelte"
     import StatusBadge from "#lib/components/status-badge.svelte"
     import TrackCard from "#lib/components/track-card.svelte"
     import * as Alert from "#lib/components/ui/alert/index.js"
@@ -17,7 +17,6 @@
     import { problemMessage } from "#lib/playing-messages.ts"
     import { m } from "#lib/paraglide/messages.js"
     import type { PlayingView, SessionTrack } from "#lib/server/playing.ts"
-    import { cn } from "#lib/utils.ts"
 
     /** "Now playing" and "up next" of a session; the host also starts the music and picks a device. */
     let {
@@ -100,8 +99,7 @@
     }
 </script>
 
-<!-- Whose turn it is, after a heading ("Now playing for Tom"): a person and their name as on the
-     start page, one's own highlighted in the accent color -->
+<!-- Whose turn it is, after a heading ("Now playing for Tom"); read out as one label -->
 {#snippet whose(item: SessionTrack)}
     {#if item.mine || item.by}
         {@const label = item.mine ? m.playing_for_you() : m.playing_for({ name: item.by! })}
@@ -111,19 +109,8 @@
             title={label}
             class="flex min-w-0 items-center gap-1.5 text-sm"
         >
-            <span class="text-muted-foreground" aria-hidden="true">{m.playing_for_word()}</span>
-            <span
-                class={cn(
-                    "flex min-w-0 items-center gap-1 font-medium",
-                    item.mine
-                        ? "rounded-full bg-primary/10 py-0.5 pr-2 pl-1.5 text-primary"
-                        : "text-foreground",
-                )}
-                aria-hidden="true"
-            >
-                <UserRoundIcon class="size-4 shrink-0" />
-                {#if item.by}<span class="truncate">{item.by}</span>{/if}
-            </span>
+            <span class="text-muted-foreground">{m.playing_for_word()}</span>
+            <Person name={item.by} me={item.mine} />
         </span>
     {/if}
 {/snippet}

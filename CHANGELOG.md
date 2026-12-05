@@ -28,7 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Now playing** and **Up next** show whose turn it is right after their heading ("Now playing for Tom"), the way the start page does: a person icon and the name, and for your own tracks your name highlighted in the accent color and marked "For you" (instead of "yours"). In anonymous sessions you still see your own name, and nobody else's.
 - Only the host sees where the session plays, and the session page no longer names the playing account under its title: since the host signs in with the account that plays, there is only one. The host finds the device in the heading of **Now playing** ("on Speaker") with **change** next to it, instead of a **Device** button at the top right.
 - The way back to the session is the same wide button at the top of **My profile**, the session's settings and the page for finding music.
-- The selected tab is in the accent color in light and dark mode, and so is "You" in the list of participants.
+- The selected tab is in the accent color in light and dark mode.
+- The list of participants shows each person as **Now playing** does, with a person icon and the name; you are highlighted in the accent color.
 - A session is named after its host's profile name ("Session of Alex"), not after the Spotify account that plays, which may be another one such as the one at the speaker. The session's title, the buttons back to it and the session summary all use it.
 - The language is switched with one click on the code in the header (EN or DE) instead of a menu.
 - crowd-dj's accent color and icon are violet instead of green: Spotify's design guidelines keep their green to themselves.

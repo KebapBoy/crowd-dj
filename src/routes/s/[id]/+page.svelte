@@ -14,13 +14,13 @@
     import JoinCode from "#lib/components/join-code.svelte"
     import LeaveFirst from "#lib/components/leave-first.svelte"
     import NameForm from "#lib/components/name-form.svelte"
+    import Person from "#lib/components/person.svelte"
     import NowPlaying from "#lib/components/now-playing.svelte"
     import PoolList from "#lib/components/pool-list.svelte"
     import ShareLink from "#lib/components/share-link.svelte"
     import SessionTrackActions from "#lib/components/session-track-actions.svelte"
     import WishList from "#lib/components/wish-list.svelte"
     import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js"
-    import * as Avatar from "#lib/components/ui/avatar/index.js"
     import { TooltipTrigger } from "@ui-sdk/svelte/tooltip"
     import { Button } from "#lib/components/ui/button/index.js"
     import * as Card from "#lib/components/ui/card/index.js"
@@ -73,9 +73,6 @@
         if (tab === "wishes" && !canWish) tab = "pool"
         else if (tab === "pool" && !canPool) tab = "wishes"
     })
-
-    /** First character, whole even when it is an emoji. */
-    const initial = (name: string) => (Array.from(name)[0] ?? "").toUpperCase()
 
     const live = $derived(data.member || data.isHost)
 
@@ -220,19 +217,11 @@
                         {:else}
                             <ul class="flex max-h-64 flex-col gap-2 overflow-y-auto">
                                 {#each data.members as member (member.id)}
-                                    <li class="flex items-center gap-3">
-                                        <Avatar.Root>
-                                            <Avatar.Fallback>
-                                                {initial(member.name)}
-                                            </Avatar.Fallback>
-                                        </Avatar.Root>
-                                        <span class="truncate">{member.name}</span>
-                                        {#if member.id === data.profile?.id}
-                                            <span
-                                                class="shrink-0 text-xs font-semibold text-primary"
-                                                >{m.you()}</span
-                                            >
-                                        {/if}
+                                    <li class="flex min-w-0">
+                                        <Person
+                                            name={member.name}
+                                            me={member.id === data.profile?.id}
+                                        />
                                     </li>
                                 {/each}
                             </ul>
