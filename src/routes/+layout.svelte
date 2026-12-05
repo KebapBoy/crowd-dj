@@ -1,9 +1,11 @@
 <script lang="ts">
     import "../app.css"
     import AudioLinesIcon from "@lucide/svelte/icons/audio-lines"
+    import RadioIcon from "@lucide/svelte/icons/radio"
     import UserRoundIcon from "@lucide/svelte/icons/user-round"
     import { ModeWatcher } from "mode-watcher"
     import { resolve } from "$app/paths"
+    import { page } from "$app/state"
     import favicon from "#lib/assets/favicon.svg"
     import AgentBridge from "#lib/components/agent-bridge.svelte"
     import LocaleSwitch from "#lib/components/locale-switch.svelte"
@@ -16,6 +18,11 @@
     import type { LayoutProps } from "./$types"
 
     let { children, data }: LayoutProps = $props()
+
+    /** The session the visitor is in, as long as its own pages are not open. */
+    const current = $derived(
+        data.current && data.current.id !== page.params.id ? data.current : null,
+    )
 </script>
 
 <svelte:head>
@@ -42,6 +49,19 @@
             {__APP_VERSION__}
         </span>
         <div class="ml-auto flex items-center gap-1">
+            {#if current}
+                {@const name = m.session_title({ host: current.hostName })}
+                <Button
+                    href={resolve("/s/[id]", { id: current.id })}
+                    variant="ghost"
+                    class="h-11 max-w-48 gap-1.5 px-3 sm:h-9 sm:px-2.5"
+                    aria-label={name}
+                    title={name}
+                >
+                    <RadioIcon class="size-5 sm:size-4" />
+                    <span class="hidden truncate sm:inline">{name}</span>
+                </Button>
+            {/if}
             <!-- Only once there is a profile: joining or hosting makes one -->
             {#if data.profile}
                 <Button
