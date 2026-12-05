@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The language is switched with one click on the code in the header (EN or DE) instead of a menu.
 - crowd-dj's accent color and icon are violet instead of green: Spotify's design guidelines keep their green to themselves.
 - Host accounts whose last sign-in with Spotify is a year old are deleted, with their sessions and inboxes.
 - Titles, artists and albums are shown in full, wrapping where they are long, and covers and artist pictures are shown whole with slightly rounded corners, as Spotify's design guidelines ask.
