@@ -22,6 +22,10 @@ export default defineConfig({
         paraglideVitePlugin({
             project: "./project.inlang",
             outdir: "./src/lib/paraglide",
+            // The same output for the dev server, builds and tests: by default the dev server
+            // writes one module per locale and a build one per message, so a build next to the
+            // running dev server rewrote all of them and the dev server reloaded once per file
+            outputStructure: "message-modules",
             emitTsDeclarations: true,
             // No locale in the URL: a chosen language (cookie), else the browser's, else English
             strategy: ["cookie", "preferredLanguage", "baseLocale"],
