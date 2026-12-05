@@ -95,7 +95,10 @@ export const actions: Actions = {
             !ids.every(isSpotifyId)
         )
             return fail(400, { error: m.error_request() })
+        if (!mayChange(locals.profile.id)) return fail(429, { error: m.session_too_many() })
         await pools.remove(locals.profile.id, ids)
+        // What plays next in the session the profile is in may change, its wishes too
+        await poolsChanged([locals.profile.id])
     },
     /**
      * Deletes this browser's profile with its pool. A browser signed in with Spotify is signed out,

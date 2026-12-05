@@ -282,7 +282,7 @@
     {#if data.profile}
         <Card.Root>
             <Card.Header>
-                <Card.Title><h2>{m.pool_tab({ count: data.pool.length })}</h2></Card.Title>
+                <Card.Title><h2>{m.pool_heading({ count: data.pool.length })}</h2></Card.Title>
                 <Card.Description>{m.profile_pool_intro()}</Card.Description>
             </Card.Header>
             <Card.Content>

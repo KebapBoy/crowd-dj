@@ -243,6 +243,34 @@ describe("pools and wishes", () => {
         expect(await wishes.add(session, sam, ID(3))).toBeNull()
     })
 
+    it("puts a wished track into the pool, and takes its open wish with it out of the pool", async () => {
+        const session = await sessions.start("host")
+        const poolOf = async (id: string) => (await pools.list(id)).map((entry) => entry.track.id)
+        await pools.add(alex, [ID(1)])
+        now = new Date(now.getTime() + 1000)
+        await pools.add(alex, [ID(2)])
+        now = new Date(now.getTime() + 1000)
+        // Already in the pool: keeps its place; new: the newest
+        expect(await wishes.add(session, alex, ID(1))).toBeNull()
+        expect(await wishes.add(session, alex, ID(3))).toBeNull()
+        expect(await poolOf(alex)).toEqual([ID(3), ID(2), ID(1)])
+        // Not wished: not into the pool
+        expect(await wishes.add(session, sam, ID(3))).toBe("taken")
+        expect(await poolOf(sam)).toEqual([])
+
+        // Taking a wish back leaves the track in the pool
+        const [first] = await wishes.list(session.id, alex)
+        await wishes.withdraw(session.id, alex, first.id)
+        expect(await poolOf(alex)).toEqual([ID(3), ID(2), ID(1)])
+
+        // Out of the pool, the open wish goes too; a played one stays
+        await db.update(wish).set({ playedAt: now })
+        expect(await wishes.add(session, alex, ID(2))).toBeNull()
+        await pools.remove(alex, [ID(2), ID(3)])
+        expect((await wishes.list(session.id, alex)).map((item) => item.track.id)).toEqual([ID(3)])
+        expect(await poolOf(alex)).toEqual([ID(1)])
+    })
+
     it("takes one of concurrent wishes of the same track", async () => {
         const session = await sessions.start("host")
         const results = await Promise.all([alex, sam].map((id) => wishes.add(session, id, ID(1))))

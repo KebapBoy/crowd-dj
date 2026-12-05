@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- A wish is a mark on a track of your pool: wishing a track puts it into your pool too (where it is already, it keeps its place), and taking a track out of your pool takes back its open wish. The session page shows **Your wishes** (in the order they play) and **Your pool** one below the other instead of in two tabs, each track with the buttons to wish it and to take it out of the pool.
 - A wish plays in your own turn, before your pool, instead of before everyone's pools: whoever wishes the most no longer gets every track while the others only have pools, so the turns stay fair without any limits. A track you wished can still come from someone else's pool while it is not your next wish; your wish then counts as played.
 - On phones, the buttons of a session (settings, participants, invite) sit beside its title as icons, instead of in a row of their own.
 - The host ends a session with **End** at the bottom of **Participants**, where the others find **Leave**, instead of a button of its own at the top.

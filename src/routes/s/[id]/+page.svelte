@@ -25,7 +25,6 @@
     import * as Card from "#lib/components/ui/card/index.js"
     import * as Popover from "#lib/components/ui/popover/index.js"
     import * as Dialog from "#lib/components/ui/dialog/index.js"
-    import * as Tabs from "#lib/components/ui/tabs/index.js"
     import { keepLive, trackStates } from "#lib/live.svelte.ts"
     import { m } from "#lib/paraglide/messages.js"
     import type { PoolAlbum } from "#lib/pool-groups.ts"
@@ -37,7 +36,6 @@
     let endOpen = $state(false)
     let leaveOpen = $state(false)
     let membersOpen = $state(false)
-    let tab = $state("wishes")
     let busy = $state(false)
     let inviteOpen = $state(false)
 
@@ -59,7 +57,8 @@
         wishes: data.wishes,
         pool: data.pool,
     }))
-    const openWishes = $derived(data.wishes.filter((wish) => !wish.playedAt).length)
+    /** The wishes still to play, in the order they play in the person's turns. */
+    const openWishes = $derived(data.wishes.filter((wish) => !wish.playedAt))
     /** The host cannot leave their session, signed in or not. */
     const hosts = $derived(data.isHost || data.isHostProfile)
 
@@ -82,6 +81,10 @@
         inPool={album.entries.map((entry) => entry.track.id)}
         path={resolve("/s/[id]", { id: data.session.id })}
     />
+{/snippet}
+
+{#snippet heading(text: string)}
+    <h3 class="font-medium">{text}</h3>
 {/snippet}
 
 {#snippet note(text: string)}
@@ -349,33 +352,28 @@
                     </Button>
                 </Card.Action>
             </Card.Header>
-            <Card.Content class="flex flex-col gap-4">
-                <Tabs.Root bind:value={tab} class="gap-4">
-                    <Tabs.List
-                        aria-label={m.music_heading()}
-                        class="w-full group-data-horizontal/tabs:h-11 sm:group-data-horizontal/tabs:h-8"
-                    >
-                        <Tabs.Tab value="wishes">{m.wishes_tab({ count: openWishes })}</Tabs.Tab>
-                        <Tabs.Tab value="pool">{m.pool_tab({ count: data.pool.length })}</Tabs.Tab>
-                    </Tabs.List>
-                    <Tabs.Panel value="wishes" class="flex flex-col gap-4">
+            <Card.Content class="flex flex-col gap-6">
+                {#if openWishes.length > 0}
+                    <section class="flex flex-col gap-3">
+                        {@render heading(m.wishes_heading({ count: openWishes.length }))}
                         {@render note(m.wishes_intro())}
-                        <WishList wishes={data.wishes} sessionId={data.session.id} />
-                    </Tabs.Panel>
-                    <Tabs.Panel value="pool" class="flex flex-col gap-4">
-                        {@render note(m.pool_intro())}
-                        {#if data.inboxInvite}
-                            <InboxLinks url={data.inboxInvite} linked={data.spotifyLinked} />
-                        {/if}
-                        <PoolList
-                            pool={data.pool}
-                            waiting={data.poolWaiting}
-                            {trackActions}
-                            {albumActions}
-                            browseIn={data.session.id}
-                        />
-                    </Tabs.Panel>
-                </Tabs.Root>
+                        <WishList wishes={openWishes} {trackActions} sessionId={data.session.id} />
+                    </section>
+                {/if}
+                <section class="flex flex-col gap-3">
+                    {@render heading(m.pool_heading({ count: data.pool.length }))}
+                    {@render note(m.pool_intro())}
+                    {#if data.inboxInvite}
+                        <InboxLinks url={data.inboxInvite} linked={data.spotifyLinked} />
+                    {/if}
+                    <PoolList
+                        pool={data.pool}
+                        waiting={data.poolWaiting}
+                        {trackActions}
+                        {albumActions}
+                        browseIn={data.session.id}
+                    />
+                </section>
             </Card.Content>
         </Card.Root>
     {/if}

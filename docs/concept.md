@@ -9,7 +9,7 @@ A group of people in one room (a party, a shared flat) shares one speaker. A hos
 Two kinds of music feed the turns:
 
 - a **pool** per person: tracks they like, kept with their profile across sessions; when it is their turn and they have nothing more specific, one of them plays at random;
-- **wishes** per session: concrete tracks someone wants to hear soon, played in their turns in the order they were wished, before their pool.
+- **wishes** per session: marks on tracks of one's pool to hear soon, played in one's turns in the order they were wished, before the rest of the pool.
 
 Turns are per person, never per track, so there is nothing to limit: a big pool or many wishes decide what plays of someone's, not how often (see [picking the next track](#picking-the-next-track)). Everything else exists to make that fair and to keep within what Spotify allows.
 
@@ -56,7 +56,7 @@ An **inbox** is a collaborative playlist that crowd-dj created in the host's acc
 
 ### Wishes
 
-A **wish** is a track someone wants to hear soon in this session. It is open until it is handed to Spotify; an open wish can be taken back. A track can be wished once per session, and not after it played, unless the host lets tracks repeat; that is checked in the statement that inserts the wish, so parallel requests cannot wish it twice. Wishes have no limit: they never bring their person more turns, only decide what plays in them.
+A **wish** is a mark on a track of someone's pool: they want to hear it soon in this session. Wishing a track that is not in the pool puts it there (where it is already, it keeps its place), and taking a track out of the pool takes its open wish with it, so the pool is the one place a person's music lives and a wish only says what comes first. A wish is open until it is handed to Spotify; an open wish can be taken back, and the track stays in the pool. A track can be wished once per session, and not after it played, unless the host lets tracks repeat; that is checked in the statement that inserts the wish, so parallel requests cannot wish it twice. Wishes have no limit: they never bring their person more turns, only decide what plays in them.
 
 ### Picking the next track
 

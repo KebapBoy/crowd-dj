@@ -1,7 +1,7 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm"
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm"
 import { trackView, type TrackView } from "./catalog"
 import type { Database } from "./db/open"
-import { inboxItem, poolItem, track } from "./db/schema"
+import { inboxItem, poolItem, track, wish } from "./db/schema"
 
 export interface PoolEntry {
     track: TrackView
@@ -57,12 +57,28 @@ export function createPools({ db, now = () => new Date() }: { db: Database; now?
             return put(profileId, trackIds, new Set(trackIds).size > 1 ? albumId : null)
         },
 
-        /** Takes tracks out of the pool: one, or the ones an album entry shows. */
+        /**
+         * Takes tracks out of the pool: one, or the ones an album entry shows. Their open wishes go
+         * too, since a wish is a mark on a track of the pool.
+         */
         async remove(profileId: string, trackIds: string[]) {
             if (trackIds.length === 0) return
-            await db
-                .delete(poolItem)
-                .where(and(eq(poolItem.profileId, profileId), inArray(poolItem.trackId, trackIds)))
+            await db.batch([
+                db
+                    .delete(poolItem)
+                    .where(
+                        and(eq(poolItem.profileId, profileId), inArray(poolItem.trackId, trackIds)),
+                    ),
+                db
+                    .delete(wish)
+                    .where(
+                        and(
+                            eq(wish.profileId, profileId),
+                            inArray(wish.trackId, trackIds),
+                            isNull(wish.playedAt),
+                        ),
+                    ),
+            ])
         },
 
         /** The profile's pool, newest first. */

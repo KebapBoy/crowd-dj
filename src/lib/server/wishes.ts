@@ -20,27 +20,38 @@ export function createWishes({ db, now = () => new Date() }: { db: Database; now
 
     return {
         /**
-         * Wishes a cached track in a session. A track has at most one open wish in a session, and
-         * cannot be wished after it played there, unless the session lets tracks repeat.
+         * Wishes a cached track in a session: it plays in one of the profile's next turns, before
+         * the rest of their pool. A track wished goes into the pool too, where it was not yet, so a
+         * wish is a mark on a track of the pool. A track has at most one open wish in a session,
+         * and cannot be wished after it played there, unless the session lets tracks repeat.
          */
         async add(
             session: Session,
             profileId: string,
             trackId: string,
         ): Promise<WishProblem | null> {
+            const id = randomId()
             // Checking and inserting in one statement (a transaction would hold the database's
             // only connection across awaits). Where tracks play once, a wish played before counts
             // too: the engine marks it a moment before it records the play
-            const result = await db.run(sql`
-                insert into wish (id, session_id, profile_id, track_id, anonymous, created_at)
-                select ${randomId()}, ${session.id}, ${profileId}, ${trackId},
-                    (select anonymous from session where id = ${session.id}), ${now().getTime()}
-                where ${session.repeats ? 1 : 0} or (
-                    not exists (select 1 from play
-                        where session_id = ${session.id} and track_id = ${trackId})
-                    and not exists (select 1 from wish
-                        where session_id = ${session.id} and track_id = ${trackId}))
-                on conflict do nothing`)
+            const [result] = await db.batch([
+                db.run(sql`
+                    insert into wish (id, session_id, profile_id, track_id, anonymous, created_at)
+                    select ${id}, ${session.id}, ${profileId}, ${trackId},
+                        (select anonymous from session where id = ${session.id}), ${now().getTime()}
+                    where ${session.repeats ? 1 : 0} or (
+                        not exists (select 1 from play
+                            where session_id = ${session.id} and track_id = ${trackId})
+                        and not exists (select 1 from wish
+                            where session_id = ${session.id} and track_id = ${trackId}))
+                    on conflict do nothing`),
+                // Into the pool only with the wish, and where it is already, it keeps its place
+                db.run(sql`
+                    insert into pool_item (profile_id, track_id, added_at)
+                    select ${profileId}, ${trackId}, ${now().getTime()}
+                    where exists (select 1 from wish where id = ${id})
+                    on conflict do nothing`),
+            ])
             if (result.rowsAffected > 0) return null
             // Not inserted: the track is wished or has played already
             if (session.repeats) return "taken"
@@ -51,7 +62,10 @@ export function createWishes({ db, now = () => new Date() }: { db: Database; now
             return played ? "played" : "taken"
         },
 
-        /** Takes back an open wish of the profile. False when there was none (played meanwhile). */
+        /**
+         * Takes back an open wish of the profile; the track stays in the pool. False when there was
+         * none (played meanwhile).
+         */
         async withdraw(sessionId: string, profileId: string, wishId: string): Promise<boolean> {
             const result = await db
                 .delete(wish)
