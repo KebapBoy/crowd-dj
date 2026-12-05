@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-05
+
 ### Added
 
 - Before you join a session, it shows who hosts it, how many are in it and its settings, and you join with **Join**; the first time, you pick your name right there. Opening a join link no longer joins you by itself.
