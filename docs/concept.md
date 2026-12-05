@@ -9,9 +9,9 @@ A group of people in one room (a party, a shared flat) shares one speaker. A hos
 Two kinds of music feed the turns:
 
 - a **pool** per person: tracks they like, kept with their profile across sessions; when it is their turn and they have nothing more specific, one of them plays at random;
-- **wishes** per session: concrete tracks someone wants to hear soon, played in the order they were wished.
+- **wishes** per session: concrete tracks someone wants to hear soon, played in their turns in the order they were wished, before their pool.
 
-The host picks per session how the two are combined (the [mode](#picking-the-next-track)). Everything else exists to make that fair and to keep within what Spotify allows.
+Turns are per person, never per track, so there is nothing to limit: a big pool or many wishes decide what plays of someone's, not how often (see [picking the next track](#picking-the-next-track)). Everything else exists to make that fair and to keep within what Spotify allows.
 
 ## Spotify platform limits
 
@@ -44,39 +44,35 @@ These shape every decision below. Sources at the end.
 
 ### The pool
 
-Every participant has one **pool**. It belongs to the profile, not to a session, so it is filled once and plays in every later session. It is ordered by **when a track was added**, newest first; adding a track again makes it the newest. The host's optional **pool limit** is a window over that order: in that session only each person's newest _n_ tracks can be picked. So a person steers what plays of theirs simply by adding.
+Every participant has one **pool**. It belongs to the profile, not to a session, so it is filled once and plays in every later session. It is ordered by **when a track was added**, newest first, which is how it is shown; adding a track again makes it the newest. Every track in it can be picked, however large it grows: what someone does not want to hear any more, they take out.
 
-An **album** can be added as a whole. The pool remembers that, only to show it as one entry; for everything else its tracks are pool tracks like any other: each counts on its own in the limit window and is picked on its own. Adding the album again makes it the newest, all of it; adding one of its tracks on its own (or an inbox bringing it in as added later) makes that track the newest and takes it out of the album. The album's name, cover and artists are taken from its cached tracks, so nothing more from Spotify is kept.
+An **album** can be added as a whole. The pool remembers that, only to show it as one entry; for everything else its tracks are pool tracks like any other, each picked on its own. Adding the album again makes it the newest, all of it; adding one of its tracks on its own (or an inbox bringing it in as added later) makes that track the newest and takes it out of the album. The album's name, cover and artists are taken from its cached tracks, so nothing more from Spotify is kept.
 
 ### Inbox playlists
 
 An **inbox** is a collaborative playlist that crowd-dj created in the host's account, one per host for all their sessions. People join it once as collaborators and add tracks in the Spotify app, from anywhere.
 
-**The inbox is an entrance to the pool, not a mirror.** Every minute, while the host has an open session, crowd-dj checks whether the playlist changed, reads the new items and puts each into the pool of the profile linked to whoever added it, exactly once. After that the two are independent. With a pool limit, tracks that fell out of someone's window are tidied out of the playlist again, as long as no other copy of them still counts. A pool marks the tracks that came from an inbox while they are still in it, and lists what the linked Spotify user added that has not come in yet, only from inboxes of hosts whose sessions the profile has been in: a link is not proven, so it must not reveal what someone adds to other hosts' inboxes.
+**The inbox is an entrance to the pool, not a mirror.** Every minute, while the host has an open session, crowd-dj checks whether the playlist changed, reads the new items and puts each into the pool of the profile linked to whoever added it, exactly once. After that the two are independent: crowd-dj never changes the playlist. A pool marks the tracks that came from an inbox while they are still in it, and lists what the linked Spotify user added that has not come in yet, only from inboxes of hosts whose sessions the profile has been in: a link is not proven, so it must not reveal what someone adds to other hosts' inboxes.
 
 ### Wishes
 
-A **wish** is a track someone wants to hear soon in this session. It is open until it is handed to Spotify; an open wish can be taken back. A track can be wished once per session, and not after it played, unless the host lets tracks repeat. The host's optional limits: **open wishes per person** at a time and **wishes per person per session**. Limits are checked in the statement that inserts the wish, so parallel requests cannot overrun them.
+A **wish** is a track someone wants to hear soon in this session. It is open until it is handed to Spotify; an open wish can be taken back. A track can be wished once per session, and not after it played, unless the host lets tracks repeat; that is checked in the statement that inserts the wish, so parallel requests cannot wish it twice. Wishes have no limit: they never bring their person more turns, only decide what plays in them.
 
 ### Picking the next track
 
-The picker (`picker.ts`) answers one question: which track plays next, and for whom. The host chooses a **mode** per session:
+The picker (`picker.ts`) answers one question: which track plays next, and for whom.
 
-| Mode                | Order                                                                                                                         |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Wishes before pools | Open wishes in turns per person; when nobody has an open wish, a random track from the pool of whoever's turn it is (default) |
-| Pools only          | A random track from the pool of whoever's turn it is; wishes are not offered                                                  |
-| Wishes only         | Open wishes in turns per person, nothing from pools; with no open wish, nothing plays                                         |
+**Whose turn it is:** every member who has not left takes part. They are sorted by when a track of theirs was last handed to Spotify, longest ago first; people who have had none yet come first, in the order they joined. The first of them who has something to play gets their turn:
 
-**Whose turn it is:** every member who has not left takes part. They are sorted by when a track of theirs was last handed to Spotify, longest ago first; people who have had none yet come first, in the order they joined. Then:
+1. their **oldest open wish**, if they have one;
+2. else a **candidate** from their pool: its tracks minus tracks that already played in the session and the next wishes of the others;
+3. someone with neither is passed over; with nobody left, nothing plays, and the engine asks again when something changes.
 
-1. Unless the mode is "pools only", the first person with an open wish gets their **oldest open wish**. In "wishes before pools", open wishes of anyone go before every pool.
-2. Unless the mode is "wishes only", the first person with a **candidate** in their pool gets one: their newest tracks within the pool limit, minus tracks that already played or were wished in the session.
-3. Otherwise nothing plays; the engine asks again when something changes.
+So wishes go before pools only within a person's own turn. Were they to go before everyone's pools, whoever kept wishing would get every track while the others only had pools, and the host would need limits to stop it. For the same reason only someone's next wish keeps its track out of the other pools: were all wishes to, one could wish another person's tracks to hold them back for many turns. Should a pool play a track first that someone wished for later, that wish counts as played.
 
 **Which pool track:** the candidates are ranked by a hash of session, person, plays so far and track. That is random, but stable: "up next" only changes when a track plays or the pools, wishes or members change. **No track plays twice** in a session, unless the host lets tracks repeat: then the tracks that played least often come first, and no track follows itself.
 
-An example in "wishes before pools", with Ana, Ben and Cem joined in that order: Ben has an open wish, so it plays first. Then nobody has a wish, so a track from Ana's pool plays, then one from Cem's, then Ben again. Had Ben wished again meanwhile, his wish would have come before Cem's pool track: wishes go before pools.
+An example with Ana, Ben and Cem joined in that order, each with a pool: Ben has two open wishes. A track from Ana's pool plays first, then Ben's older wish, then a track from Cem's pool, then Ana's pool again, then Ben's other wish. Wishing more does not move Ben forward.
 
 ## In a session
 
@@ -85,7 +81,7 @@ An example in "wishes before pools", with Ana, Ben and Cem joined in that order:
 - **One session at a time:** a profile is in at most one open session, because a person is in one room. While it is in one, it can neither join another nor host, and a host cannot leave their own session, only end it for everyone, so no session stays behind without them; the session remembers the profile the host started it with, which cannot leave even while it is not signed in. Leaving or ending is always a deliberate step of its own, so nobody loses their turns by scanning a code or tapping a link. The statement that inserts the membership checks it, so parallel requests cannot join two.
 - **Join codes:** the join link is too long to type, so a session also has a six-digit code, but only while an invitation shows it. Every open invite dialog keeps saying so; the code is valid until the last one closes or goes quiet for 90 seconds, and the next invitation gets a new one. An invitation that went quiet because its tab slept in the background gets the same code back when it wakes up, so the code on screen changes only when the dialog closes. So few codes are valid at a time and none can be noted down for later, which makes six digits enough against guessing within the limits on wrong codes (per client address, per IPv6 /48 and for everyone). Codes live in memory: a restart only makes the open invitations show a new one.
 - **Anonymous sessions:** nobody sees whom a track plays for; everyone sees their own tracks marked, with their own name. What was wished or played while the session was anonymous stays so when the host switches it off.
-- **Settings:** mode, anonymity, repeating tracks, limits and skipping can be changed by the host at any time; the next pick uses them.
+- **Settings:** anonymity, repeating tracks and skipping can be changed by the host at any time; the next pick uses them.
 - **Starting:** the music starts only when the host presses play (on a chosen device); the same resumes a paused session.
 - **Skipping:** only while a track of the session plays. The host has no special right to skip: skipping needs **skip voting** on, and then everyone, the host included, votes, except the person a track plays for, who may skip it directly if the host allows it. It takes `max(X, ⌈Y·n/100⌉)` votes, capped at _n_, where _n_ counts the voters who are present (session page open, or voted). Only members who were there when the track started and have added something vote, so profiles made during a track to vote it away do not count. Votes trust the join link like everything else in a session.
 - **Someone plays something else** on the playing account: the session pauses and the host is offered to resume. A pause in the Spotify app just makes it wait. When nothing was left to queue and Spotify goes on by itself (autoplay), that is a filler, not an interruption: the next track that comes up is queued after it.
@@ -114,7 +110,7 @@ Play, skip and resume check the player first and go to the queued track by skipp
 - **Keeping data** (`retention.ts`): a profile can be deleted by its person, and goes by itself after a year without a browser using it; a host account goes a year after the last sign-in. Spotify does not allow keeping its content indefinitely. 30 days after a session ended, its wishes, plays and votes are deleted; after 30 days, cached tracks nothing uses are deleted, and used ones are looked up again, a few a minute and only while a session is open, since the quota is shared. A track Spotify repeatedly does not know any more leaves the pools.
 - **Rate limits:** calls to Spotify that participants cause are limited per minute per participant, session, host and instance, so nobody uses up the quota the hosts share; after a 429 every call waits for `Retry-After`. New profiles are limited per client address.
 - **Secrets:** stored Spotify tokens are encrypted with `APP_SECRET`; cookies hold random tokens, the database only their hashes.
-- **Data model:** `spotify_account` (hosts, encrypted tokens), `login`, `profile`, `session` (mode, repeating tracks, limits, skip settings, playback state), `session_member`, `track` (cache), `pool_item`, `wish`, `play`, `skip_vote`, `inbox`, `inbox_item`, `setting`. Invariants are unique indexes, and checks that races could break happen in one statement.
+- **Data model:** `spotify_account` (hosts, encrypted tokens), `login`, `profile`, `session` (anonymity, repeating tracks, skip settings, playback state), `session_member`, `track` (cache), `pool_item`, `wish`, `play`, `skip_vote`, `inbox`, `inbox_item`, `setting`. Invariants are unique indexes, and checks that races could break happen in one statement.
 - **UI and agents:** controls are ui-sdk components styled like shadcn-svelte. Through them, an assistant built into the browser (WebMCP, `agent.ts`) can act with the person's rights; steps that cannot be undone or affect others wait for the person's confirmation in the app.
 - **Languages:** English and German (Paraglide); the browser's language or the one picked in the app.
 

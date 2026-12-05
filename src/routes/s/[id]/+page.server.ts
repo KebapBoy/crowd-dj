@@ -29,7 +29,6 @@ import {
 } from "#lib/server/guards.ts"
 import type { PlayerProblem, SkipResult } from "#lib/server/engine.ts"
 import { normalizeName } from "#lib/server/profiles.ts"
-import { limitsOf } from "#lib/server/sessions.ts"
 import type { WishProblem } from "#lib/server/wishes.ts"
 import { accountName, problemMessage } from "#lib/playing-messages.ts"
 import { LINKS_MAX } from "#lib/spotify-links.ts"
@@ -61,9 +60,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
             accountName: isHost ? accountName(host) : null,
             joinUrl: `${url.origin}/s/${session.id}`,
             origin: url.host,
-            mode: session.mode,
             repeats: session.repeats,
-            ...limitsOf(session),
         },
         isHost,
         /** Whether the host started the session with this profile, signed in now or not. */
@@ -89,9 +86,6 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 }
 
 const wishMessages: Record<WishProblem, () => string> = {
-    mode: m.wish_mode_pool_only,
-    openLimit: m.wish_open_limit,
-    sessionLimit: m.wish_session_limit,
     taken: m.wish_taken,
     played: m.wish_played_already,
 }

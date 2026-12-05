@@ -140,8 +140,6 @@ export interface PlaylistEntry {
 
 /** Items of a playlist come in pages of at most 50. */
 export const PLAYLIST_ITEMS_LIMIT = 50
-/** Tracks removed from a playlist in one request at most. */
-export const PLAYLIST_REMOVE_LIMIT = 100
 
 /** Spotify IDs are 22 characters of base 62. */
 export const SPOTIFY_ID = /^[0-9A-Za-z]{22}$/
@@ -202,7 +200,7 @@ export function createSpotifyApi({
 
     /** A request with the account's token. A 401 gets one retry with a fresh token. */
     async function request(
-        method: "GET" | "PUT" | "POST" | "DELETE",
+        method: "GET" | "PUT" | "POST",
         accountId: string,
         path: string,
         body?: unknown,
@@ -474,22 +472,6 @@ export function createSpotifyApi({
                 return [{ track, addedBy, addedAt: new Date(Number.isNaN(addedAt) ? 0 : addedAt) }]
             })
             return { items, next: json.next ? offset + PLAYLIST_ITEMS_LIMIT : null }
-        },
-
-        /**
-         * Removes these tracks from a playlist (at most `PLAYLIST_REMOVE_LIMIT`), every time they
-         * occur in it: Spotify takes no positions. Returns the playlist's new version.
-         */
-        async removeFromPlaylist(accountId: string, playlistId: string, trackIds: string[]) {
-            if (!SPOTIFY_ID.test(playlistId)) throw new Error("Not a Spotify playlist ID")
-            if (trackIds.length > PLAYLIST_REMOVE_LIMIT) throw new Error("Too many tracks")
-            const path = `/playlists/${playlistId}/items`
-            const response = await request("DELETE", accountId, path, {
-                items: trackIds.map((id) => ({ uri: trackUri(id) })),
-            })
-            if (!response.ok) throw failed("DELETE", path, response)
-            const json = (await response.json().catch(() => ({}))) as { snapshot_id?: string }
-            return json.snapshot_id ?? null
         },
     }
 }

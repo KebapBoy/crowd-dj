@@ -222,8 +222,9 @@ export function createEngine({
     /**
      * Records the next track as handed to Spotify (its wish counts as played from now on, so it
      * cannot be taken back any more) and hands it over: queued after what plays, or played right
-     * away. Undone when Spotify refuses. `nothing` when there is nothing to play, `retry` when a
-     * wish was taken back or the track played meanwhile (where tracks play once).
+     * away. Undone when Spotify refuses. Once Spotify has it, others' wishes of a track from a pool
+     * count as played too. `nothing` when there is nothing to play, `retry` when a wish was taken
+     * back or the track played meanwhile (where tracks play once).
      */
     async function handOver(
         session: Session,
@@ -290,6 +291,13 @@ export function createEngine({
             // What Spotify said is what the host is told
             throw error
         }
+        // Where tracks play once, wishes of others for a track a pool gave are fulfilled by it
+        if (!next.wishId)
+            await db.run(sql`
+                update wish set played_at = ${at.getTime()}
+                where session_id = ${session.id} and track_id = ${next.trackId}
+                    and played_at is null
+                    and not (select repeats from session where id = ${session.id})`)
         return row
     }
 

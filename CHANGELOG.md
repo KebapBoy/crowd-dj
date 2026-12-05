@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Artists and albums in **Now playing**, **Up next**, your wishes and your pool are links: each opens that artist or album right away on the page for finding music. Wishes and pool tracks now show their album too.
-- **Add album to pool** next to every album in the search and in an artist's albums, and on an album's page instead of adding all its tracks: the album lands in your pool as one entry that opens to its tracks (cover, name, artists, number of tracks and a link to Spotify), on **My profile** and in a session. Its tracks still count one by one for a pool limit; where the limit cuts through an album, both parts show as album entries. Adding the album again makes it your newest, and one of its tracks added on its own leaves the album entry.
+- **Add album to pool** next to every album in the search and in an artist's albums, and on an album's page instead of adding all its tracks: the album lands in your pool as one entry that opens to its tracks (cover, name, artists, number of tracks and a link to Spotify), on **My profile** and in a session. Adding the album again makes it your newest, and one of its tracks added on its own leaves the album entry.
 - While you are in a session, the header has a button to it ("Session of Alex", on phones only its icon) before **My profile**. It is not shown on the session's own pages.
 - **Delete profile** on **My profile**, with its pool and wishes. Profiles that no browser has used for a year are deleted by themselves.
 - While you are in a session, the start page and the pages that say so show it at a glance: up to three of the others in it by name (and how many more there are) and the track that plays.
@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- A wish plays in your own turn, before your pool, instead of before everyone's pools: whoever wishes the most no longer gets every track while the others only have pools, so the turns stay fair without any limits. A track you wished can still come from someone else's pool while it is not your next wish; your wish then counts as played.
 - On phones, the buttons of a session (settings, participants, invite) sit beside its title as icons, instead of in a row of their own.
 - The host ends a session with **End** at the bottom of **Participants**, where the others find **Leave**, instead of a button of its own at the top.
 - The host skips like everyone else: they can skip their own tracks when skip voting is on and allows it, and otherwise vote like the participants. Without skip voting nobody can skip, the host neither.
@@ -49,6 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- The modes and the limits per person in a session's **Settings**: every session plays wishes and pools in turns, as described above, and nothing limits wishes or pools any more. Settings stored for them are forgotten.
+- Tidying up the inbox playlist: crowd-dj no longer removes tracks from it that fell out of a pool limit.
 - **Breaking:** players. crowd-dj forgets connected players and inboxes in a player's account (their playlists stay in that account's library); hosts whose sessions played through a player sign in with that account instead. An account that signed in before this release and does not allow playback yet is asked to sign in again when it hosts.
 - Session inboxes: a host has one inbox for all their sessions, set up on **My profile**, and a session's **Settings** page no longer offers one of its own. crowd-dj forgets the session inboxes there were; their playlists stay in Spotify, and tracks already in pools stay there.
 

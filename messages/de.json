@@ -88,22 +88,10 @@
     "session_members": "Teilnehmende ({count})",
     "session_members_none": "Noch niemand dabei.",
     "session_settings": "Einstellungen",
-    "session_mode": "Nächsten Titel wählen",
-    "session_mode_wishes_first": "Wünsche vor Pools",
-    "session_mode_wishes_first_hint": "Offene Wünsche reihum je Person; ist keiner offen, ein zufälliger Titel aus dem Pool der nächsten Person.",
-    "session_mode_pool_only": "Nur Pools",
-    "session_mode_pool_only_hint": "Reihum je Person ein zufälliger Titel aus ihrem Pool.",
-    "session_mode_wishes_only": "Nur Wünsche",
-    "session_mode_wishes_only_hint": "Reihum je Person, in der Reihenfolge der Wünsche.",
     "session_anonymous": "Anonym",
     "session_anonymous_hint": "Niemand sieht, wer einen Titel beigesteuert hat, auch du nicht; jeder sieht nur die eigenen. Die Teilnehmenden bleiben sichtbar. Wird es später ausgeschaltet, bleibt anonym, was bis dahin gewünscht wurde oder lief.",
     "session_repeats": "Titel dürfen mehrfach laufen",
     "session_repeats_hint": "Aus: Jeder Titel läuft in dieser Session nur einmal. An: Titel dürfen wieder laufen und nach dem Abspielen erneut gewünscht werden; aus den Pools kommen zuerst die Titel, die am seltensten liefen, und nie derselbe Titel zweimal hintereinander.",
-    "session_limits": "Limits pro Person",
-    "session_limits_hint": "Ein leeres Feld bedeutet kein Limit.",
-    "session_max_open_wishes": "Offene Wünsche gleichzeitig",
-    "session_max_session_wishes": "Wünsche in dieser Session",
-    "session_max_pool_size": "Titel im Pool",
     "session_skip_own": "Eigene Titel ohne Abstimmung skippen",
     "session_skip_own_hint": "Wer den laufenden Titel hinzugefügt hat, kann ihn sofort skippen.",
     "session_skip_voting": "Skip-Abstimmung",
@@ -113,7 +101,6 @@
     "session_settings_saved": "Einstellungen gespeichert",
     "session_settings_saving": "Wird gespeichert…",
     "session_settings_not_saved": "Nicht gespeichert",
-    "session_settings_limit": "Limits sind ganze Zahlen von 1 bis 999 oder leer.",
     "session_settings_votes": "Die nötigen Stimmen sind eine ganze Zahl von 1 bis 999.",
     "session_settings_percent": "Der Anteil ist eine ganze Zahl von 1 bis 100.",
     "session_end": "Session beenden",
@@ -168,12 +155,8 @@
     "catalog_not_found": "Das kennt Spotify nicht.",
     "wish_track": "Wünschen: {title}",
     "pool_add_track": "In den Pool: {title}",
-    "wish_unavailable": "In dieser Session werden keine Wünsche angenommen.",
-    "pool_unavailable": "In dieser Session laufen keine Pools.",
     "wishes_tab": "Wünsche ({count})",
-    "wishes_intro": "Titel, die du bald hören möchtest, in dieser Session. Sie laufen reihum mit denen der anderen.",
-    "wishes_open_of": "Offene Wünsche: {count} von {max}",
-    "wishes_session_of": "Wünsche in dieser Session: {count} von {max}",
+    "wishes_intro": "Titel, die du bald hören möchtest, in dieser Session. Bist du dran, läuft dein ältester offener Wunsch.",
     "wish_add": "Wünschen",
     "wish_done": "Gewünscht",
     "wish_added": "Gewünscht",
@@ -181,32 +164,9 @@
     "wish_played": "gespielt",
     "wish_withdraw": "Wunsch zurückziehen: {title}",
     "wish_withdrawn": "Wunsch zurückgezogen",
-    "wish_mode_pool_only": "In dieser Session laufen nur Pools; Wünsche werden nicht angenommen.",
-    "wish_open_limit": "Du hast so viele offene Wünsche, wie diese Session erlaubt. Warte, bis einer gespielt wurde.",
-    "wish_session_limit": "Du hast so viele Wünsche geäußert, wie diese Session erlaubt.",
     "wish_taken": "Dieser Titel wurde in dieser Session schon gewünscht.",
     "pool_tab": "Pool ({count})",
     "pool_intro": "Titel, die du magst. Bist du dran und hast keinen offenen Wunsch, läuft einer davon per Zufall. Dein Pool bleibt für spätere Sessions in deinem Profil.",
-    "pool_limit": [
-        {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "In dieser Session zählt nur dein neuester Titel.",
-                "countPlural=*": "In dieser Session zählen nur deine {count} neuesten Titel."
-            }
-        }
-    ],
-    "pool_not_counted": [
-        {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "Zählt in dieser Session nicht (nur der neueste zählt)",
-                "countPlural=*": "Zählt in dieser Session nicht (nur die {count} neuesten zählen)"
-            }
-        }
-    ],
     "pool_empty": "Dein Pool ist leer. Finde Musik oder füg Links ein und nimm sie auf.",
     "pool_add": "In den Pool",
     "pool_add_all": [
@@ -320,7 +280,7 @@
     "loading": "Lädt",
     "agent_confirm_session_leave": "Verlässt die Session: Die Person ist nicht mehr an der Reihe, ihre offenen Wünsche spielen nicht mehr.",
     "agent_confirm_session_end": "Beendet die Session für alle; der Beitritts-Link funktioniert dann nicht mehr.",
-    "agent_confirm_session_settings": "Ändert für alle in der Session, wie sie spielt: Modus, Limits und Überspringen.",
+    "agent_confirm_session_settings": "Ändert für alle in der Session, wie sie spielt: Anonymität, Wiederholungen und Überspringen.",
     "agent_confirm_account_delete": "Löscht die gespeicherten Spotify-Tokens und meldet den Host überall ab.",
     "agent_confirm_profile_link": "Stellt dieses Gerät auf ein anderes Profil um.",
     "profile_delete": "Profil löschen",

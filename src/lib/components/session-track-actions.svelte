@@ -14,7 +14,5 @@
     title={track.title}
     inPool={states.poolIds.has(track.id)}
     wish={states.wishes.get(track.id) ?? null}
-    canWish={states.canWish}
-    canPool={states.canPool}
     path={resolve("/s/[id]", { id: sessionId })}
 />

@@ -8,20 +8,18 @@
     import * as Collapsible from "#lib/components/ui/collapsible/index.js"
     import { m } from "#lib/paraglide/messages.js"
     import { getLocale } from "#lib/paraglide/runtime.js"
-    import { groupPool, type PoolAlbum, type PoolItem } from "#lib/pool-groups.ts"
+    import { groupPool, type PoolAlbum } from "#lib/pool-groups.ts"
     import type { TrackView } from "#lib/server/catalog.ts"
     import type { PoolEntry } from "#lib/server/pools.ts"
 
     /**
-     * A participant's pool, newest first; beyond a session's limit the older tracks do not count.
-     * An album added as a whole is one entry that opens to its tracks; where the limit cuts through
-     * it, each part shows its own tracks. Tracks that came from an inbox playlist are marked, and
-     * the ones the person added to an inbox that are not in the pool yet follow at the end.
+     * A participant's pool, newest first. An album added as a whole is one entry that opens to its
+     * tracks. Tracks that came from an inbox playlist are marked, and the ones the person added to
+     * an inbox that are not in the pool yet follow at the end.
      */
     let {
         pool,
         waiting = [],
-        limit = null,
         trackActions,
         albumActions,
         browseIn,
@@ -29,8 +27,6 @@
         pool: PoolEntry[]
         /** Tracks the person added to an inbox that are not in the pool yet. */
         waiting?: TrackView[]
-        /** The session's pool limit, if any. */
-        limit?: number | null
         /** The buttons for each track. */
         trackActions: Snippet<[TrackView]>
         /** The buttons for an album entry, for the tracks it shows. */
@@ -39,7 +35,7 @@
         browseIn?: string
     } = $props()
 
-    const groups = $derived(groupPool(pool, limit))
+    const items = $derived(groupPool(pool))
     const list = (items: string[]) =>
         new Intl.ListFormat(getLocale(), { type: "conjunction" }).format(items)
 </script>
@@ -109,33 +105,21 @@
     </Collapsible.Root>
 {/snippet}
 
-{#snippet entries(items: PoolItem[])}
-    <ul class="flex flex-col gap-2">
-        {#each items as item (item.kind === "album" ? `album:${item.album.id}` : item.entry.track.id)}
-            <li>
-                {#if item.kind === "album"}
-                    {@render albumEntry(item.album)}
-                {:else}
-                    {@render trackEntry(item.entry)}
-                {/if}
-            </li>
-        {/each}
-    </ul>
-{/snippet}
-
 <div class="flex flex-col gap-4">
     {#if pool.length === 0}
         <p class="text-sm text-muted-foreground">{m.pool_empty()}</p>
     {:else}
-        {@render entries(groups.counted)}
-        {#if groups.rest.length > 0}
-            <section class="flex flex-col gap-2">
-                <h3 class="text-sm font-medium text-muted-foreground">
-                    {m.pool_not_counted({ count: limit ?? 0 })}
-                </h3>
-                <div class="opacity-60">{@render entries(groups.rest)}</div>
-            </section>
-        {/if}
+        <ul class="flex flex-col gap-2">
+            {#each items as item (item.kind === "album" ? `album:${item.album.id}` : item.entry.track.id)}
+                <li>
+                    {#if item.kind === "album"}
+                        {@render albumEntry(item.album)}
+                    {:else}
+                        {@render trackEntry(item.entry)}
+                    {/if}
+                </li>
+            {/each}
+        </ul>
     {/if}
     {#if waiting.length > 0}
         <section class="flex flex-col gap-2">

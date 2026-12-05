@@ -3,7 +3,7 @@ import { migrateDatabase } from "./db/migrate"
 import { openDatabase, type Database } from "./db/open"
 import { spotifyAccount } from "./db/schema"
 import { createProfiles } from "./profiles"
-import { createSessions, IDLE_LIMIT_MS, limitsOf, parseSettings } from "./sessions"
+import { createSessions, IDLE_LIMIT_MS, parseSettings } from "./sessions"
 
 let db: Database
 let now: Date
@@ -168,105 +168,40 @@ describe("sessions", () => {
         const { id } = await sessions.start("host")
         const parsed = parseSettings(
             form({
-                mode: "pool_only",
                 anonymous: "on",
                 repeats: "on",
-                limits: "on",
-                maxOpenWishes: "3",
-                maxPoolSize: "",
             }),
         )
         if (!("settings" in parsed)) throw new Error("settings expected")
         await sessions.updateSettings(id, parsed.settings)
         expect(await sessions.get(id)).toMatchObject({
-            mode: "pool_only",
             anonymous: true,
             repeats: true,
-            limits: true,
-            maxOpenWishes: 3,
-            maxPoolSize: null,
             skipOwn: true,
             skipVoting: false,
             skipVotes: 2,
             skipPercent: 50,
         })
     })
-
-    it("keeps the limits while their switch is off, and only counts them while it is on", async () => {
-        const { id } = await sessions.start("host")
-        const save = async (fields: Record<string, string>) => {
-            const parsed = parseSettings(form({ mode: "wishes_first", ...fields }))
-            if (!("settings" in parsed)) throw new Error("settings expected")
-            await sessions.updateSettings(id, parsed.settings)
-            return (await sessions.get(id))!
-        }
-        const on = await save({ limits: "on", maxOpenWishes: "2", maxPoolSize: "10" })
-        expect(limitsOf(on)).toEqual({ maxOpenWishes: 2, maxSessionWishes: null, maxPoolSize: 10 })
-        const off = await save({})
-        expect(off).toMatchObject({ limits: false, maxOpenWishes: 2, maxPoolSize: 10 })
-        expect(limitsOf(off)).toEqual({
-            maxOpenWishes: null,
-            maxSessionWishes: null,
-            maxPoolSize: null,
-        })
-        expect(
-            limitsOf(await save({ limits: "on", maxOpenWishes: "2", maxPoolSize: "10" })),
-        ).toEqual(limitsOf(on))
-    })
 })
 
 describe("parseSettings", () => {
-    it("rejects values that are not allowed", () => {
-        expect(parseSettings(form({ mode: "loud" }))).toEqual({ problem: "mode" })
-        expect(
-            parseSettings(form({ mode: "pool_only", limits: "on", maxOpenWishes: "0" })),
-        ).toEqual({
-            problem: "limit",
+    it("rejects vote thresholds that are not allowed", () => {
+        const base = { skipVoting: "on", skipVotes: "2", skipPercent: "50" }
+        expect(parseSettings(form({ ...base, skipPercent: "101" }))).toEqual({
+            problem: "skipPercent",
         })
-        expect(
-            parseSettings(form({ mode: "pool_only", limits: "on", maxPoolSize: "2.5" })),
-        ).toEqual({
-            problem: "limit",
-        })
-        expect(
-            parseSettings(
-                form({ mode: "pool_only", skipVoting: "on", skipVotes: "2", skipPercent: "101" }),
-            ),
-        ).toEqual({ problem: "skipPercent" })
-        expect(parseSettings(form({}))).toEqual({ problem: "mode" })
-        for (const value of ["1e2", "-1", "1000"])
-            expect(
-                parseSettings(form({ mode: "pool_only", limits: "on", maxPoolSize: value })),
-            ).toEqual({
-                problem: "limit",
+        for (const value of ["0", "1e2", "-1", "1000", "2.5"])
+            expect(parseSettings(form({ ...base, skipVotes: value }))).toEqual({
+                problem: "skipVotes",
             })
     })
 
-    it("takes the limits only while their switch is on", () => {
-        const parsed = parseSettings(
-            form({
-                mode: "pool_only",
-                maxOpenWishes: "3",
-                maxSessionWishes: "4",
-                maxPoolSize: "5",
-            }),
-        )
-        if (!("settings" in parsed)) throw new Error("settings expected")
-        expect(parsed.settings.limits).toBe(false)
-        expect(parsed.settings).not.toHaveProperty("maxOpenWishes")
-        expect(parsed.settings).not.toHaveProperty("maxPoolSize")
-        expect(
-            parseSettings(form({ mode: "pool_only", limits: "on", maxOpenWishes: "3" })),
-        ).toMatchObject({
-            settings: { maxOpenWishes: 3, maxSessionWishes: null, maxPoolSize: null },
-        })
-    })
-
     it("takes skipping own tracks only while voting is on", () => {
-        const off = parseSettings(form({ mode: "pool_only", skipOwn: "on" }))
+        const off = parseSettings(form({ skipOwn: "on" }))
         if (!("settings" in off)) throw new Error("settings expected")
         expect(off.settings).not.toHaveProperty("skipOwn")
-        const base = { mode: "pool_only", skipVoting: "on", skipVotes: "2", skipPercent: "50" }
+        const base = { skipVoting: "on", skipVotes: "2", skipPercent: "50" }
         expect(parseSettings(form({ ...base, skipOwn: "on" }))).toMatchObject({
             settings: { skipOwn: true },
         })
@@ -277,7 +212,6 @@ describe("parseSettings", () => {
         expect(
             parseSettings(
                 form({
-                    mode: "wishes_first",
                     skipVoting: "on",
                     skipVotes: " 3 ",
                     skipPercent: "40",

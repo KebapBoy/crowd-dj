@@ -10,17 +10,15 @@
 
     /**
      * Wish a track in the session (press again to take the wish back) or add it to (or remove it
-     * from) the pool. The call to action (a wish, or the pool in a pool-only session) is filled and
-     * sits on the far right; what the session does not take stays visible but disabled and says why,
-     * as a tooltip and, because a tap opens none, as a toast.
+     * from) the pool. The wish is the call to action: filled, on the far right. A track that cannot
+     * be wished again stays visible but disabled and says why, as a tooltip and, because a tap
+     * opens none, as a toast.
      */
     let {
         id,
         title,
         inPool,
         wish,
-        canWish,
-        canPool,
         path,
     }: {
         id: string
@@ -28,10 +26,6 @@
         inPool: boolean
         /** This person's wish of the track in this session: open, or played already. */
         wish: { id: string; played: boolean } | null
-        /** Whether wishes are taken in this session. */
-        canWish: boolean
-        /** Whether pools play in this session. */
-        canPool: boolean
         /** The session page whose form actions are used. */
         path: string
     } = $props()
@@ -40,10 +34,7 @@
 
     /** Wished and not played yet: pressing the button takes the wish back. */
     const openWish = $derived(wish && !wish.played ? wish : null)
-    const wishReason = $derived(
-        !canWish ? m.wish_unavailable() : wish?.played ? m.wish_played_already() : null,
-    )
-    const poolReason = $derived(!canPool ? m.pool_unavailable() : null)
+    const wishReason = $derived(wish?.played ? m.wish_played_already() : null)
 
     async function run(action: string, fields: Record<string, string>, success: string) {
         busy = true
@@ -55,7 +46,6 @@
 {#snippet wishButton()}
     <Tooltip.Root>
         <Tooltip.Trigger
-            variant={canWish ? "default" : "outline"}
             size="icon"
             class="size-11 shrink-0 sm:size-9"
             aria-label={openWish ? m.wish_withdraw({ title }) : m.wish_track({ title })}
@@ -84,14 +74,12 @@
 {#snippet poolButton()}
     <Tooltip.Root>
         <Tooltip.Trigger
-            variant={canWish ? "outline" : "default"}
+            variant="outline"
             size="icon"
             class="size-11 shrink-0 sm:size-9"
             aria-label={inPool ? m.pool_remove_track({ title }) : m.pool_add_track({ title })}
             aria-pressed={inPool}
-            disabled={busy || poolReason !== null}
-            focusableWhenDisabled
-            ondisabledpress={() => poolReason && toast.info(poolReason)}
+            disabled={busy}
             onclick={() =>
                 inPool
                     ? run("unpool", { track: id }, m.pool_removed())
@@ -104,17 +92,12 @@
             {/if}
         </Tooltip.Trigger>
         <Tooltip.Content>
-            {poolReason ?? (inPool ? m.pool_remove() : m.pool_add())}
+            {inPool ? m.pool_remove() : m.pool_add()}
         </Tooltip.Content>
     </Tooltip.Root>
 {/snippet}
 
 <div class="flex shrink-0 items-center gap-1">
-    {#if canWish}
-        {@render poolButton()}
-        {@render wishButton()}
-    {:else}
-        {@render wishButton()}
-        {@render poolButton()}
-    {/if}
+    {@render poolButton()}
+    {@render wishButton()}
 </div>

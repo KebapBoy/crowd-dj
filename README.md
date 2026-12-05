@@ -7,10 +7,9 @@ A shared music queue for a room full of people. Someone starts a session, everyo
 - **A guided start:** the start page shows what crowd-dj is for and asks whether you want to join (no Spotify account needed) or host (with Spotify Premium) a session and leads you through it step by step.
 - **Sessions** with a join link, a QR code, and a six-digit code to type in that works only while someone shows it. Participants pick a name once and are in: no account, no sign-in, no app to install.
 - **A pool for everyone:** tracks you like, kept with your profile for every later session. When it is your turn, one of them plays at random.
-- **Wishes:** a track you want to hear soon in this session.
-- **In turns:** whoever has waited longest for a track of theirs comes next, so nobody takes over the music.
-- **Three modes**, chosen by the host: wishes before pools, pools only, or wishes only.
-- **Host settings:** anonymous sessions (nobody sees who added what, and switching it off later reveals no wish or track from before), whether tracks may play more than once, and limits per person (open wishes, wishes per session, how many pool tracks count).
+- **Wishes:** a track you want to hear in this session. It plays in your next turn instead of a track from your pool.
+- **In turns:** whoever has waited longest for a track of theirs comes next, so nobody takes over the music, however much they add or wish.
+- **Host settings:** anonymous sessions (nobody sees who added what, and switching it off later reveals no wish or track from before), whether tracks may play more than once, and skip voting.
 - **Now playing and up next** on everyone's phone, updated live.
 - **Find music** by searching tracks, albums and artists, or by pasting track links from the Spotify app.
 - **Fill your pool from the Spotify app:** add tracks to the host's inbox playlist right in Spotify, wherever you are, and they land in your pool. Each host has one inbox for all their sessions.
@@ -21,7 +20,7 @@ A shared music queue for a room full of people. Someone starts a session, everyo
 
 1. **The host** chooses **Host a session** on the start page, signs in with the Spotify account the music is to play through and starts the session. The music plays through the account the host signed in with: their own, or another one, for example the one at the speaker, which keeps their own listening history clean. Spotify has to be open on the device at the speaker.
 2. **Everyone else** chooses **Join a session**, picks a name, scans the QR code or types in the code the host shows, and adds music: tracks to their pool, or wishes for right now. Opening the join link directly works too.
-3. **The host presses Play.** From then on crowd-dj picks the next track shortly before the current one ends and hands it to Spotify: in turns, by the session's mode, and each track once per session, unless the host lets tracks play again.
+3. **The host presses Play.** From then on crowd-dj picks the next track shortly before the current one ends and hands it to Spotify: in turns, for each person their oldest open wish or else a track from their pool, and each track once per session, unless the host lets tracks play again.
 4. **When the evening is over**, the host ends the session, or it ends by itself after 30 minutes without music and without anyone having it open.
 
 How the turns and the pools work in detail, and why crowd-dj is built the way it is, is explained in [docs/concept.md](docs/concept.md).
@@ -43,14 +42,12 @@ Spotify's own [Jam](https://support.spotify.com/article/jam/) also lets a group 
 
 ### Music
 
-Under **Music**, the **Add** button at its top right opens a page of its own (with a button back to the session), where you find tracks, albums and artists in tabs (the tracks come first, artists and albums are looked up when you open their tab). An album opens its tracks; an artist opens their ten most popular tracks and their ten newest albums and EPs. Under every track, the artists and the album are links to the same pages. You can also paste links: in the Spotify desktop app, select tracks (Ctrl+A for a whole playlist), copy them (Ctrl+C) and paste them into the search field (up to 100 at a time). Each track has two buttons (the filled one is what the host's mode favors; one the session does not take is greyed out and says why when you hover or tap it):
+Under **Music**, the **Add** button at its top right opens a page of its own (with a button back to the session), where you find tracks, albums and artists in tabs (the tracks come first, artists and albums are looked up when you open their tab). An album opens its tracks; an artist opens their ten most popular tracks and their ten newest albums and EPs. Under every track, the artists and the album are links to the same pages. You can also paste links: in the Spotify desktop app, select tracks (Ctrl+A for a whole playlist), copy them (Ctrl+C) and paste them into the search field (up to 100 at a time). Each track has two buttons:
 
-- **Wish**: you want to hear it soon, in this session. Each track can be wished once per session; where the host lets tracks play again, it can be wished again after it played. Press the button again (it shows a check mark) to take the wish back, as long as the track has not played; you can also take your open wishes back in the **Wishes** tab.
+- **Wish** (the filled one): you want to hear it in this session. Your open wishes play in your turns, oldest first, before anything from your pool; wishing more does not bring you more turns. Each track can be wished once per session; where the host lets tracks play again, it can be wished again after it played. Press the button again (it shows a check mark) to take the wish back, as long as the track has not played; you can also take your open wishes back in the **Wishes** tab.
 - **Add to pool** (a check mark shows when the track is in your pool; press it to take it out again): you like it; it stays in your profile for every later session (**Pool** tab, and on **My profile**). All pasted tracks can be added at once. Adding a track again makes it your newest.
 
-Albums have a button of their own, **Add album to pool**: next to every album in the search and in an artist's albums, and at the top of an album's page. It adds the whole album (a check mark shows while it is in your pool; press it to take it out again). Your pool shows it as one entry with its cover, name, artists and number of tracks, which opens to its tracks with their buttons; each of them still counts as a track of its own for a pool limit, and plays like any other. Adding the album again makes it your newest; adding one of its tracks on its own takes that track out of the album entry as your newest.
-
-If the host set limits, they apply: a limit on wishes refuses further wishes, and a pool limit means only your newest tracks can play in that session (the older ones stay in your pool).
+Albums have a button of their own, **Add album to pool**: next to every album in the search and in an artist's albums, and at the top of an album's page. It adds the whole album (a check mark shows while it is in your pool; press it to take it out again). Your pool shows it as one entry with its cover, name, artists and number of tracks, which opens to its tracks with their buttons; each of them plays like any other track. Adding the album again makes it your newest; adding one of its tracks on its own takes that track out of the album entry as your newest.
 
 ### From the Spotify app (inbox)
 
@@ -60,7 +57,7 @@ So crowd-dj knows which tracks are yours, link your Spotify profile once on **My
 
 Your pool shows which of its tracks came from the inbox and are still in it (**From the inbox playlist** under the track). Tracks you added to the inbox of a host whose sessions you have been in, but that are not in your pool yet, are listed at the end of your pool (**In the inbox, not in your pool yet**), on **My profile** and in a session, until they come in.
 
-After that, the inbox and your pool are separate: removing a track in Spotify leaves it in your pool, and removing it from your pool leaves it in the playlist. When the open session has a pool limit, crowd-dj tidies the inbox up: tracks in your pool that are no longer among your newest leave the playlist (they stay in your pool).
+After that, the inbox and your pool are separate: removing a track in Spotify leaves it in your pool, and removing it from your pool leaves it in the playlist.
 
 ### Playing
 
@@ -75,9 +72,9 @@ The session page shows **Now playing** and **Up next**: cover, title and artists
 ### For hosts
 
 - **Start:** on the start page. You have at most one open session; starting again opens it.
-- **Settings** (any time, the **Settings** button at the top of the session opens their own page; every change is saved right away, and the page says so): how the next track is picked (three cards: wishes before pools, wishes only, pools only), anonymous (switching it off later reveals nothing that was wished or played while it was on), whether tracks may play again (off, every track plays once; on, the pools play the tracks that played least often first, and never the same track twice in a row), limits per person (a switch; while it is off no limits apply, and the numbers are kept for later), skip voting (a switch) with the votes and the share of participants it takes and, only while voting is on, whether people may skip their own tracks without a vote.
+- **Settings** (any time, the **Settings** button at the top of the session opens their own page; every change is saved right away, and the page says so): anonymous (switching it off later reveals nothing that was wished or played while it was on), whether tracks may play again (off, every track plays once; on, the pools play the tracks that played least often first, and never the same track twice in a row), skip voting (a switch) with the votes and the share of participants it takes and, only while voting is on, whether people may skip their own tracks without a vote.
 - **End** (at the bottom of **Participants**): ends the session for everyone; its link then shows "This session has ended". As its host you cannot leave it, only end it; that also holds for the profile you started it with while you are signed out or use it on another device.
-- **Permissions:** signing in lets crowd-dj read the account's Spotify profile and read and control its playback, since it plays your sessions; once you set up an inbox, also create playlists, read them and remove tracks from them. Nothing else: no library, no listening history.
+- **Permissions:** signing in lets crowd-dj read the account's Spotify profile and read and control its playback, since it plays your sessions; once you set up an inbox, also create playlists and read them. Nothing else: no library, no listening history.
 - **Inbox** (on **My profile**): **Set up inbox** creates a collaborative playlist in the Spotify account you are signed in with (Spotify asks it once for the playlist permission; confirm with it, or choose "Not you?" if Spotify shows another). Open it in the Spotify app, choose **Invite collaborators** and paste that link into crowd-dj: your sessions then show it to everyone. **Remove inbox** makes crowd-dj forget it; the playlist stays in your library.
 - **Sign-in** (on **My profile**): see until when your sign-in is valid: Spotify requires signing in again every 6 months, and crowd-dj warns two weeks before. **Delete Spotify connection** removes your stored tokens and signs you out everywhere, and no profile stays linked to the account; your profile and your pool stay.
 
@@ -93,7 +90,7 @@ The session page shows **Now playing** and **Up next**: cover, title and artists
 - **No streaming to phones.** The music plays on the speaker of the playing account; Spotify's terms do not allow passing that sound on to several listeners, so crowd-dj never will.
 - **At most 5 Spotify accounts per installation.** Spotify allows a self-made app only 5 users, that is 5 accounts to host with. Participants do not count.
 - **No other playlists.** crowd-dj reads only the inbox playlists it created; Spotify does not let it read other people's playlists. To bring a whole playlist, copy its track links as described above.
-- **Linked Spotify profiles are not checked.** Anyone can paste any profile link, and the first profile to claim it keeps it (a host signing in with that account takes it back). Someone in a host's session who claims another person's profile gets the tracks that person adds to that host's inboxes into their own pool instead, and with a pool limit can get them tidied out of the playlist. Whoever has been in a host's session and claims a profile also sees in their pool what that person added to the host's inbox and has not come into a pool yet, like the playlist's collaborators see it in Spotify.
+- **Linked Spotify profiles are not checked.** Anyone can paste any profile link, and the first profile to claim it keeps it (a host signing in with that account takes it back). Someone in a host's session who claims another person's profile gets the tracks that person adds to that host's inboxes into their own pool instead. Whoever has been in a host's session and claims a profile also sees in their pool what that person added to the host's inbox and has not come into a pool yet, like the playlist's collaborators see it in Spotify.
 - **One session at a time.** A profile takes part in one session; joining another takes leaving the first.
 - **The QR scanner needs a camera and a secure page** (https). Without them, type in the code or scan with the camera app.
 - **Inboxes are looked at only while a session is open.** Tracks added meanwhile come in with the next session.

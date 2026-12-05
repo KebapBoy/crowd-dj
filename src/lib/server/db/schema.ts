@@ -83,21 +83,12 @@ export const session = sqliteTable(
         hostProfileId: text("host_profile_id").references(() => profile.id, {
             onDelete: "set null",
         }),
-        mode: text("mode", { enum: ["wishes_first", "pool_only", "wishes_only"] })
-            .notNull()
-            .default("wishes_first"),
         anonymous: integer("anonymous", { mode: "boolean" }).notNull().default(false),
         /**
          * Whether a track may play more than once in the session; off, each track plays once and
          * cannot be wished after it played.
          */
         repeats: integer("repeats", { mode: "boolean" }).notNull().default(false),
-        /** Whether the limits per person count; they stay stored while it is off. */
-        limits: integer("limits", { mode: "boolean" }).notNull().default(false),
-        /** Limits per person; null means no limit. */
-        maxOpenWishes: integer("max_open_wishes"),
-        maxSessionWishes: integer("max_session_wishes"),
-        maxPoolSize: integer("max_pool_size"),
         /** Whether people may skip their own tracks without a vote. */
         skipOwn: integer("skip_own", { mode: "boolean" }).notNull().default(true),
         skipVoting: integer("skip_voting", { mode: "boolean" }).notNull().default(false),
@@ -167,8 +158,8 @@ export const track = sqliteTable("track", {
 })
 
 /**
- * A track in a participant's pool, kept across sessions. A session's pool limit counts the most
- * recently added tracks; each track of an album added as a whole counts on its own.
+ * A track in a participant's pool, kept across sessions; each track of an album added as a whole
+ * is one of its own.
  */
 export const poolItem = sqliteTable(
     "pool_item",
@@ -293,11 +284,6 @@ export const inbox = sqliteTable(
         inviteUrl: text("invite_url"),
         /** The playlist's version when it was last read, so an unchanged one is not read again. */
         snapshotId: text("snapshot_id"),
-        /**
-         * Whether the last read got every item: one that was cut off at `INBOX_ITEMS_MAX` is not
-         * tidied up, since removing a track removes the copies that were not read too.
-         */
-        complete: integer("complete", { mode: "boolean" }).notNull().default(true),
         syncedAt: integer("synced_at", { mode: "timestamp_ms" }),
         createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     },
@@ -322,10 +308,7 @@ export const inboxItem = sqliteTable(
          * It goes in once: taking it out of the pool later does not bring it back.
          */
         importedAt: integer("imported_at", { mode: "timestamp_ms" }),
-        /**
-         * The profile it went into. Only while that profile is still linked to `added_by` may
-         * tidying up remove the track from the playlist.
-         */
+        /** The profile it went into; its pool marks the track as from the inbox. */
         importedTo: text("imported_to").references(() => profile.id, { onDelete: "set null" }),
     },
     (table) => [
@@ -337,7 +320,6 @@ export const inboxItem = sqliteTable(
 export type Profile = typeof profile.$inferSelect
 export type Inbox = typeof inbox.$inferSelect
 export type Session = typeof session.$inferSelect
-export type SessionMode = Session["mode"]
 export type Track = typeof track.$inferSelect
 export type Play = typeof play.$inferSelect
 export type Playback = Session["playback"]

@@ -46,14 +46,11 @@ export interface TrackStates {
      * open ones, since a track that played can be wished again.
      */
     readonly wishes: Map<string, { id: string; played: boolean }>
-    readonly canWish: boolean
-    readonly canPool: boolean
 }
 
-/** Derives the states of tracks from a session page's data (`mode`, `repeats`, `wishes`, `pool`). */
+/** Derives the states of tracks from a session page's data (`repeats`, `wishes`, `pool`). */
 export function trackStates(
     get: () => {
-        mode: string
         repeats: boolean
         wishes: WishView[]
         pool: Pick<PoolEntry, "track" | "albumId">[]
@@ -77,8 +74,6 @@ export function trackStates(
                 .map((wish) => [wish.track.id, { id: wish.id, played: !!wish.playedAt }]),
         ),
     )
-    const canWish = $derived(get().mode !== "pool_only")
-    const canPool = $derived(get().mode !== "wishes_only")
     return {
         get poolIds() {
             return poolIds
@@ -88,12 +83,6 @@ export function trackStates(
         },
         get wishes() {
             return wishes
-        },
-        get canWish() {
-            return canWish
-        },
-        get canPool() {
-            return canPool
         },
     }
 }

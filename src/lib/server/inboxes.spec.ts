@@ -72,10 +72,6 @@ beforeEach(async () => {
             const items = playlist.items.slice(offset, offset + 2)
             return { items, next: offset + 2 < playlist.items.length ? offset + 2 : null }
         }),
-        removeFromPlaylist: vi.fn(async (_account: string, _id: string, ids: string[]) => {
-            setItems(playlist!.items.filter((item) => !ids.includes(item.track.id)))
-            return playlist!.snapshot
-        }),
     }
     const catalog = createCatalog({ db, api: {} as SpotifyApi, now: () => now })
     inboxes = createInboxes({ db, api: api as unknown as InboxApi, catalog, now: () => now })
@@ -288,88 +284,23 @@ describe("inboxes", () => {
         expect(await poolOf(ana.id)).toEqual([ID(1), ID(2)])
     })
 
-    it("removes tracks beyond the pool limit of the host's open session, and only those", async () => {
+    it("imports an item once, not again for a profile the link moves to", async () => {
         await inboxes.create("host", playlistInfo)
-        const session = await sessions.start("host")
+        await sessions.start("host")
         const ana = await member("Ana", "ana")
-        await member("Ben", "ben")
-        setItems([
-            entry(1, "ana", 1),
-            entry(2, "ana", 2),
-            entry(3, "ana", 3),
-            // Ben's copy of track 1 is the newest in his pool: track 1 stays
-            entry(1, "ben", 4),
-            entry(5, "stranger", 0),
-            // Nobody knows who added this copy of track 6: it stays
-            entry(6, "ana", 0),
-            { ...entry(6, "ana", 0), addedBy: null },
-        ])
+        setItems([entry(1, "ana", 1)])
         await inboxes.syncOpen()
-        expect(api.removeFromPlaylist).not.toHaveBeenCalled()
-
-        await sessions.updateSettings(session.id, { ...session, limits: true, maxPoolSize: 1 })
-        await inboxes.syncOpen()
-        expect(api.removeFromPlaylist).toHaveBeenCalledWith("host", PLAYLIST, [ID(2)])
-        expect(playlist!.items.map((item) => item.track.id)).toEqual([
-            ID(1),
-            ID(3),
-            ID(1),
-            ID(5),
-            ID(6),
-            ID(6),
-        ])
-        // They stay in the pool
-        expect(await poolOf(ana.id)).toEqual([ID(3), ID(2), ID(1), ID(6)])
-
-        // Read again, nothing more to remove
-        api.removeFromPlaylist.mockClear()
-        await inboxes.syncOpen()
-        expect(api.removeFromPlaylist).not.toHaveBeenCalled()
-    })
-
-    it("removes nothing of a profile the link moved away from, nor tracks out of the pool", async () => {
-        await inboxes.create("host", playlistInfo)
-        const session = await sessions.start("host")
-        const ana = await member("Ana", "ana")
-        setItems([entry(1, "ana", 1), entry(2, "ana", 2), entry(3, "ana", 3)])
-        await inboxes.syncOpen()
-        await sessions.updateSettings(session.id, { ...session, limits: true, maxPoolSize: 2 })
-
-        // Taken out of the pool: stays in the playlist
-        await pools.remove(ana.id, [ID(1)])
-        await inboxes.syncOpen()
-        expect(api.removeFromPlaylist).not.toHaveBeenCalled()
-
-        // Someone else claims the Spotify user: Ana's copies are in no window of theirs, and stay
+        expect(await poolOf(ana.id)).toEqual([ID(1)])
         await profiles.unlinkSpotify(ana.id)
         const eve = await member("Eve", "ana")
         await inboxes.syncOpen()
-        expect(api.removeFromPlaylist).not.toHaveBeenCalled()
         expect(await poolOf(eve.id)).toEqual([])
     })
 
-    it("removes nothing when the playlist changed since it was read", async () => {
+    it("reads a bounded number of items", async () => {
         await inboxes.create("host", playlistInfo)
-        const session = await sessions.start("host")
+        await sessions.start("host")
         await member("Ana", "ana")
-        setItems([entry(1, "ana", 1), entry(2, "ana", 2)])
-        await inboxes.syncOpen()
-        await sessions.updateSettings(session.id, { ...session, limits: true, maxPoolSize: 1 })
-        // Someone adds a copy of track 1 between the look and the removal
-        const snapshot = playlist!.snapshot
-        api.playlistSnapshot.mockResolvedValueOnce(snapshot).mockResolvedValueOnce("moved")
-        await inboxes.syncOpen()
-        expect(api.removeFromPlaylist).not.toHaveBeenCalled()
-        // The next look finds it unchanged and removes
-        await inboxes.syncOpen()
-        expect(api.removeFromPlaylist).toHaveBeenCalledWith("host", PLAYLIST, [ID(1)])
-    })
-
-    it("reads a bounded number of items and leaves a playlist read in part alone", async () => {
-        await inboxes.create("host", playlistInfo)
-        const session = await sessions.start("host")
-        await member("Ana", "ana")
-        await sessions.updateSettings(session.id, { ...session, limits: true, maxPoolSize: 1 })
         setItems(
             Array.from({ length: 30 }, (_, i) => entry(i + 1, "ana", i)).concat(
                 Array.from({ length: 600 }, () => entry(99, "ana", 0)),
@@ -379,7 +310,6 @@ describe("inboxes", () => {
         await inboxes.syncOpen()
         // Two items a page in the fake: offsets 0 to 498
         expect(api.playlistItems).toHaveBeenCalledTimes(250)
-        expect(api.removeFromPlaylist).not.toHaveBeenCalled()
     })
 
     it("looks only at inboxes of hosts with an open session and the scopes", async () => {

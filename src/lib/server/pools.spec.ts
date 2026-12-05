@@ -44,7 +44,7 @@ beforeEach(async () => {
 })
 
 describe("albums in the pool", () => {
-    it("adds an album as one entry in its order, each track counting on its own", async () => {
+    it("adds an album as one entry in its order", async () => {
         await pools.add(alex, [ID(6)])
         later()
         await pools.addAlbum(alex, ALBUM, [ID(1), ID(2), ID(3)])
@@ -54,10 +54,9 @@ describe("albums in the pool", () => {
             [ID(3), ALBUM],
             [ID(6), null],
         ])
-        const { counted, rest } = groupPool(await pools.list(alex), null)
-        expect(rest).toEqual([])
-        expect(counted.map((item) => item.kind)).toEqual(["album", "track"])
-        const album = counted[0].kind === "album" ? counted[0].album : null
+        const items = groupPool(await pools.list(alex))
+        expect(items.map((item) => item.kind)).toEqual(["album", "track"])
+        const album = items[0].kind === "album" ? items[0].album : null
         expect(album).toMatchObject({
             id: ALBUM,
             name: "First",
@@ -117,31 +116,13 @@ describe("albums in the pool", () => {
         expect(await poolOf()).toEqual([[ID(4), null]])
     })
 
-    it("shows an album the pool limit cuts through in both parts", async () => {
-        await pools.addAlbum(alex, ALBUM, [ID(1), ID(2), ID(3)])
-        later()
-        await pools.add(alex, [ID(6)])
-        const { counted, rest } = groupPool(await pools.list(alex), 2)
-        const shown = (items: typeof counted) =>
-            items.map((item) =>
-                item.kind === "album"
-                    ? [item.album.id, item.album.entries.map((entry) => entry.track.id)]
-                    : item.entry.track.id,
-            )
-        expect(shown(counted)).toEqual([ID(6), [ALBUM, [ID(1)]]])
-        expect(shown(rest)).toEqual([[ALBUM, [ID(2), ID(3)]]])
-        // Both parts name the album the same way
-        const album = rest[0].kind === "album" ? rest[0].album : null
-        expect(album?.artists).toEqual(["Band"])
-    })
-
     it("has no artists for an album when none is on all its tracks", async () => {
         await db
             .update(track)
             .set({ artists: ["Someone else"] })
             .where(eq(track.id, ID(2)))
         await pools.addAlbum(alex, ALBUM, [ID(1), ID(2)])
-        const [item] = groupPool(await pools.list(alex), null).counted
+        const [item] = groupPool(await pools.list(alex))
         expect(item.kind === "album" && item.album.artists).toEqual([])
     })
 })

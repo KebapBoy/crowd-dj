@@ -41,9 +41,8 @@ export function createPools({ db, now = () => new Date() }: { db: Database; now?
     return {
         /**
          * Adds cached tracks to a profile's pool, each on its own. A track already in it counts as
-         * added again, so it is among the newest that a session's pool limit counts, and it leaves
-         * the album it was added with. Of several tracks added at once (a pasted playlist), the first
-         * counts as the newest.
+         * added again, as the newest, and it leaves the album it was added with. Of several tracks
+         * added at once (a pasted playlist), the first counts as the newest.
          */
         add(profileId: string, trackIds: string[]) {
             return put(profileId, trackIds, null)
@@ -51,9 +50,8 @@ export function createPools({ db, now = () => new Date() }: { db: Database; now?
 
         /**
          * Adds an album's cached tracks, in the album's order, as one entry of the pool; each track
-         * still counts on its own for a session's pool limit. Adding it again makes it the newest
-         * and takes in tracks that were added on their own meanwhile. An album of one track is just
-         * that track.
+         * still plays on its own. Adding it again makes it the newest and takes in tracks that were
+         * added on their own meanwhile. An album of one track is just that track.
          */
         addAlbum(profileId: string, albumId: string, trackIds: string[]) {
             return put(profileId, trackIds, new Set(trackIds).size > 1 ? albumId : null)

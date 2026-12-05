@@ -11,13 +11,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
     return {
         session: { id: session.id, hostName: await sessionHostName(session) },
         settings: {
-            mode: session.mode,
             anonymous: session.anonymous,
             repeats: session.repeats,
-            limits: session.limits,
-            maxOpenWishes: session.maxOpenWishes,
-            maxSessionWishes: session.maxSessionWishes,
-            maxPoolSize: session.maxPoolSize,
             skipOwn: session.skipOwn,
             skipVoting: session.skipVoting,
             skipVotes: session.skipVotes,
@@ -27,8 +22,6 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 }
 
 const settingsMessages: Record<SettingsProblem, () => string> = {
-    mode: m.error_request,
-    limit: m.session_settings_limit,
     skipVotes: m.session_settings_votes,
     skipPercent: m.session_settings_percent,
 }

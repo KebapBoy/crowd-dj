@@ -88,22 +88,10 @@
     "session_members": "Participants ({count})",
     "session_members_none": "Nobody has joined yet.",
     "session_settings": "Settings",
-    "session_mode": "Picking the next track",
-    "session_mode_wishes_first": "Wishes before pools",
-    "session_mode_wishes_first_hint": "Open wishes in turns per person; when none is open, a random track from the next person's pool.",
-    "session_mode_pool_only": "Pools only",
-    "session_mode_pool_only_hint": "In turns per person, a random track from their pool.",
-    "session_mode_wishes_only": "Wishes only",
-    "session_mode_wishes_only_hint": "In turns per person, in the order they wished.",
     "session_anonymous": "Anonymous",
     "session_anonymous_hint": "Nobody sees who added a track, not even you; everyone sees their own. The participants stay visible. Switched off later, what was wished or played meanwhile stays anonymous.",
     "session_repeats": "Tracks may play again",
     "session_repeats_hint": "Off, every track plays once in this session. On, tracks may play again and be wished again after they played; pools play the tracks that played least often first, and never the same track twice in a row.",
-    "session_limits": "Limits per person",
-    "session_limits_hint": "Leave a field empty for no limit.",
-    "session_max_open_wishes": "Open wishes at a time",
-    "session_max_session_wishes": "Wishes in this session",
-    "session_max_pool_size": "Tracks in the pool",
     "session_skip_own": "Skip own tracks without a vote",
     "session_skip_own_hint": "Whoever added the track that plays can skip it right away.",
     "session_skip_voting": "Skip voting",
@@ -113,7 +101,6 @@
     "session_settings_saved": "Settings saved",
     "session_settings_saving": "Saving…",
     "session_settings_not_saved": "Not saved",
-    "session_settings_limit": "Limits are whole numbers from 1 to 999, or empty.",
     "session_settings_votes": "The votes needed are a whole number from 1 to 999.",
     "session_settings_percent": "The share is a whole number from 1 to 100.",
     "session_end": "End session",
@@ -168,12 +155,8 @@
     "catalog_not_found": "Spotify does not know this.",
     "wish_track": "Wish: {title}",
     "pool_add_track": "Add to pool: {title}",
-    "wish_unavailable": "Wishes are not taken in this session.",
-    "pool_unavailable": "Pools do not play in this session.",
     "wishes_tab": "Wishes ({count})",
-    "wishes_intro": "Tracks you want to hear soon, in this session. They play in turns with the others.",
-    "wishes_open_of": "Open wishes: {count} of {max}",
-    "wishes_session_of": "Wishes in this session: {count} of {max}",
+    "wishes_intro": "Tracks you want to hear soon, in this session. When it is your turn, your oldest open wish plays.",
     "wish_add": "Wish",
     "wish_done": "Wished",
     "wish_added": "Wished",
@@ -181,32 +164,9 @@
     "wish_played": "played",
     "wish_withdraw": "Take back the wish: {title}",
     "wish_withdrawn": "Wish taken back",
-    "wish_mode_pool_only": "Only pools play in this session; wishes are not taken.",
-    "wish_open_limit": "You have as many open wishes as this session allows. Wait until one has played.",
-    "wish_session_limit": "You have made as many wishes as this session allows.",
     "wish_taken": "This track has already been wished in this session.",
     "pool_tab": "Pool ({count})",
     "pool_intro": "Tracks you like. When it is your turn and you have no open wish, one of them plays at random. Your pool stays with your profile for later sessions.",
-    "pool_limit": [
-        {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "In this session only your newest track counts.",
-                "countPlural=*": "In this session only your {count} newest tracks count."
-            }
-        }
-    ],
-    "pool_not_counted": [
-        {
-            "declarations": ["input count", "local countPlural = count: plural"],
-            "selectors": ["countPlural"],
-            "match": {
-                "countPlural=one": "Not counted in this session (only the newest counts)",
-                "countPlural=*": "Not counted in this session (only the {count} newest count)"
-            }
-        }
-    ],
     "pool_empty": "Your pool is empty. Find music or paste links and add them.",
     "pool_add": "Add to pool",
     "pool_add_all": [
@@ -320,7 +280,7 @@
     "loading": "Loading",
     "agent_confirm_session_leave": "Leaves the session: the person’s turns end and their open wishes no longer play.",
     "agent_confirm_session_end": "Ends the session for everyone; the join link stops working.",
-    "agent_confirm_session_settings": "Changes how the session plays for everyone in it: mode, limits and skipping.",
+    "agent_confirm_session_settings": "Changes how the session plays for everyone in it: anonymity, repeating tracks and skipping.",
     "agent_confirm_account_delete": "Deletes the stored Spotify tokens and signs the host out everywhere.",
     "agent_confirm_profile_link": "Switches this device to another profile.",
     "profile_delete": "Delete profile",

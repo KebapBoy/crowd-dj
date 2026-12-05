@@ -3,8 +3,7 @@ import { trackView, type Catalog, type TrackView } from "./catalog"
 import type { Database } from "./db/open"
 import { inbox, inboxItem, session, spotifyAccount, track, type Inbox } from "./db/schema"
 import { errorSummary } from "./errors"
-import { limitsOf } from "./sessions"
-import { PLAYLIST_REMOVE_LIMIT, type PlaylistEntry, type SpotifyApi } from "./spotify/api"
+import type { PlaylistEntry, SpotifyApi } from "./spotify/api"
 import { allowsInbox } from "./spotify/oauth"
 
 /** How often the inboxes of hosts with an open session are looked at. */
@@ -35,10 +34,7 @@ export interface SyncResult {
     hosts: Set<string>
 }
 
-export type InboxApi = Pick<
-    SpotifyApi,
-    "createPlaylist" | "playlistSnapshot" | "playlistItems" | "removeFromPlaylist"
->
+export type InboxApi = Pick<SpotifyApi, "createPlaylist" | "playlistSnapshot" | "playlistItems">
 
 /**
  * An invitation link to an inbox as the Spotify app shares it: a link to that playlist on
@@ -152,8 +148,7 @@ export function createInboxes({
         }
         await catalog.keep(entries.map((entry) => entry.track))
         // An item added twice by the same person counts once, as added the last time. Items
-        // without the one who added them are kept under an empty name: never imported, but their
-        // tracks are not tidied away
+        // without the one who added them are kept under an empty name and never imported
         const items = new Map<string, PlaylistEntry & { addedBy: string }>()
         for (const entry of entries) {
             const addedBy = entry.addedBy ?? ""
@@ -183,63 +178,16 @@ export function createInboxes({
             ...(values.length > 0
                 ? [db.insert(inboxItem).values(values).onConflictDoNothing()]
                 : []),
-            db
-                .update(inbox)
-                .set({ snapshotId, complete: offset === null, syncedAt: now() })
-                .where(eq(inbox.id, row.id)),
+            db.update(inbox).set({ snapshotId, syncedAt: now() }).where(eq(inbox.id, row.id)),
         ])
         return true
     }
 
     /**
-     * With a pool limit in the host's open session, removes from the inbox the tracks of linked
-     * people that are in their pool but no longer among its newest (the limit's window): they stay
-     * in the pool. A copy counts only while the profile it went into is still linked to whoever
-     * added it, so a link that moves to another profile removes nothing, and a track taken out of
-     * the pool stays in the playlist. Spotify removes a track every time it is in the playlist, so
-     * a track stays while any other copy of it does (within someone's window, not imported, added
-     * by someone nobody linked, or not attributed). A playlist read only in part is left alone.
+     * Looks at one inbox: reads it when it changed and imports new items. Returns the profiles
+     * whose pools changed, or null when the playlist is gone (and the inbox with it).
      */
-    async function tidy(row: Inbox, limit: number | null) {
-        if (limit === null) return
-        const current = await db.query.inbox.findFirst({ where: eq(inbox.id, row.id) })
-        if (!current?.complete) return
-        const rows = await db.all<{ trackId: string; excess: number }>(sql`
-            select i.track_id as trackId, min(
-                p.id is not null
-                and exists (select 1 from pool_item a
-                    where a.profile_id = p.id and a.track_id = i.track_id)
-                and i.track_id not in (
-                    select w.track_id from pool_item w where w.profile_id = p.id
-                    order by w.added_at desc limit ${limit})
-            ) as excess
-            from inbox_item i
-            left join profile p on p.id = i.imported_to and p.spotify_user_id = i.added_by
-            where i.inbox_id = ${row.id}
-            group by i.track_id`)
-        const excess = rows.filter((item) => item.excess).map((item) => item.trackId)
-        let expected = current.snapshotId
-        for (let i = 0; i < excess.length; i += PLAYLIST_REMOVE_LIMIT) {
-            const batch = excess.slice(i, i + PLAYLIST_REMOVE_LIMIT)
-            // Removing hits every copy: not when someone added one that was not read yet
-            if (expected === null || (await api.playlistSnapshot(row.hostId, row.id)) !== expected)
-                return
-            expected = await api.removeFromPlaylist(row.hostId, row.id, batch)
-            // Read again next time: others may have changed the playlist meanwhile
-            await db.batch([
-                db
-                    .delete(inboxItem)
-                    .where(and(eq(inboxItem.inboxId, row.id), inArray(inboxItem.trackId, batch))),
-                db.update(inbox).set({ snapshotId: null }).where(eq(inbox.id, row.id)),
-            ])
-        }
-    }
-
-    /**
-     * Looks at one inbox: reads it when it changed, imports new items and tidies it up. Returns the
-     * profiles whose pools changed, or null when the playlist is gone (and the inbox with it).
-     */
-    async function sync(row: Inbox, limit: number | null): Promise<string[] | null> {
+    async function sync(row: Inbox): Promise<string[] | null> {
         const snapshotId = await api.playlistSnapshot(row.hostId, row.id)
         if (
             snapshotId === null ||
@@ -247,9 +195,7 @@ export function createInboxes({
         )
             return missing(row)
         misses.delete(row.id)
-        const profiles = await importItems({ inboxId: row.id })
-        await tidy(row, limit)
-        return profiles
+        return importItems({ inboxId: row.id })
     }
 
     /**
@@ -272,7 +218,7 @@ export function createInboxes({
         const result: SyncResult = { profiles: new Set(), hosts: new Set() }
         // The inboxes of hosts with an open session
         const rows = await db
-            .select({ inbox, scope: spotifyAccount.scope, session })
+            .select({ inbox, scope: spotifyAccount.scope })
             .from(session)
             .innerJoin(inbox, eq(inbox.hostId, session.hostId))
             .innerJoin(spotifyAccount, eq(spotifyAccount.id, inbox.hostId))
@@ -281,7 +227,7 @@ export function createInboxes({
             // Without the scopes, "My profile" asks the host to allow them again
             if (!allowsInbox(row.scope)) continue
             try {
-                const changed = await sync(row.inbox, limitsOf(row.session).maxPoolSize)
+                const changed = await sync(row.inbox)
                 failures.delete(row.inbox.id)
                 if (changed === null) result.hosts.add(row.inbox.hostId)
                 else for (const id of changed) result.profiles.add(id)

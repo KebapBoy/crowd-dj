@@ -1,8 +1,7 @@
 import { createHash } from "node:crypto"
-import { and, asc, desc, eq, isNull } from "drizzle-orm"
+import { and, asc, eq, isNull } from "drizzle-orm"
 import type { Database } from "./db/open"
 import { play, poolItem, sessionMember, wish, type Session } from "./db/schema"
-import { limitsOf } from "./sessions"
 
 /** The track that plays next, and for whom. */
 export interface NextTrack {
@@ -25,14 +24,14 @@ function rank(seed: string, trackId: string) {
 export function createPicker({ db }: { db: Database }) {
     return {
         /**
-         * The next track by the session's mode, in turns per person: whoever has waited longest for
-         * a track of theirs comes first, newcomers in the order they joined. Everyone who joined
-         * counts until they leave. Open wishes go before pools (or alone, or not at all, by mode);
-         * a pool gives a random track of its newest ones within the session's pool limit. A track
-         * plays once in a session, and a wished track is not taken from a pool. Where tracks may
-         * repeat, a pool gives one of its tracks that played least often so far, and a wish waits
-         * while its track plays or is queued: never the same track twice in a row, since the engine
-         * tells what plays apart by the track.
+         * The next track, in turns per person: whoever has waited longest for a track of theirs
+         * comes first, newcomers in the order they joined. Everyone who joined counts until they
+         * leave. Whoever's turn it is gets their oldest open wish, else a random track from their
+         * pool; someone with neither is passed over. So wishing more never brings more turns, only
+         * decides what plays in one's own. A track plays once in a session, and a track someone's
+         * next turn plays is not taken from a pool. Where tracks may repeat, a pool gives one of its tracks that played
+         * least often so far, and a wish waits while its track plays or is queued: never the same
+         * track twice in a row, since the engine tells what plays apart by the track.
          */
         async next(session: Session): Promise<NextTrack | null> {
             const members = await db
@@ -81,34 +80,38 @@ export function createPicker({ db }: { db: Database }) {
                 .from(wish)
                 .where(eq(wish.sessionId, session.id))
                 .orderBy(asc(wish.createdAt))
-            if (session.mode !== "pool_only") {
-                for (const profileId of order) {
+            // What each member's next turn plays: their oldest open wish that may play now
+            const nextWishes = new Map(
+                order.flatMap((profileId) => {
                     const open = wishes.find(
                         (row) =>
                             row.profileId === profileId && !row.playedAt && !blocked(row.trackId),
                     )
-                    if (open)
-                        return {
-                            profileId,
-                            trackId: open.trackId,
-                            wishId: open.id,
-                            anonymous: open.anonymous,
-                        }
-                }
-                if (session.mode === "wishes_only") return null
-            }
-
-            // Where tracks repeat, a track wished before may come from a pool again
-            const wished = new Set(
-                wishes.filter((row) => !session.repeats || !row.playedAt).map((row) => row.trackId),
+                    return open ? [[profileId, open] as const] : []
+                }),
             )
+            // Pools leave out only those, so nobody holds back someone else's tracks by wishing
+            // them; a later wish a pool plays first counts as fulfilled (see the engine). Where
+            // tracks play once, a wish handed over counts too, a moment before its play is recorded
+            const wished = new Set([
+                ...[...nextWishes.values()].map((row) => row.trackId),
+                ...(session.repeats ? [] : wishes.filter((row) => row.playedAt)).map(
+                    (row) => row.trackId,
+                ),
+            ])
             for (const profileId of order) {
+                const open = nextWishes.get(profileId)
+                if (open)
+                    return {
+                        profileId,
+                        trackId: open.trackId,
+                        wishId: open.id,
+                        anonymous: open.anonymous,
+                    }
                 const pool = await db
                     .select({ trackId: poolItem.trackId })
                     .from(poolItem)
                     .where(eq(poolItem.profileId, profileId))
-                    .orderBy(desc(poolItem.addedAt))
-                    .limit(limitsOf(session).maxPoolSize ?? -1)
                 const candidates = pool
                     .map((row) => row.trackId)
                     .filter((trackId) => !blocked(trackId) && !wished.has(trackId))

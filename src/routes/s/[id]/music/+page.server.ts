@@ -16,7 +16,6 @@ export const load: PageServerLoad = async ({ params, locals }) => {
         session: {
             id: session.id,
             hostName: await sessionHostName(session),
-            mode: session.mode,
             repeats: session.repeats,
         },
         wishes: await wishes.list(session.id, profile.id),

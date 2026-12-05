@@ -16,7 +16,6 @@
     import { Input } from "#lib/components/ui/input/index.js"
     import { Skeleton } from "#lib/components/ui/skeleton/index.js"
     import * as Tabs from "#lib/components/ui/tabs/index.js"
-    import * as Tooltip from "#lib/components/ui/tooltip/index.js"
     import { QUERY_MAX_LENGTH } from "#lib/limits.ts"
     import { m } from "#lib/paraglide/messages.js"
     import { getLocale } from "#lib/paraglide/runtime.js"
@@ -28,15 +27,12 @@
     let {
         sessionId,
         trackActions,
-        canPool,
         poolAlbums,
         open = null,
     }: {
         sessionId: string
         /** The buttons for each track found. */
         trackActions: Snippet<[TrackView]>
-        /** Whether pools play in this session; else adding a whole list or album is greyed out. */
-        canPool: boolean
         /** The albums in the person's pool as a whole, with the IDs of their tracks there. */
         poolAlbums: ReadonlyMap<string, string[]>
         /** An artist or album to show first, from a link to it elsewhere in the session. */
@@ -240,27 +236,16 @@
         id={album.id}
         name={album.name}
         inPool={poolAlbums.get(album.id) ?? []}
-        {canPool}
         path={base}
         {withText}
     />
 {/snippet}
 
 {#snippet addAllButton(items: TrackView[])}
-    <Tooltip.Root disabled={canPool}>
-        <Tooltip.Trigger
-            variant="outline"
-            class="h-11 sm:h-8"
-            disabled={adding || !canPool}
-            focusableWhenDisabled={!canPool}
-            ondisabledpress={() => toast.info(m.pool_unavailable())}
-            onclick={() => addAll(items)}
-        >
-            <ListPlusIcon data-icon="inline-start" />
-            {m.pool_add_all({ count: items.length })}
-        </Tooltip.Trigger>
-        <Tooltip.Content>{m.pool_unavailable()}</Tooltip.Content>
-    </Tooltip.Root>
+    <Button variant="outline" class="h-11 sm:h-8" disabled={adding} onclick={() => addAll(items)}>
+        <ListPlusIcon data-icon="inline-start" />
+        {m.pool_add_all({ count: items.length })}
+    </Button>
 {/snippet}
 
 {#snippet skeleton()}

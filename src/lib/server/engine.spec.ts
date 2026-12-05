@@ -81,7 +81,7 @@ async function played(trackId: string, profileId: string) {
 }
 
 describe("picker", () => {
-    it("plays open wishes before pools, in turns, and no track twice", async () => {
+    it("plays a wish in its person's turn, before their pool, and no track twice", async () => {
         await pools.add(sam, [ID(5)])
         await wishes.add(await session(), sam, ID(1))
         await wishes.add(await session(), alex, ID(2))
@@ -96,7 +96,6 @@ describe("picker", () => {
         await played(ID(2), alex)
         expect((await picker.next(await session()))?.trackId).toBe(ID(1))
         await played(ID(1), sam)
-        // Sam has no wish left, but Alex has: wishes come first
         expect((await picker.next(await session()))?.trackId).toBe(ID(3))
         await played(ID(3), alex)
         expect(await picker.next(await session())).toEqual({
@@ -108,34 +107,52 @@ describe("picker", () => {
         expect(await wishes.add(await session(), alex, ID(2))).toBe("played")
     })
 
-    it("takes a stable random track from the newest of each pool in turns", async () => {
-        await db.update(sessionTable).set({ mode: "pool_only", limits: true, maxPoolSize: 2 })
+    it("gives no one more turns for wishing more", async () => {
+        await pools.add(sam, [ID(5), ID(6)])
+        for (const id of [ID(1), ID(2), ID(3)]) await wishes.add(await session(), alex, id)
+        expect((await picker.next(await session()))?.trackId).toBe(ID(1))
+        await played(ID(1), alex)
+        // Sam's turn, though Alex has open wishes and Sam only a pool
+        expect((await picker.next(await session()))?.profileId).toBe(sam)
+        await played(ID(5), sam)
+        expect((await picker.next(await session()))?.trackId).toBe(ID(2))
+    })
+
+    it("keeps only someone's next wish out of other pools", async () => {
+        await pools.add(alex, [ID(1)])
+        await wishes.add(await session(), sam, ID(3))
+        await wishes.add(await session(), sam, ID(1))
+        // Sam's next turn plays 3: Alex's pool may still give 1
+        expect((await picker.next(await session()))?.trackId).toBe(ID(1))
+    })
+
+    it("takes a stable random track from each pool in turns", async () => {
         await pools.add(alex, [ID(1), ID(2), ID(3)])
-        later(1000)
-        await pools.add(alex, [ID(4)])
         await pools.add(sam, [ID(10)])
         const first = await picker.next(await session())
         expect(await picker.next(await session())).toEqual(first)
         expect(first?.profileId).toBe(alex)
-        // Only the two newest count: 4 and 1
-        expect([ID(4), ID(1)]).toContain(first?.trackId)
+        expect([ID(1), ID(2), ID(3)]).toContain(first?.trackId)
         await played(first!.trackId, alex)
         expect((await picker.next(await session()))?.trackId).toBe(ID(10))
         await played(ID(10), sam)
         const third = await picker.next(await session())
         expect(third?.profileId).toBe(alex)
-        expect([ID(4), ID(1)].filter((id) => id !== first!.trackId)).toContain(third?.trackId)
+        expect([ID(1), ID(2), ID(3)].filter((id) => id !== first!.trackId)).toContain(
+            third?.trackId,
+        )
     })
 
-    it("leaves out wished tracks and people who left, and has nothing without wishes when asked", async () => {
+    it("leaves out others' next wishes and people who left", async () => {
         await pools.add(alex, [ID(1)])
         await wishes.add(await session(), sam, ID(1))
         expect((await picker.next(await session()))?.profileId).toBe(sam)
+        // Sam's wishes no longer play once Sam left: Alex's pool gets the track
         await sessions.leave(sessionId, sam)
-        expect(await picker.next(await session())).toBeNull()
-        await db.update(sessionTable).set({ mode: "wishes_only" })
-        await pools.add(alex, [ID(2)])
-        expect(await picker.next(await session())).toBeNull()
+        expect(await picker.next(await session())).toMatchObject({
+            profileId: alex,
+            trackId: ID(1),
+        })
     })
 })
 
@@ -145,7 +162,6 @@ describe("picker where tracks may repeat", () => {
     })
 
     it("plays the tracks of a pool that played least often, never the same twice in a row", async () => {
-        await db.update(sessionTable).set({ mode: "pool_only" })
         await sessions.leave(sessionId, sam)
         await pools.add(alex, [ID(1), ID(2)])
         const first = (await picker.next(await session()))!.trackId
@@ -323,6 +339,19 @@ describe("engine", () => {
         ).toBe(false)
     })
 
+    it("counts a wish as played when a pool plays its track first", async () => {
+        await pools.add(alex, [ID(1)])
+        await wishes.add(await session(), sam, ID(3))
+        await wishes.add(await session(), sam, ID(1))
+        expect(await engine.play(sessionId)).toBe("ok")
+        expect(player?.trackId).toBe(ID(1))
+        const list = await wishes.list(sessionId, sam)
+        expect(list.map((item) => [item.track.id, item.playedAt !== null])).toEqual([
+            [ID(3), false],
+            [ID(1), true],
+        ])
+    })
+
     it("keeps the wish made meanwhile when Spotify refuses a track that may repeat", async () => {
         await db.update(sessionTable).set({ repeats: true })
         await wishes.add(await session(), alex, ID(3))
@@ -343,23 +372,23 @@ describe("engine", () => {
                 { profileId: null, isHost: true, member: false },
             )
         await db.update(sessionTable).set({ anonymous: true })
-        await wishes.add(await session(), sam, ID(3))
-        await pools.add(alex, [ID(1)])
+        await wishes.add(await session(), alex, ID(3))
+        await pools.add(sam, [ID(1)])
         await engine.play(sessionId)
         await engine.tick(sessionId)
         await db.update(sessionTable).set({ anonymous: false })
-        // Sam's wish played while anonymous, Alex's pool track comes after it
+        // Alex's wish played while anonymous, Sam's pool track comes after it
         expect((await view()).current).toMatchObject({ by: null })
-        expect((await view()).next).toMatchObject({ by: "Alex" })
+        expect((await view()).next).toMatchObject({ by: "Sam" })
 
         await db.update(sessionTable).set({ anonymous: true })
-        await wishes.add(await session(), alex, ID(4))
+        await wishes.add(await session(), sam, ID(4))
         await db.update(sessionTable).set({ anonymous: false })
         expect((await view()).next).toMatchObject({ by: null, track: { id: ID(4) } })
-        const [wish] = await wishes.list(sessionId, alex)
-        await wishes.withdraw(sessionId, alex, wish.id)
-        await wishes.add(await session(), alex, ID(5))
-        expect((await view()).next).toMatchObject({ by: "Alex", track: { id: ID(5) } })
+        const [wish] = await wishes.list(sessionId, sam)
+        await wishes.withdraw(sessionId, sam, wish.id)
+        await wishes.add(await session(), sam, ID(5))
+        expect((await view()).next).toMatchObject({ by: "Sam", track: { id: ID(5) } })
     })
 
     it("pauses the session when someone plays something else", async () => {

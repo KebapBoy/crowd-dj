@@ -21,13 +21,11 @@
     import SessionTrackActions from "#lib/components/session-track-actions.svelte"
     import WishList from "#lib/components/wish-list.svelte"
     import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js"
-    import { TooltipTrigger } from "@ui-sdk/svelte/tooltip"
     import { Button } from "#lib/components/ui/button/index.js"
     import * as Card from "#lib/components/ui/card/index.js"
     import * as Popover from "#lib/components/ui/popover/index.js"
     import * as Dialog from "#lib/components/ui/dialog/index.js"
     import * as Tabs from "#lib/components/ui/tabs/index.js"
-    import * as Tooltip from "#lib/components/ui/tooltip/index.js"
     import { keepLive, trackStates } from "#lib/live.svelte.ts"
     import { m } from "#lib/paraglide/messages.js"
     import type { PoolAlbum } from "#lib/pool-groups.ts"
@@ -57,7 +55,6 @@
 
     const title = $derived(m.session_title({ host: data.session.hostName }))
     const states = trackStates(() => ({
-        mode: data.session.mode,
         repeats: data.session.repeats,
         wishes: data.wishes,
         pool: data.pool,
@@ -65,14 +62,6 @@
     const openWishes = $derived(data.wishes.filter((wish) => !wish.playedAt).length)
     /** The host cannot leave their session, signed in or not. */
     const hosts = $derived(data.isHost || data.isHostProfile)
-    const canWish = $derived(states.canWish)
-    const canPool = $derived(states.canPool)
-
-    // A tab the session's mode does not take cannot stay selected (after a live change of the mode)
-    $effect(() => {
-        if (tab === "wishes" && !canWish) tab = "pool"
-        else if (tab === "pool" && !canPool) tab = "wishes"
-    })
 
     const live = $derived(data.member || data.isHost)
 
@@ -91,33 +80,8 @@
         id={album.id}
         name={album.name}
         inPool={album.entries.map((entry) => entry.track.id)}
-        {canPool}
         path={resolve("/s/[id]", { id: data.session.id })}
     />
-{/snippet}
-
-{#snippet modeTab(value: string, label: string, reason: string | null)}
-    {#if reason}
-        <!-- A disabled tab explains itself: a tooltip on hover and focus, a toast on a tap. -->
-        <Tooltip.Root>
-            <TooltipTrigger>
-                {#snippet render({ props })}
-                    <Tabs.Tab
-                        {value}
-                        disabled
-                        explainDisabled
-                        {...props}
-                        onclick={() => toast.info(reason)}
-                    >
-                        {label}
-                    </Tabs.Tab>
-                {/snippet}
-            </TooltipTrigger>
-            <Tooltip.Content>{reason}</Tooltip.Content>
-        </Tooltip.Root>
-    {:else}
-        <Tabs.Tab {value}>{label}</Tabs.Tab>
-    {/if}
 {/snippet}
 
 {#snippet note(text: string)}
@@ -391,49 +355,21 @@
                         aria-label={m.music_heading()}
                         class="w-full group-data-horizontal/tabs:h-11 sm:group-data-horizontal/tabs:h-8"
                     >
-                        {@render modeTab(
-                            "wishes",
-                            m.wishes_tab({ count: openWishes }),
-                            canWish ? null : m.wish_unavailable(),
-                        )}
-                        {@render modeTab(
-                            "pool",
-                            m.pool_tab({ count: data.pool.length }),
-                            canPool ? null : m.pool_unavailable(),
-                        )}
+                        <Tabs.Tab value="wishes">{m.wishes_tab({ count: openWishes })}</Tabs.Tab>
+                        <Tabs.Tab value="pool">{m.pool_tab({ count: data.pool.length })}</Tabs.Tab>
                     </Tabs.List>
                     <Tabs.Panel value="wishes" class="flex flex-col gap-4">
                         {@render note(m.wishes_intro())}
-                        {#if data.session.maxOpenWishes !== null}
-                            {@render note(
-                                m.wishes_open_of({
-                                    count: openWishes,
-                                    max: data.session.maxOpenWishes,
-                                }),
-                            )}
-                        {/if}
-                        {#if data.session.maxSessionWishes !== null}
-                            {@render note(
-                                m.wishes_session_of({
-                                    count: data.wishes.length,
-                                    max: data.session.maxSessionWishes,
-                                }),
-                            )}
-                        {/if}
                         <WishList wishes={data.wishes} sessionId={data.session.id} />
                     </Tabs.Panel>
                     <Tabs.Panel value="pool" class="flex flex-col gap-4">
                         {@render note(m.pool_intro())}
-                        {#if data.session.maxPoolSize !== null}
-                            {@render note(m.pool_limit({ count: data.session.maxPoolSize }))}
-                        {/if}
                         {#if data.inboxInvite}
                             <InboxLinks url={data.inboxInvite} linked={data.spotifyLinked} />
                         {/if}
                         <PoolList
                             pool={data.pool}
                             waiting={data.poolWaiting}
-                            limit={data.session.maxPoolSize}
                             {trackActions}
                             {albumActions}
                             browseIn={data.session.id}

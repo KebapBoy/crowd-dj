@@ -13,7 +13,6 @@
     let { data }: PageProps = $props()
 
     const states = trackStates(() => ({
-        mode: data.session.mode,
         repeats: data.session.repeats,
         wishes: data.wishes,
         pool: data.pool,
@@ -55,7 +54,6 @@
     <CatalogSearch
         sessionId={data.session.id}
         {trackActions}
-        canPool={states.canPool}
         poolAlbums={states.poolAlbums}
         {open}
     />

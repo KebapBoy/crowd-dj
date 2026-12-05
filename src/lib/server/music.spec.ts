@@ -222,45 +222,30 @@ describe("pools and wishes", () => {
         expect(await pools.list(sam)).toEqual([])
     })
 
-    it("takes wishes within the limits and each track once per session", async () => {
+    it("takes each track once per session, and wishes taken back count for nothing", async () => {
         const session = await sessions.start("host")
-        await sessions.updateSettings(session.id, {
-            ...session,
-            limits: true,
-            maxOpenWishes: 2,
-            maxSessionWishes: 3,
-        })
-        const limited = (await sessions.get(session.id))!
-        expect(await wishes.add(limited, alex, ID(1))).toBeNull()
-        expect(await wishes.add(limited, sam, ID(1))).toBe("taken")
-        expect(await wishes.add(limited, alex, ID(2))).toBeNull()
-        expect(await wishes.add(limited, alex, ID(3))).toBe("openLimit")
+        expect(await wishes.add(session, alex, ID(1))).toBeNull()
+        expect(await wishes.add(session, sam, ID(1))).toBe("taken")
+        expect(await wishes.add(session, alex, ID(2))).toBeNull()
 
-        // Played wishes no longer count as open, but still count for the session
+        // Played, also before the engine recorded the play
         await db.update(wish).set({ playedAt: now })
-        // Also before the engine recorded the play
-        expect(await wishes.add(limited, sam, ID(1))).toBe("taken")
-        expect(await wishes.add(limited, alex, ID(3))).toBeNull()
-        expect(await wishes.counts(session.id, alex)).toEqual({ open: 1, total: 3 })
-        expect(await wishes.add(limited, alex, ID(4))).toBe("sessionLimit")
+        expect(await wishes.add(session, sam, ID(1))).toBe("taken")
+        expect(await wishes.add(session, alex, ID(3))).toBeNull()
 
-        // A withdrawn wish counts for nothing; played ones cannot be withdrawn
+        // Open wishes can be taken back, played ones cannot
         const list = await wishes.list(session.id, alex)
         expect(list.map((item) => item.track.id)).toEqual([ID(1), ID(2), ID(3)])
-        for (const item of list) await wishes.withdraw(session.id, alex, item.id)
-        expect(await wishes.counts(session.id, alex)).toEqual({ open: 0, total: 2 })
-        expect(await wishes.add(limited, alex, ID(4))).toBeNull()
+        const withdrawn = await Promise.all(
+            list.map((item) => wishes.withdraw(session.id, alex, item.id)),
+        )
+        expect(withdrawn).toEqual([false, false, true])
+        expect(await wishes.add(session, sam, ID(3))).toBeNull()
     })
 
-    it("does not let concurrent wishes slip under a limit", async () => {
+    it("takes one of concurrent wishes of the same track", async () => {
         const session = await sessions.start("host")
-        const limited = { ...session, limits: true, maxOpenWishes: 1 }
-        const results = await Promise.all([1, 2, 3, 4].map((n) => wishes.add(limited, alex, ID(n))))
+        const results = await Promise.all([alex, sam].map((id) => wishes.add(session, id, ID(1))))
         expect(results.filter((result) => result === null)).toHaveLength(1)
-    })
-
-    it("takes no wishes in a session that plays pools only", async () => {
-        const session = await sessions.start("host")
-        expect(await wishes.add({ ...session, mode: "pool_only" }, alex, ID(1))).toBe("mode")
     })
 })
