@@ -7,8 +7,11 @@
     import { m } from "#lib/paraglide/messages.js"
     import type { WishView } from "#lib/server/wishes.ts"
 
-    /** A participant's wishes in a session; open ones can be withdrawn. */
-    let { wishes }: { wishes: WishView[] } = $props()
+    /**
+     * A participant's wishes in a session; open ones can be withdrawn. Artists and albums link to
+     * the session's music page.
+     */
+    let { wishes, sessionId }: { wishes: WishView[]; sessionId: string } = $props()
 
     let busy = $state<string | null>(null)
 
@@ -25,7 +28,7 @@
     <ul class="flex flex-col gap-2">
         {#each wishes as wish (wish.id)}
             <li class={wish.playedAt ? "opacity-60" : undefined}>
-                <TrackCard track={wish.track}>
+                <TrackCard track={wish.track} showAlbum browseIn={sessionId}>
                     {#snippet actions()}
                         {#if wish.playedAt}
                             <StatusBadge status="neutral" label={m.wish_played()} />

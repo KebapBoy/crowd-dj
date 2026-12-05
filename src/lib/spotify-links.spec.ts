@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { parseAlbumId, parseTrackIds } from "./spotify-links"
+import { isSpotifyIdText, parseAlbumId, parseTrackIds } from "./spotify-links"
 
 const A = "AAAAAAAAAAAAAAAAAAAAA1"
 const B = "BBBBBBBBBBBBBBBBBBBBB2"
@@ -30,5 +30,14 @@ describe("parseAlbumId", () => {
         expect(parseAlbumId(`spotify:album:${B}`)).toBe(B)
         expect(parseAlbumId(`https://open.spotify.com/artist/${B}`)).toBeNull()
         expect(parseAlbumId("daft punk")).toBeNull()
+    })
+})
+
+describe("isSpotifyIdText", () => {
+    it("takes 22 base62 characters and nothing else", () => {
+        expect(isSpotifyIdText("0123456789abcdefABCDEF")).toBe(true)
+        expect(isSpotifyIdText("../../auth/login")).toBe(false)
+        expect(isSpotifyIdText("0123456789abcdefABCDEF/x")).toBe(false)
+        expect(isSpotifyIdText("")).toBe(false)
     })
 })

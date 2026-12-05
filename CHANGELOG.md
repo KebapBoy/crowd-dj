@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Artists and albums in **Now playing**, **Up next**, your wishes and your pool are links: each opens that artist or album right away on the page for finding music. Wishes and pool tracks now show their album too.
 - **Add album to pool** next to every album in the search and in an artist's albums, and on an album's page instead of adding all its tracks: the album lands in your pool as one entry that opens to its tracks (cover, name, artists, number of tracks and a link to Spotify), on **My profile** and in a session. Its tracks still count one by one for a pool limit; where the limit cuts through an album, both parts show as album entries. Adding the album again makes it your newest, and one of its tracks added on its own leaves the album entry.
 - While you are in a session, the header has a button to it ("Session of Alex", on phones only its icon) before **My profile**. It is not shown on the session's own pages.
 - **Delete profile** on **My profile**, with its pool and wishes. Profiles that no browser has used for a year are deleted by themselves.

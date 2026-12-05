@@ -7,6 +7,9 @@ export const spotifyUrl = (kind: "track" | "album" | "artist", id: string) =>
 /** Most track links taken from one paste. */
 export const LINKS_MAX = 100
 
+/** Whether a text is a Spotify ID (of a track, an album, an artist): 22 base62 characters. */
+export const isSpotifyIdText = (text: string) => /^[0-9A-Za-z]{22}$/.test(text)
+
 /**
  * The track IDs in pasted text, in order and each once: links as the Spotify apps copy them
  * (`https://open.spotify.com/track/…`, also with a locale like `intl-de/` or `?si=…`) and URIs

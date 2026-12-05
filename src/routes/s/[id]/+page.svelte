@@ -425,7 +425,7 @@
                                 }),
                             )}
                         {/if}
-                        <WishList wishes={data.wishes} />
+                        <WishList wishes={data.wishes} sessionId={data.session.id} />
                     </Tabs.Panel>
                     <Tabs.Panel value="pool" class="flex flex-col gap-4">
                         {@render note(m.pool_intro())}
@@ -441,6 +441,7 @@
                             limit={data.session.maxPoolSize}
                             {trackActions}
                             {albumActions}
+                            browseIn={data.session.id}
                         />
                     </Tabs.Panel>
                 </Tabs.Root>

@@ -24,6 +24,7 @@
         limit = null,
         trackActions,
         albumActions,
+        browseIn,
     }: {
         pool: PoolEntry[]
         /** Tracks the person added to an inbox that are not in the pool yet. */
@@ -34,6 +35,8 @@
         trackActions: Snippet<[TrackView]>
         /** The buttons for an album entry, for the tracks it shows. */
         albumActions: Snippet<[PoolAlbum]>
+        /** A session's ID: artists and albums link to its music page. */
+        browseIn?: string
     } = $props()
 
     const groups = $derived(groupPool(pool, limit))
@@ -48,8 +51,14 @@
     </p>
 {/snippet}
 
-{#snippet trackEntry(entry: PoolEntry)}
-    <TrackCard track={entry.track} note={entry.inInbox ? inboxNote : undefined}>
+{#snippet trackEntry(entry: PoolEntry, inAlbum = false)}
+    <!-- The album is worth showing where it links somewhere, except under its own entry -->
+    <TrackCard
+        track={entry.track}
+        note={entry.inInbox ? inboxNote : undefined}
+        showAlbum={!!browseIn && !inAlbum}
+        {browseIn}
+    >
         {#snippet actions()}
             {@render trackActions(entry.track)}
         {/snippet}
@@ -93,7 +102,7 @@
         <Collapsible.Panel>
             <ul class="mt-2 ml-3 flex flex-col gap-2 border-l pl-3">
                 {#each album.entries as entry (entry.track.id)}
-                    <li>{@render trackEntry(entry)}</li>
+                    <li>{@render trackEntry(entry, true)}</li>
                 {/each}
             </ul>
         </Collapsible.Panel>
@@ -137,7 +146,7 @@
             <p class="text-sm text-muted-foreground">{m.pool_waiting_hint()}</p>
             <ul class="flex flex-col gap-2">
                 {#each waiting as track (track.id)}
-                    <li><TrackCard {track} /></li>
+                    <li><TrackCard {track} showAlbum={!!browseIn} {browseIn} /></li>
                 {/each}
             </ul>
         </section>

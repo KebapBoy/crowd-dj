@@ -188,7 +188,7 @@
         {/if}
 
         {#if current}
-            <TrackCard track={current.track} size="lg">
+            <TrackCard track={current.track} size="lg" browseIn={sessionId}>
                 {#snippet actions()}{@render whose(current)}{/snippet}
             </TrackCard>
             {#if current.durationMs > 0}
@@ -253,7 +253,7 @@
         <div class="flex flex-col gap-2">
             <h3 class="text-sm font-medium">{m.next_heading()}</h3>
             {#if playing.next}
-                <TrackCard track={playing.next.track}>
+                <TrackCard track={playing.next.track} showAlbum browseIn={sessionId}>
                     {#snippet actions()}{@render whose(playing.next!)}{/snippet}
                 </TrackCard>
                 {#if !playing.next.queued}

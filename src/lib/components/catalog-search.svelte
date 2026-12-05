@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { Snippet } from "svelte"
+    import { untrack, type Snippet } from "svelte"
     import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left"
     import ChevronRightIcon from "@lucide/svelte/icons/chevron-right"
     import DiscIcon from "@lucide/svelte/icons/disc-3"
@@ -30,6 +30,7 @@
         trackActions,
         canPool,
         poolAlbums,
+        open = null,
     }: {
         sessionId: string
         /** The buttons for each track found. */
@@ -38,6 +39,8 @@
         canPool: boolean
         /** The albums in the person's pool as a whole, with the IDs of their tracks there. */
         poolAlbums: ReadonlyMap<string, string[]>
+        /** An artist or album to show first, from a link to it elsewhere in the session. */
+        open?: { kind: "artist"; id: string; name: string } | { kind: "album"; id: string } | null
     } = $props()
 
     type SearchType = "track" | "artist" | "album"
@@ -122,16 +125,32 @@
 
     /** Opens an album on top of what is shown, or instead of it (`replace`, for a pasted link). */
     async function openAlbum(id: string, replace = false) {
-        const found = await get<{ album: AlbumView; tracks: TrackView[] }>(`albums/${id}`)
+        const found = await get<{ album: AlbumView; tracks: TrackView[] }>(
+            `albums/${encodeURIComponent(id)}`,
+        )
         if (found) views = [...(replace ? [] : views), { kind: "album", ...found }]
     }
 
-    async function openArtist(id: string, name: string) {
+    /** Opens an artist on top of what is shown, or instead of it (`replace`). */
+    async function openArtist(id: string, name: string, replace = false) {
         const page = await get<{ tracks: TrackView[]; albums: AlbumView[] }>(
-            `artists/${id}?name=${encodeURIComponent(name)}`,
+            `artists/${encodeURIComponent(id)}?name=${encodeURIComponent(name)}`,
         )
-        if (page) views = [...views, { kind: "artist", id, name, ...page }]
+        if (page) views = [...(replace ? [] : views), { kind: "artist", id, name, ...page }]
     }
+
+    // A link to an artist or album lands here showing it, instead of whatever was shown before
+    // (once per target: live updates hand over a new but equal one)
+    const openKey = $derived(open ? JSON.stringify(open) : "")
+    $effect(() => {
+        if (!openKey) return
+        untrack(() => {
+            const target = open
+            if (!target) return
+            if (target.kind === "album") openAlbum(target.id, true)
+            else openArtist(target.id, target.name, true)
+        })
+    })
 
     async function addAll(tracks: TrackView[]) {
         adding = true

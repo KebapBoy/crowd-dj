@@ -18,6 +18,7 @@
 <script lang="ts">
     import type { Snippet } from "svelte"
     import DiscIcon from "@lucide/svelte/icons/disc-3"
+    import { resolve } from "$app/paths"
     import SpotifyLink from "#lib/components/spotify-link.svelte"
     import { m } from "#lib/paraglide/messages.js"
     import { getLocale } from "#lib/paraglide/runtime.js"
@@ -30,6 +31,7 @@
         showAlbum = false,
         onArtist,
         onAlbum,
+        browseIn,
         actions,
         note,
     }: {
@@ -43,6 +45,11 @@
         onArtist?: (id: string, name: string) => void
         /** Makes the album a button that calls this, when its ID is known. */
         onAlbum?: (id: string, name: string) => void
+        /**
+         * A session's ID: makes each artist and the album whose ID is known a link to that
+         * artist or album in the session's music page (instead of `onArtist` and `onAlbum`).
+         */
+        browseIn?: string
         /** Buttons for the track, shown after the link to Spotify. */
         actions?: Snippet
         /** A short line under the artists, e.g. where the track came from. */
@@ -63,6 +70,26 @@
     const link =
         "inline rounded-sm py-1.5 underline-offset-2 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
 </script>
+
+{#snippet album()}
+    {#if browseIn && track.albumId}
+        <a
+            href={resolve(`/s/[id]/music?${new URLSearchParams({ album: track.albumId })}`, {
+                id: browseIn,
+            })}
+            class={link}
+        >
+            {track.album}
+        </a>
+    {:else if onAlbum && track.albumId}
+        {@const albumId = track.albumId}
+        <button type="button" class={link} onclick={() => onAlbum(albumId, track.album)}>
+            {track.album}
+        </button>
+    {:else}
+        {track.album}
+    {/if}
+{/snippet}
 
 <div class={cn("flex min-w-0 items-center gap-3", size === "lg" && "gap-4", className)}>
     <div
@@ -87,7 +114,17 @@
         <p class="text-sm break-words text-muted-foreground">
             {#each artistParts as part, i (i)}
                 {@const id = part.index >= 0 ? track.artistIds?.[part.index] : undefined}
-                {#if onArtist && id}
+                {#if browseIn && id}
+                    <a
+                        href={resolve(
+                            `/s/[id]/music?${new URLSearchParams({ artist: id, name: part.text })}`,
+                            { id: browseIn },
+                        )}
+                        class={link}
+                    >
+                        {part.text}
+                    </a>
+                {:else if onArtist && id}
                     <button type="button" class={link} onclick={() => onArtist(id, part.text)}>
                         {part.text}
                     </button>
@@ -96,23 +133,11 @@
                 {/if}
             {/each}
             {#if showAlbum && track.album}
-                ·
-                {#if onAlbum && track.albumId}
-                    {@const albumId = track.albumId}
-                    <button
-                        type="button"
-                        class={link}
-                        onclick={() => onAlbum(albumId, track.album)}
-                    >
-                        {track.album}
-                    </button>
-                {:else}
-                    {track.album}
-                {/if}
+                · {@render album()}
             {/if}
         </p>
         {#if size === "lg" && !showAlbum}
-            <p class="text-sm break-words text-muted-foreground">{track.album}</p>
+            <p class="text-sm break-words text-muted-foreground">{@render album()}</p>
         {/if}
         {@render note?.()}
     </div>
