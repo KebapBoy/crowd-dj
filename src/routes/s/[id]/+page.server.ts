@@ -76,7 +76,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
         /** The other session the visitor is in, which comes to an end before joining this one. */
         elsewhere: member || !other ? null : await currentSessionSummary(locals, session.id),
         playing: await playing.view(session, { profileId: profile?.id ?? null, isHost, member }),
-        members: member ? await sessions.members(session.id) : [],
+        members: member || isHost ? await sessions.members(session.id) : [],
         wishes: member && profile ? await wishes.list(session.id, profile.id) : [],
         pool: member && profile ? await pools.list(profile.id) : [],
         /** Tracks the visitor added to an inbox that are not in their pool yet. */

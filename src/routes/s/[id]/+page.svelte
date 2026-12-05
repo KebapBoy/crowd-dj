@@ -137,55 +137,6 @@
         <!-- Icons only on phones, so they fit beside the headline; they wrap rather than widen the page -->
         <div class="flex max-w-[60%] shrink-0 flex-wrap justify-end gap-2 sm:max-w-none">
             {#if data.isHost}
-                <AlertDialog.Root bind:open={endOpen}>
-                    <AlertDialog.Trigger
-                        variant="destructive"
-                        aria-label={m.session_end()}
-                        class="size-11 sm:h-8 sm:w-auto"
-                    >
-                        <SquareIcon data-icon="inline-start" />
-                        <span class="hidden sm:inline">{m.session_end_short()}</span>
-                    </AlertDialog.Trigger>
-                    <AlertDialog.Content>
-                        <AlertDialog.Header>
-                            <AlertDialog.Title>{m.session_end_title()}</AlertDialog.Title>
-                            <AlertDialog.Description>{m.session_end_hint()}</AlertDialog.Description
-                            >
-                        </AlertDialog.Header>
-                        <form
-                            method="POST"
-                            action="?/end"
-                            use:enhance={() => {
-                                busy = true
-                                return async ({ result, update }) => {
-                                    busy = false
-                                    endOpen = false
-                                    if (result.type === "redirect")
-                                        toast.success(m.session_ended_toast())
-                                    else toast.error(m.action_failed())
-                                    await update()
-                                }
-                            }}
-                        >
-                            <AlertDialog.Footer>
-                                <AlertDialog.Cancel type="button" class="h-11 sm:h-8">
-                                    {m.cancel()}
-                                </AlertDialog.Cancel>
-                                <Button
-                                    type="submit"
-                                    data-agent-confirm={m.agent_confirm_session_end()}
-                                    variant="destructive"
-                                    class="h-11 sm:h-8"
-                                    disabled={busy}
-                                >
-                                    {m.session_end()}
-                                </Button>
-                            </AlertDialog.Footer>
-                        </form>
-                    </AlertDialog.Content>
-                </AlertDialog.Root>
-            {/if}
-            {#if data.isHost}
                 <Button
                     variant="outline"
                     href={resolve("/s/[id]/settings", { id: data.session.id })}
@@ -196,7 +147,7 @@
                     <span class="hidden sm:inline">{m.session_settings()}</span>
                 </Button>
             {/if}
-            {#if data.member}
+            {#if data.member || data.isHost}
                 <Popover.Root bind:open={membersOpen}>
                     <Popover.Trigger
                         variant="outline"
@@ -231,6 +182,18 @@
                             <Button href={resolve("/host")} class="h-11 w-full sm:h-8">
                                 <LogInIcon data-icon="inline-start" />
                                 {m.sign_in_spotify()}
+                            </Button>
+                        {:else if data.isHost}
+                            <Button
+                                variant="destructive"
+                                class="h-11 w-full sm:h-8"
+                                onclick={() => {
+                                    membersOpen = false
+                                    endOpen = true
+                                }}
+                            >
+                                <SquareIcon data-icon="inline-start" />
+                                {m.session_end_short()}
                             </Button>
                         {:else if !hosts}
                             <Button
@@ -274,6 +237,46 @@
             </Dialog.Root>
         </div>
     </div>
+
+    {#if data.isHost}
+        <AlertDialog.Root bind:open={endOpen}>
+            <AlertDialog.Content>
+                <AlertDialog.Header>
+                    <AlertDialog.Title>{m.session_end_title()}</AlertDialog.Title>
+                    <AlertDialog.Description>{m.session_end_hint()}</AlertDialog.Description>
+                </AlertDialog.Header>
+                <form
+                    method="POST"
+                    action="?/end"
+                    use:enhance={() => {
+                        busy = true
+                        return async ({ result, update }) => {
+                            busy = false
+                            endOpen = false
+                            if (result.type === "redirect") toast.success(m.session_ended_toast())
+                            else toast.error(m.action_failed())
+                            await update()
+                        }
+                    }}
+                >
+                    <AlertDialog.Footer>
+                        <AlertDialog.Cancel type="button" class="h-11 sm:h-8">
+                            {m.cancel()}
+                        </AlertDialog.Cancel>
+                        <Button
+                            type="submit"
+                            data-agent-confirm={m.agent_confirm_session_end()}
+                            variant="destructive"
+                            class="h-11 sm:h-8"
+                            disabled={busy}
+                        >
+                            {m.session_end()}
+                        </Button>
+                    </AlertDialog.Footer>
+                </form>
+            </AlertDialog.Content>
+        </AlertDialog.Root>
+    {/if}
 
     {#if data.member && !hosts}
         <AlertDialog.Root bind:open={leaveOpen}>
