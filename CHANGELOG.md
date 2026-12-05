@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Before you join a session, it shows who hosts it, how many are in it and its settings, and you join with **Join**; the first time, you pick your name right there instead of in a step of its own before finding the session. Opening a join link no longer joins you by itself.
 - **Save as my settings** when starting a session keeps its settings with your profile. The next time you host, the first question is whether to use them (straight to the start) or to choose anew.
 - Artists and albums in **Now playing**, **Up next**, your wishes and your pool are links: each opens that artist or album right away on the page for finding music. Wishes and pool tracks now show their album too.
 - **Add album to pool** next to every album in the search and in an artist's albums, and on an album's page instead of adding all its tracks: the album lands in your pool as one entry that opens to its tracks (cover, name, artists, number of tracks and a link to Spotify), on **My profile** and in a session. Adding the album again makes it your newest, and one of its tracks added on its own leaves the album entry.

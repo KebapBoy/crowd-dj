@@ -4,7 +4,6 @@
     import { resolve } from "$app/paths"
     import GuidedPage from "#lib/components/guided-page.svelte"
     import LeaveFirst from "#lib/components/leave-first.svelte"
-    import NameForm from "#lib/components/name-form.svelte"
     import QrScanner from "#lib/components/qr-scanner.svelte"
     import WizardSteps from "#lib/components/wizard-steps.svelte"
     import * as Alert from "#lib/components/ui/alert/index.js"
@@ -24,17 +23,9 @@
     let code = $state("")
     let busy = $state(false)
 
-    const steps = [m.join_who_heading(), m.join_find_heading()]
+    const steps = [m.join_find_heading(), m.join_confirm_step()]
     const touch = "h-11 w-full sm:h-9 sm:w-auto"
     const invalid = $derived(!!(form?.unknown || form?.tooMany))
-
-    const named: SubmitFunction =
-        () =>
-        async ({ result, update }) => {
-            if (result.type === "failure" && result.data?.tooManyProfiles)
-                toast.error(m.profile_too_many())
-            await update({ reset: false })
-        }
 
     const finding: SubmitFunction = () => {
         busy = true
@@ -73,26 +64,11 @@
 
 <GuidedPage flow="join">
     {#snippet progress()}
-        <WizardSteps {steps} current={data.step === "who" ? 0 : 1} back={resolve("/")} />
+        <WizardSteps {steps} current={0} back={resolve("/")} />
     {/snippet}
 
     {#if data.current}
         <LeaveFirst session={data.current} />
-    {:else if data.step === "who"}
-        <section class="flex flex-col gap-3">
-            <div class="flex flex-col gap-1">
-                <h2 class="text-lg font-medium">{m.join_who_heading()}</h2>
-                <p class="text-sm text-muted-foreground">{m.join_who_intro()}</p>
-            </div>
-            <Card.Root>
-                <Card.Content>
-                    <form method="POST" action="?/name" use:enhance={named}>
-                        <NameForm invalid={form?.invalidName} submit={m.continue()} />
-                    </form>
-                </Card.Content>
-            </Card.Root>
-            <p class="text-sm text-muted-foreground">{m.join_other_device()}</p>
-        </section>
     {:else}
         <Card.Root>
             <Card.Header>

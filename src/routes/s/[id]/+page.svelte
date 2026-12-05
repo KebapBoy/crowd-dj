@@ -6,17 +6,19 @@
     import UserPlusIcon from "@lucide/svelte/icons/user-plus"
     import UsersIcon from "@lucide/svelte/icons/users"
     import { toast } from "#lib/components/ui/toast/index.js"
-    import { enhance, type SubmitFunction } from "$app/forms"
+    import { enhance } from "$app/forms"
     import { resolve } from "$app/paths"
     import AlbumPoolButton from "#lib/components/album-pool-button.svelte"
     import InboxLinks from "#lib/components/inbox-links.svelte"
     import JoinCode from "#lib/components/join-code.svelte"
+    import GuidedPage from "#lib/components/guided-page.svelte"
     import LeaveFirst from "#lib/components/leave-first.svelte"
-    import NameForm from "#lib/components/name-form.svelte"
     import Person from "#lib/components/person.svelte"
     import NowPlaying from "#lib/components/now-playing.svelte"
     import PoolList from "#lib/components/pool-list.svelte"
+    import SessionJoin from "#lib/components/session-join.svelte"
     import ShareLink from "#lib/components/share-link.svelte"
+    import WizardSteps from "#lib/components/wizard-steps.svelte"
     import SessionTrackActions from "#lib/components/session-track-actions.svelte"
     import WishList from "#lib/components/wish-list.svelte"
     import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js"
@@ -37,18 +39,6 @@
     let membersOpen = $state(false)
     let busy = $state(false)
     let inviteOpen = $state(false)
-
-    /** Joins with the visitor's profile (again after leaving). */
-    const joining: SubmitFunction = () => {
-        busy = true
-        return async ({ result, update }) => {
-            busy = false
-            if (result.type === "success")
-                toast.success(data.left ? m.session_rejoined() : m.session_joined())
-            else toast.error(m.action_failed())
-            await update()
-        }
-    }
 
     const title = $derived(m.session_title({ host: data.session.hostName }))
     const states = trackStates(() => ({
@@ -82,6 +72,17 @@
     />
 {/snippet}
 
+{#snippet join()}
+    <SessionJoin
+        hostName={data.session.hostName}
+        members={data.memberCount}
+        settings={data.session.settings}
+        needsName={!data.profile}
+        left={data.left}
+        invalidName={form?.invalidName}
+    />
+{/snippet}
+
 {#snippet heading(text: string)}
     <h3 class="font-medium">{text}</h3>
 {/snippet}
@@ -95,274 +96,261 @@
     <meta name="robots" content="noindex" />
 </svelte:head>
 
-<div class="mx-auto flex max-w-2xl flex-col gap-4 sm:gap-6">
-    <div class="flex items-start justify-between gap-3">
-        <h1 class="min-w-0 flex-1 text-xl font-semibold tracking-tight break-words sm:text-2xl">
-            {title}
-        </h1>
-        <!-- Icons only on phones, so they fit beside the headline; they wrap rather than widen the page -->
-        <div class="flex max-w-[60%] shrink-0 flex-wrap justify-end gap-2 sm:max-w-none">
-            {#if data.member || data.isHost}
-                <Popover.Root bind:open={membersOpen}>
-                    <Popover.Trigger
-                        variant="outline"
-                        aria-label={m.session_members({ count: data.members.length })}
-                        class="h-11 sm:h-8"
+<!-- A visitor sees the session in the steps of joining, and joins on purpose -->
+{#if !data.member && !data.isHost}
+    <GuidedPage flow="join">
+        {#snippet progress()}
+            <WizardSteps
+                steps={[m.join_find_heading(), m.join_confirm_step()]}
+                current={1}
+                back={resolve("/join")}
+            />
+        {/snippet}
+        {#if data.elsewhere}
+            <LeaveFirst session={data.elsewhere} />
+        {:else}
+            {@render join()}
+        {/if}
+    </GuidedPage>
+{:else}
+    <div class="mx-auto flex max-w-2xl flex-col gap-4 sm:gap-6">
+        <div class="flex items-start justify-between gap-3">
+            <h1 class="min-w-0 flex-1 text-xl font-semibold tracking-tight break-words sm:text-2xl">
+                {title}
+            </h1>
+            <!-- Icons only on phones, so they fit beside the headline; they wrap rather than widen the page -->
+            <div class="flex max-w-[60%] shrink-0 flex-wrap justify-end gap-2 sm:max-w-none">
+                {#if data.member || data.isHost}
+                    <Popover.Root bind:open={membersOpen}>
+                        <Popover.Trigger
+                            variant="outline"
+                            aria-label={m.session_members({ count: data.members.length })}
+                            class="h-11 sm:h-8"
+                        >
+                            <UsersIcon data-icon="inline-start" />
+                            {data.members.length}
+                        </Popover.Trigger>
+                        <Popover.Content align="end">
+                            <Popover.Title>
+                                {m.session_members({ count: data.members.length })}
+                            </Popover.Title>
+                            {#if data.members.length === 0}
+                                <p class="text-sm text-muted-foreground">
+                                    {m.session_members_none()}
+                                </p>
+                            {:else}
+                                <ul class="flex max-h-64 flex-col gap-2 overflow-y-auto">
+                                    {#each data.members as member (member.id)}
+                                        <li class="flex min-w-0">
+                                            <Person
+                                                name={member.name}
+                                                me={member.id === data.profile?.id}
+                                            />
+                                        </li>
+                                    {/each}
+                                </ul>
+                            {/if}
+                            {#if data.isHostProfile && !data.isHost}
+                                <p class="text-sm text-muted-foreground">
+                                    {m.session_end_signin()}
+                                </p>
+                                <Button href={resolve("/host")} class="h-11 w-full sm:h-8">
+                                    <LogInIcon data-icon="inline-start" />
+                                    {m.sign_in_spotify()}
+                                </Button>
+                            {:else if data.isHost}
+                                <Button
+                                    variant="destructive"
+                                    class="h-11 w-full sm:h-8"
+                                    onclick={() => {
+                                        membersOpen = false
+                                        endOpen = true
+                                    }}
+                                >
+                                    <SquareIcon data-icon="inline-start" />
+                                    {m.session_end_short()}
+                                </Button>
+                            {:else if !hosts}
+                                <Button
+                                    variant="destructive"
+                                    class="h-11 w-full sm:h-8"
+                                    onclick={() => {
+                                        membersOpen = false
+                                        leaveOpen = true
+                                    }}
+                                >
+                                    <LogOutIcon data-icon="inline-start" />
+                                    {m.session_leave()}
+                                </Button>
+                            {/if}
+                        </Popover.Content>
+                    </Popover.Root>
+                {/if}
+                <Dialog.Root bind:open={inviteOpen}>
+                    <Dialog.Trigger
+                        variant="default"
+                        aria-label={m.session_invite()}
+                        class="size-11 sm:h-8 sm:w-auto"
                     >
-                        <UsersIcon data-icon="inline-start" />
-                        {data.members.length}
-                    </Popover.Trigger>
-                    <Popover.Content align="end">
-                        <Popover.Title>
-                            {m.session_members({ count: data.members.length })}
-                        </Popover.Title>
-                        {#if data.members.length === 0}
-                            <p class="text-sm text-muted-foreground">
-                                {m.session_members_none()}
-                            </p>
-                        {:else}
-                            <ul class="flex max-h-64 flex-col gap-2 overflow-y-auto">
-                                {#each data.members as member (member.id)}
-                                    <li class="flex min-w-0">
-                                        <Person
-                                            name={member.name}
-                                            me={member.id === data.profile?.id}
-                                        />
-                                    </li>
-                                {/each}
-                            </ul>
+                        <UserPlusIcon data-icon="inline-start" />
+                        <span class="hidden sm:inline">{m.session_invite()}</span>
+                    </Dialog.Trigger>
+                    <Dialog.Content>
+                        <Dialog.Header>
+                            <Dialog.Title>{title}</Dialog.Title>
+                            <Dialog.Description>{m.session_invite_intro()}</Dialog.Description>
+                        </Dialog.Header>
+                        <ShareLink url={data.session.joinUrl} {title} />
+                        {#if data.member || data.isHost}
+                            <JoinCode
+                                sessionId={data.session.id}
+                                origin={data.session.origin}
+                                active={inviteOpen}
+                            />
                         {/if}
-                        {#if data.isHostProfile && !data.isHost}
-                            <p class="text-sm text-muted-foreground">{m.session_end_signin()}</p>
-                            <Button href={resolve("/host")} class="h-11 w-full sm:h-8">
-                                <LogInIcon data-icon="inline-start" />
-                                {m.sign_in_spotify()}
-                            </Button>
-                        {:else if data.isHost}
+                    </Dialog.Content>
+                </Dialog.Root>
+            </div>
+        </div>
+
+        {#if data.isHost}
+            <AlertDialog.Root bind:open={endOpen}>
+                <AlertDialog.Content>
+                    <AlertDialog.Header>
+                        <AlertDialog.Title>{m.session_end_title()}</AlertDialog.Title>
+                        <AlertDialog.Description>{m.session_end_hint()}</AlertDialog.Description>
+                    </AlertDialog.Header>
+                    <form
+                        method="POST"
+                        action="?/end"
+                        use:enhance={() => {
+                            busy = true
+                            return async ({ result, update }) => {
+                                busy = false
+                                endOpen = false
+                                if (result.type === "redirect")
+                                    toast.success(m.session_ended_toast())
+                                else toast.error(m.action_failed())
+                                await update()
+                            }
+                        }}
+                    >
+                        <AlertDialog.Footer>
+                            <AlertDialog.Cancel type="button" class="h-11 sm:h-8">
+                                {m.cancel()}
+                            </AlertDialog.Cancel>
                             <Button
+                                type="submit"
+                                data-agent-confirm={m.agent_confirm_session_end()}
                                 variant="destructive"
-                                class="h-11 w-full sm:h-8"
-                                onclick={() => {
-                                    membersOpen = false
-                                    endOpen = true
-                                }}
+                                class="h-11 sm:h-8"
+                                disabled={busy}
                             >
-                                <SquareIcon data-icon="inline-start" />
-                                {m.session_end_short()}
+                                {m.session_end()}
                             </Button>
-                        {:else if !hosts}
+                        </AlertDialog.Footer>
+                    </form>
+                </AlertDialog.Content>
+            </AlertDialog.Root>
+        {/if}
+
+        {#if data.member && !hosts}
+            <AlertDialog.Root bind:open={leaveOpen}>
+                <AlertDialog.Content>
+                    <AlertDialog.Header>
+                        <AlertDialog.Title>{m.session_leave_title()}</AlertDialog.Title>
+                        <AlertDialog.Description>{m.session_leave_hint()}</AlertDialog.Description>
+                    </AlertDialog.Header>
+                    <form
+                        method="POST"
+                        action="?/leave"
+                        use:enhance={() => {
+                            busy = true
+                            return async ({ result, update }) => {
+                                busy = false
+                                leaveOpen = false
+                                if (result.type === "redirect") toast.success(m.session_left())
+                                else toast.error(m.action_failed())
+                                await update()
+                            }
+                        }}
+                    >
+                        <AlertDialog.Footer>
+                            <AlertDialog.Cancel type="button" class="h-11 sm:h-8">
+                                {m.cancel()}
+                            </AlertDialog.Cancel>
                             <Button
+                                type="submit"
                                 variant="destructive"
-                                class="h-11 w-full sm:h-8"
-                                onclick={() => {
-                                    membersOpen = false
-                                    leaveOpen = true
-                                }}
+                                data-agent-confirm={m.agent_confirm_session_leave()}
+                                class="h-11 sm:h-8"
+                                disabled={busy}
                             >
-                                <LogOutIcon data-icon="inline-start" />
                                 {m.session_leave()}
                             </Button>
-                        {/if}
-                    </Popover.Content>
-                </Popover.Root>
-            {/if}
-            <Dialog.Root bind:open={inviteOpen}>
-                <Dialog.Trigger
-                    variant="default"
-                    aria-label={m.session_invite()}
-                    class="size-11 sm:h-8 sm:w-auto"
-                >
-                    <UserPlusIcon data-icon="inline-start" />
-                    <span class="hidden sm:inline">{m.session_invite()}</span>
-                </Dialog.Trigger>
-                <Dialog.Content>
-                    <Dialog.Header>
-                        <Dialog.Title>{title}</Dialog.Title>
-                        <Dialog.Description>{m.session_invite_intro()}</Dialog.Description>
-                    </Dialog.Header>
-                    <ShareLink url={data.session.joinUrl} {title} />
-                    {#if data.member || data.isHost}
-                        <JoinCode
-                            sessionId={data.session.id}
-                            origin={data.session.origin}
-                            active={inviteOpen}
-                        />
+                        </AlertDialog.Footer>
+                    </form>
+                </AlertDialog.Content>
+            </AlertDialog.Root>
+        {/if}
+
+        {#if live && data.playing}
+            <NowPlaying
+                playing={data.playing}
+                sessionId={data.session.id}
+                isHost={data.isHost}
+                account={data.session.accountName}
+            />
+        {/if}
+
+        <!-- Only the host gets here without being in the session -->
+        {#if data.elsewhere}
+            <LeaveFirst session={data.elsewhere} />
+        {:else if !data.member}
+            {@render join()}
+        {:else}
+            <Card.Root>
+                <Card.Header>
+                    <Card.Title><h2>{m.music_heading()}</h2></Card.Title>
+                    <Card.Action>
+                        <Button
+                            href={resolve("/s/[id]/music", { id: data.session.id })}
+                            aria-label={m.music_find()}
+                            class="h-11 sm:h-8"
+                        >
+                            <PlusIcon data-icon="inline-start" />
+                            {m.music_add()}
+                        </Button>
+                    </Card.Action>
+                </Card.Header>
+                <Card.Content class="flex flex-col gap-6">
+                    {#if openWishes.length > 0}
+                        <section class="flex flex-col gap-3">
+                            {@render heading(m.wishes_heading({ count: openWishes.length }))}
+                            {@render note(m.wishes_intro())}
+                            <WishList
+                                wishes={openWishes}
+                                {trackActions}
+                                sessionId={data.session.id}
+                            />
+                        </section>
                     {/if}
-                </Dialog.Content>
-            </Dialog.Root>
-        </div>
-    </div>
-
-    {#if data.isHost}
-        <AlertDialog.Root bind:open={endOpen}>
-            <AlertDialog.Content>
-                <AlertDialog.Header>
-                    <AlertDialog.Title>{m.session_end_title()}</AlertDialog.Title>
-                    <AlertDialog.Description>{m.session_end_hint()}</AlertDialog.Description>
-                </AlertDialog.Header>
-                <form
-                    method="POST"
-                    action="?/end"
-                    use:enhance={() => {
-                        busy = true
-                        return async ({ result, update }) => {
-                            busy = false
-                            endOpen = false
-                            if (result.type === "redirect") toast.success(m.session_ended_toast())
-                            else toast.error(m.action_failed())
-                            await update()
-                        }
-                    }}
-                >
-                    <AlertDialog.Footer>
-                        <AlertDialog.Cancel type="button" class="h-11 sm:h-8">
-                            {m.cancel()}
-                        </AlertDialog.Cancel>
-                        <Button
-                            type="submit"
-                            data-agent-confirm={m.agent_confirm_session_end()}
-                            variant="destructive"
-                            class="h-11 sm:h-8"
-                            disabled={busy}
-                        >
-                            {m.session_end()}
-                        </Button>
-                    </AlertDialog.Footer>
-                </form>
-            </AlertDialog.Content>
-        </AlertDialog.Root>
-    {/if}
-
-    {#if data.member && !hosts}
-        <AlertDialog.Root bind:open={leaveOpen}>
-            <AlertDialog.Content>
-                <AlertDialog.Header>
-                    <AlertDialog.Title>{m.session_leave_title()}</AlertDialog.Title>
-                    <AlertDialog.Description>{m.session_leave_hint()}</AlertDialog.Description>
-                </AlertDialog.Header>
-                <form
-                    method="POST"
-                    action="?/leave"
-                    use:enhance={() => {
-                        busy = true
-                        return async ({ result, update }) => {
-                            busy = false
-                            leaveOpen = false
-                            if (result.type === "redirect") toast.success(m.session_left())
-                            else toast.error(m.action_failed())
-                            await update()
-                        }
-                    }}
-                >
-                    <AlertDialog.Footer>
-                        <AlertDialog.Cancel type="button" class="h-11 sm:h-8">
-                            {m.cancel()}
-                        </AlertDialog.Cancel>
-                        <Button
-                            type="submit"
-                            variant="destructive"
-                            data-agent-confirm={m.agent_confirm_session_leave()}
-                            class="h-11 sm:h-8"
-                            disabled={busy}
-                        >
-                            {m.session_leave()}
-                        </Button>
-                    </AlertDialog.Footer>
-                </form>
-            </AlertDialog.Content>
-        </AlertDialog.Root>
-    {/if}
-
-    {#if live}
-        <NowPlaying
-            playing={data.playing}
-            sessionId={data.session.id}
-            isHost={data.isHost}
-            account={data.session.accountName}
-        />
-    {/if}
-
-    {#if data.elsewhere}
-        <LeaveFirst session={data.elsewhere} />
-    {:else if !data.profile}
-        <Card.Root>
-            <Card.Header>
-                <Card.Title><h2>{m.session_join_heading()}</h2></Card.Title>
-                <Card.Description>{m.session_join_intro()}</Card.Description>
-            </Card.Header>
-            <Card.Content>
-                <form
-                    method="POST"
-                    action="?/join"
-                    use:enhance={() =>
-                        async ({ result, update }) => {
-                            if (result.type === "success") toast.success(m.session_joined())
-                            if (result.type === "failure" && result.data?.tooManyProfiles)
-                                toast.error(m.profile_too_many())
-                            await update({ reset: false })
-                        }}
-                >
-                    <NameForm invalid={form?.invalidName} submit={m.session_join()} />
-                </form>
-            </Card.Content>
-        </Card.Root>
-    {:else if !data.member}
-        {@const label = data.left ? m.session_rejoin() : m.session_join()}
-        <Card.Root>
-            <Card.Header>
-                <Card.Title>
-                    <h2>{data.left ? m.session_left_heading() : m.session_join_heading()}</h2>
-                </Card.Title>
-                <Card.Description>
-                    {data.left ? m.session_left_intro() : m.session_join_profile_intro()}
-                </Card.Description>
-            </Card.Header>
-            <Card.Footer>
-                <form method="POST" action="?/join" class="w-full sm:w-auto" use:enhance={joining}>
-                    <Button type="submit" class="h-11 w-full sm:h-8 sm:w-auto" disabled={busy}>
-                        {label}
-                    </Button>
-                </form>
-            </Card.Footer>
-        </Card.Root>
-    {:else}
-        <Card.Root>
-            <Card.Header>
-                <Card.Title><h2>{m.music_heading()}</h2></Card.Title>
-                <Card.Action>
-                    <Button
-                        href={resolve("/s/[id]/music", { id: data.session.id })}
-                        aria-label={m.music_find()}
-                        class="h-11 sm:h-8"
-                    >
-                        <PlusIcon data-icon="inline-start" />
-                        {m.music_add()}
-                    </Button>
-                </Card.Action>
-            </Card.Header>
-            <Card.Content class="flex flex-col gap-6">
-                {#if openWishes.length > 0}
                     <section class="flex flex-col gap-3">
-                        {@render heading(m.wishes_heading({ count: openWishes.length }))}
-                        {@render note(m.wishes_intro())}
-                        <WishList wishes={openWishes} {trackActions} sessionId={data.session.id} />
+                        {@render heading(m.pool_heading({ count: data.pool.length }))}
+                        {@render note(m.pool_intro())}
+                        {#if data.inboxInvite}
+                            <InboxLinks url={data.inboxInvite} linked={data.spotifyLinked} />
+                        {/if}
+                        <PoolList
+                            pool={data.pool}
+                            waiting={data.poolWaiting}
+                            {trackActions}
+                            {albumActions}
+                            browseIn={data.session.id}
+                        />
                     </section>
-                {/if}
-                <section class="flex flex-col gap-3">
-                    {@render heading(m.pool_heading({ count: data.pool.length }))}
-                    {@render note(m.pool_intro())}
-                    {#if data.inboxInvite}
-                        <InboxLinks url={data.inboxInvite} linked={data.spotifyLinked} />
-                    {/if}
-                    <PoolList
-                        pool={data.pool}
-                        waiting={data.poolWaiting}
-                        {trackActions}
-                        {albumActions}
-                        browseIn={data.session.id}
-                    />
-                </section>
-            </Card.Content>
-        </Card.Root>
-    {/if}
-</div>
+                </Card.Content>
+            </Card.Root>
+        {/if}
+    </div>
+{/if}

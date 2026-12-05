@@ -196,8 +196,8 @@ export function createSessions({ db, now = () => new Date() }: { db: Database; n
         },
 
         /**
-         * Joins the profile to the session on its first visit; true when it was not in it yet. One
-         * that left stays out (see `enter`), and so does one that is in another open session.
+         * Joins the profile to the session; true when it was not in it yet. One that left stays
+         * out (see `enter`), and so does one that is in another open session.
          */
         async join(sessionId: string, profileId: string): Promise<boolean> {
             const result = await db.run(sql`${insertMember(sessionId, profileId)}

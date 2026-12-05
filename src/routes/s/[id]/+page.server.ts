@@ -39,16 +39,14 @@ import type { Actions, PageServerLoad } from "./$types"
 export const load: PageServerLoad = async ({ params, locals, url }) => {
     const session = await openSession(params.id)
     await sessions.touch(session.id)
-    // The first visit joins; after leaving only joining on purpose does. While in another session,
-    // or hosting one, nothing does
+    // Nothing joins by itself: a visitor sees the session first and joins on purpose
     const other = await currentSession(locals, session.id)
-    if (!other && locals.profile && (await sessions.join(session.id, locals.profile.id)))
-        sessionChanged(session.id)
     const membership = locals.profile
         ? await sessions.membership(session.id, locals.profile.id)
         : null
     const member = membership === "member"
 
+    const members = await sessions.members(session.id)
     const host = await accounts.get(session.hostId)
     const isHost = locals.account?.id === session.hostId
     const profile = locals.profile
@@ -61,6 +59,13 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
             joinUrl: `${url.origin}/s/${session.id}`,
             origin: url.host,
             repeats: session.repeats,
+            /** What holds in the session, shown before joining it. */
+            settings: {
+                anonymous: session.anonymous,
+                repeats: session.repeats,
+                skipVoting: session.skipVoting,
+                skipOwn: session.skipOwn,
+            },
         },
         isHost,
         /** Whether the host started the session with this profile, signed in now or not. */
@@ -72,8 +77,14 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
         left: membership === "left",
         /** The other session the visitor is in, which comes to an end before joining this one. */
         elsewhere: member || !other ? null : await currentSessionSummary(locals, session.id),
-        playing: await playing.view(session, { profileId: profile?.id ?? null, isHost, member }),
-        members: member || isHost ? await sessions.members(session.id) : [],
+        /** What plays and for whom; only for those in the session. */
+        playing:
+            member || isHost
+                ? await playing.view(session, { profileId: profile?.id ?? null, isHost, member })
+                : null,
+        members: member || isHost ? members : [],
+        /** How many are in it; whom only shows to those in it. */
+        memberCount: members.length,
         wishes: member && profile ? await wishes.list(session.id, profile.id) : [],
         pool: member && profile ? await pools.list(profile.id) : [],
         /** Tracks the visitor added to an inbox that are not in their pool yet. */
@@ -125,15 +136,27 @@ function trackIds(form: FormData): string[] | null {
 }
 
 export const actions: Actions = {
-    /** A visitor without a profile picks a name and joins; one who left joins again. */
+    /**
+     * A visitor joins after seeing the session, with a name first while the browser has no
+     * profile; one who left joins again.
+     */
     join: async ({ params, request, locals, cookies, getClientAddress }) => {
         const session = await openSession(params.id)
         const inAnother = () => fail(409, { error: m.session_leave_first_title() })
         if (await currentSession(locals, session.id)) return inAnother()
         if (locals.profile) {
+            const membership = await sessions.membership(session.id, locals.profile.id)
+            // Sent twice (another tab): in already, and the turns keep their order
+            if (membership === "member") return
             if (!mayChange(locals.profile.id)) return fail(429, { error: m.session_too_many() })
-            if (!(await sessions.enter(session.id, locals.profile.id))) return inAnother()
-            sessionChanged(session.id)
+            const joined =
+                membership === "left"
+                    ? await sessions.enter(session.id, locals.profile.id)
+                    : await sessions.join(session.id, locals.profile.id)
+            // Another request of the same profile may have joined a moment before
+            if (!joined && (await sessions.membership(session.id, locals.profile.id)) !== "member")
+                return inAnother()
+            if (joined) sessionChanged(session.id)
             return
         }
         const name = normalizeName((await request.formData()).get("name"))
