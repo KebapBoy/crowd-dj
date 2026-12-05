@@ -9,8 +9,6 @@ export interface NextTrack {
     trackId: string
     /** The wish it fulfils; null for a track from the pool. */
     wishId: string | null
-    /** Whether the wish was made while the session was anonymous (false for a pool track). */
-    anonymous: boolean
 }
 
 /**
@@ -75,7 +73,6 @@ export function createPicker({ db }: { db: Database }) {
                     profileId: wish.profileId,
                     trackId: wish.trackId,
                     playedAt: wish.playedAt,
-                    anonymous: wish.anonymous,
                 })
                 .from(wish)
                 .where(eq(wish.sessionId, session.id))
@@ -101,13 +98,7 @@ export function createPicker({ db }: { db: Database }) {
             ])
             for (const profileId of order) {
                 const open = nextWishes.get(profileId)
-                if (open)
-                    return {
-                        profileId,
-                        trackId: open.trackId,
-                        wishId: open.id,
-                        anonymous: open.anonymous,
-                    }
+                if (open) return { profileId, trackId: open.trackId, wishId: open.id }
                 const pool = await db
                     .select({ trackId: poolItem.trackId })
                     .from(poolItem)
@@ -123,7 +114,7 @@ export function createPicker({ db }: { db: Database }) {
                     rank: rank(seed, trackId),
                 }))
                 ranked.sort((a, b) => a.times - b.times || (a.rank < b.rank ? -1 : 1))
-                return { profileId, trackId: ranked[0].trackId, wishId: null, anonymous: false }
+                return { profileId, trackId: ranked[0].trackId, wishId: null }
             }
             return null
         },

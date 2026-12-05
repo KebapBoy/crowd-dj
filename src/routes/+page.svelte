@@ -3,7 +3,6 @@
     import CrownIcon from "@lucide/svelte/icons/crown"
     import LockIcon from "@lucide/svelte/icons/lock"
     import PlayIcon from "@lucide/svelte/icons/play"
-    import { enhance } from "$app/forms"
     import { resolve } from "$app/paths"
     import Choice from "#lib/components/choice.svelte"
     import GuidedPage from "#lib/components/guided-page.svelte"
@@ -15,8 +14,6 @@
     import type { PageProps } from "./$types"
 
     let { data }: PageProps = $props()
-
-    let starting = $state(false)
 
     /** Everyone is in one session at a time: it comes to an end before joining or hosting. */
     const blocked = $derived(!!data.current)
@@ -91,28 +88,6 @@
                     note={blockedNote}
                     noteIcon={LockIcon}
                 />
-            {:else if data.startsAtOnce}
-                <!-- Starting changes things, so it is a form and never a link -->
-                <form
-                    method="POST"
-                    action={`${resolve("/host")}?/now`}
-                    class="grid"
-                    use:enhance={() => {
-                        starting = true
-                        return async ({ update }) => {
-                            starting = false
-                            await update()
-                        }
-                    }}
-                >
-                    <Choice
-                        type="submit"
-                        disabled={starting}
-                        icon={flows.host.icon}
-                        title={flows.host.title()}
-                        text={m.start_host_now_text()}
-                    />
-                </form>
             {:else}
                 <Choice
                     href={resolve("/host")}

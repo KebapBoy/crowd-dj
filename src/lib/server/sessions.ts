@@ -8,53 +8,48 @@ export const IDLE_LIMIT_MS = 30 * 60 * 1000
 /** Visits closer together than this do not write the session's activity again. */
 const TOUCH_INTERVAL_MS = 60 * 1000
 
-/** What the host sets per session. */
-export type SessionSettings = Pick<
-    Session,
-    "anonymous" | "repeats" | "skipOwn" | "skipVoting" | "skipVotes" | "skipPercent"
->
+/** What the host decides when starting a session; it holds until the session ends. */
+export type SessionSettings = Pick<Session, "anonymous" | "repeats" | "skipVoting" | "skipOwn">
 
-/** What a switch keeps stored while it is off. */
-type Kept = "skipOwn" | "skipVotes" | "skipPercent"
+/** A question of starting a session. */
+export type SettingsQuestion = keyof SessionSettings
 
-/**
- * Settings as the form sends them: the vote settings only while skip voting is on; the others keep
- * their stored values.
- */
-export type SettingsUpdate = Omit<SessionSettings, Kept> & Partial<Pick<SessionSettings, Kept>>
+/** The questions of starting a session, in the order they are asked. */
+export const SETTINGS_QUESTIONS: readonly SettingsQuestion[] = [
+    "anonymous",
+    "repeats",
+    "skipVoting",
+    "skipOwn",
+]
 
-/** A setting the form sent with a value that is not allowed. */
-export type SettingsProblem = "skipVotes" | "skipPercent"
+/** Whether the question is asked: skipping one's own tracks only with skip voting. */
+const asked = (question: SettingsQuestion, answers: Partial<SessionSettings>) =>
+    question !== "skipOwn" || answers.skipVoting !== false
 
-/** Largest number of votes needed to skip. */
-export const VOTES_MAX = 999
-
-function integerIn(value: FormDataEntryValue | null, min: number, max: number): number | null {
-    if (typeof value !== "string" || !/^\d+$/.test(value.trim())) return null
-    const number = Number(value)
-    return number >= min && number <= max ? number : null
+/** The questions of starting a session with these answers so far, in order. */
+export function settingsQuestions(answers: Partial<SessionSettings>): SettingsQuestion[] {
+    return SETTINGS_QUESTIONS.filter((question) => asked(question, answers))
 }
 
-/** Reads the settings form of a session (checkboxes are on when present). */
-export function parseSettings(
-    form: FormData,
-): { settings: SettingsUpdate } | { problem: SettingsProblem } {
-    const skipVoting = form.has("skipVoting")
-    const skipVotes = integerIn(form.get("skipVotes"), 1, VOTES_MAX)
-    const skipPercent = integerIn(form.get("skipPercent"), 1, 100)
-    // The vote settings only count while voting is on; keep the stored ones otherwise
-    if (skipVoting && skipVotes === null) return { problem: "skipVotes" }
-    if (skipVoting && skipPercent === null) return { problem: "skipPercent" }
-    return {
-        settings: {
-            anonymous: form.has("anonymous"),
-            repeats: form.has("repeats"),
-            skipVoting,
-            ...(skipVoting && { skipOwn: form.has("skipOwn") }),
-            ...(skipVotes !== null && { skipVotes }),
-            ...(skipPercent !== null && { skipPercent }),
-        },
+/**
+ * The answers to the questions of starting a session as far as they are given (`yes` or `no` per
+ * question, from the links of the steps or the start form), and the question that comes next; an
+ * answer after a missing one does not count. Without skip voting nobody skips their own tracks
+ * either. Once nothing is left to ask, `settings` holds all of them.
+ */
+export function readSettings(values: {
+    get(name: string): unknown
+}):
+    | { answers: Partial<SessionSettings>; next: SettingsQuestion }
+    | { answers: Partial<SessionSettings>; next: null; settings: SessionSettings } {
+    const answers: Partial<SessionSettings> = {}
+    for (const question of SETTINGS_QUESTIONS) {
+        if (!asked(question, answers)) continue
+        const value = values.get(question)
+        if (value !== "yes" && value !== "no") return { answers, next: question }
+        answers[question] = value === "yes"
     }
+    return { answers, next: null, settings: { skipOwn: false, ...answers } as SessionSettings }
 }
 
 export function createSessions({ db, now = () => new Date() }: { db: Database; now?: () => Date }) {
@@ -121,15 +116,18 @@ export function createSessions({ db, now = () => new Date() }: { db: Database; n
         endIdle,
         openOfHost,
 
-        /** The host's open session, or a new one with the default settings. */
-        async start(hostId: string): Promise<Session> {
+        /**
+         * The host's open session (with its own settings), or a new one with these settings (the
+         * defaults of the table without).
+         */
+        async start(hostId: string, settings?: SessionSettings): Promise<Session> {
             const existing = await openOfHost(hostId)
             if (existing) return existing
             const at = now()
             // A concurrent start of the same host loses on the unique index and gets the other one
             const [row] = await db
                 .insert(session)
-                .values({ id: randomId(), hostId, createdAt: at, activeAt: at })
+                .values({ id: randomId(), hostId, ...settings, createdAt: at, activeAt: at })
                 .onConflictDoNothing()
                 .returning()
             return row ?? (await openOfHost(hostId))!
@@ -147,10 +145,6 @@ export function createSessions({ db, now = () => new Date() }: { db: Database; n
                         lt(session.activeAt, new Date(at.getTime() - TOUCH_INTERVAL_MS)),
                     ),
                 )
-        },
-
-        async updateSettings(sessionId: string, settings: SettingsUpdate) {
-            await db.update(session).set(settings).where(open(sessionId))
         },
 
         /** Ends the session on the host's request; the join link stops working. */

@@ -227,7 +227,7 @@ describe("who may skip", () => {
 
     it("counts the vote of the host like any other", async () => {
         const { id, hostProfile, guest, startPlay } = await setup()
-        await db.update(sessionTable).set({ skipVoting: true, skipVotes: 1, skipPercent: 50 })
+        await db.update(sessionTable).set({ skipVoting: true })
         await startPlay(guest)
         const skips = createSkips({
             db,

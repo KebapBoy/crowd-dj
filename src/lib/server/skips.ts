@@ -1,6 +1,7 @@
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm"
 import type { Database } from "./db/open"
 import { play, sessionMember, skipVote, type Play, type Session } from "./db/schema"
+import { SKIP_PERCENT, SKIP_VOTES } from "../limits"
 
 /**
  * Why a participant cannot vote on the track that plays: it plays for them and they skip it
@@ -29,8 +30,8 @@ export type VoteResult = "ok" | "gone" | VoteBlock | "member"
  * were in it when the track started and have added something (a wish in the session, a track in
  * their pool), except the one it plays for when the session lets them skip it directly; the host
  * is no different from the other participants. Profiles are free to make, so this keeps ones made
- * in a hurry to vote a track away from counting. It takes at least the session's minimum of votes
- * and its share of those who are there: who can vote and has the session open (`present`) or
+ * in a hurry to vote a track away from counting. It takes at least `SKIP_VOTES` votes and
+ * `SKIP_PERCENT` of those who are there: who can vote and has the session open (`present`) or
  * voted. Never more than there are people to vote, and at least one.
  */
 export function createSkips({
@@ -103,10 +104,10 @@ export function createSkips({
             .map((vote) => vote.id)
             .filter(canVote)
         const there = new Set([...present(session.id)].filter(canVote).concat(voters)).size
-        const share = Math.ceil((session.skipPercent * there) / 100)
+        const share = Math.ceil((SKIP_PERCENT * there) / 100)
         return {
             count: voters.length,
-            needed: Math.max(1, Math.min(there, Math.max(session.skipVotes, share))),
+            needed: Math.max(1, Math.min(there, Math.max(SKIP_VOTES, share))),
             mine: viewerId !== null && voters.includes(viewerId),
             blocked: (viewerId !== null && blocked.get(viewerId)) || null,
         }

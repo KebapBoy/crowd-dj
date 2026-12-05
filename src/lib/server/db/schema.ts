@@ -83,19 +83,20 @@ export const session = sqliteTable(
         hostProfileId: text("host_profile_id").references(() => profile.id, {
             onDelete: "set null",
         }),
+        /**
+         * Whether nobody sees whom a track plays for, but the person themselves. Like the other
+         * settings, the host picks it when starting the session, and it holds until the end.
+         */
         anonymous: integer("anonymous", { mode: "boolean" }).notNull().default(false),
         /**
          * Whether a track may play more than once in the session; off, each track plays once and
          * cannot be wished after it played.
          */
         repeats: integer("repeats", { mode: "boolean" }).notNull().default(false),
-        /** Whether people may skip their own tracks without a vote. */
+        /** Whether people may skip their own tracks without a vote (only with skip voting). */
         skipOwn: integer("skip_own", { mode: "boolean" }).notNull().default(true),
+        /** Whether tracks can be skipped by vote (the thresholds are in `limits.ts`). */
         skipVoting: integer("skip_voting", { mode: "boolean" }).notNull().default(false),
-        /** Skip voting: at least this many votes ... */
-        skipVotes: integer("skip_votes").notNull().default(2),
-        /** ... and at least this share of the participants (joined, not left), in percent. */
-        skipPercent: integer("skip_percent").notNull().default(50),
         /**
          * What the engine does: `stopped` until the host presses play, `playing` while it hands
          * Spotify the next track, `paused` after something else was played on the account.
@@ -203,8 +204,6 @@ export const wish = sqliteTable(
         createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
         /** Set when the track was played; until then the wish is open. */
         playedAt: integer("played_at", { mode: "timestamp_ms" }),
-        /** Wished while the session was anonymous: whose it is stays hidden after that too. */
-        anonymous: integer("anonymous", { mode: "boolean" }).notNull().default(false),
     },
     (table) => [
         uniqueIndex("wish_open_once")
@@ -233,11 +232,6 @@ export const play = sqliteTable(
         profileId: text("profile_id").references(() => profile.id, { onDelete: "set null" }),
         /** The wish it fulfils; null for a track from a pool. */
         wishId: text("wish_id").references(() => wish.id, { onDelete: "set null" }),
-        /**
-         * Handed over while the session was anonymous, or for an anonymous wish: whose turn it was
-         * stays hidden after that too.
-         */
-        anonymous: integer("anonymous", { mode: "boolean" }).notNull().default(false),
         queuedAt: integer("queued_at", { mode: "timestamp_ms" }).notNull(),
         startedAt: integer("started_at", { mode: "timestamp_ms" }),
         endedAt: integer("ended_at", { mode: "timestamp_ms" }),

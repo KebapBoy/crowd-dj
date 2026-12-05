@@ -1,16 +1,23 @@
 import { error, fail, redirect } from "@sveltejs/kit"
 import { readyToPlay } from "#lib/server/accounts.ts"
 import { profiles, sessions, setProfileCookie } from "#lib/server/app.ts"
-import { currentSessionSummary, mayCreateProfile, startsAtOnce } from "#lib/server/guards.ts"
+import { currentSessionSummary, mayCreateProfile } from "#lib/server/guards.ts"
 import { normalizeName } from "#lib/server/profiles.ts"
+import {
+    readSettings,
+    settingsQuestions,
+    type SessionSettings,
+    type SettingsQuestion,
+} from "#lib/server/sessions.ts"
 import { m } from "#lib/paraglide/messages.js"
 import type { Actions, PageServerLoad } from "./$types"
 
 /**
  * Hosting in steps: signing in with the Spotify account the music plays through, the visitor's own
  * or another one such as the speaker's (`signin`, also when the account that is signed in has to
- * sign in again to play), starting the session (`start`). The sign-in at Spotify comes back here
- * (`?to=host`).
+ * sign in again to play), the session's settings one question at a time (named after the setting;
+ * the answers so far are in the address, so each step is a link and nothing is stored before the
+ * start), starting the session (`start`). The sign-in at Spotify comes back here (`?to=host`).
  */
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     setHeaders({ "cache-control": "private, no-store" })
@@ -21,10 +28,20 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     const elsewhere = await currentSessionSummary(locals, hosting?.id)
     // Their own session that another account plays, or none that is signed in: they sign in for it
     const signedOut = !!elsewhere?.own && !elsewhere.signedIn
-    // A running session is there to open, whatever plays it
-    const step = !signedOut && (hosting || (host && readyToPlay(host))) ? "start" : "signin"
+    const { answers, next } = readSettings(url.searchParams)
+    // A running session is there to open, whatever plays it, with the settings it has
+    const step: "signin" | SettingsQuestion | "start" =
+        signedOut || !(hosting || (host && readyToPlay(host)))
+            ? "signin"
+            : hosting
+              ? "start"
+              : (next ?? "start")
     return {
         step,
+        /** The answers given so far, in the order they were asked. */
+        answers,
+        /** The questions about the session's settings, as far as the answers tell. */
+        questions: settingsQuestions(answers),
         host,
         /** The host's open session, if one runs. */
         hosting: hosting?.id ?? null,
@@ -35,10 +52,10 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
 }
 
 /**
- * Starts the host's session (or opens the one that runs) and joins it; not while in another
- * session.
+ * Starts the host's session with the settings answered in the steps (or opens the one that runs)
+ * and joins it; not while in another session.
  */
-async function start(locals: App.Locals) {
+async function start(locals: App.Locals, settings: SessionSettings | null) {
     const host = locals.account
     if (!host) error(401, m.sign_in_required())
     // The session plays through the host's account: its sign-in has to work
@@ -50,7 +67,12 @@ async function start(locals: App.Locals) {
     const current = locals.profile && (await sessions.current(locals.profile.id))
     if (current && current.hostId !== host.id) return inAnother()
     const running = await sessions.openOfHost(host.id)
-    const session = running ?? (await sessions.start(host.id))
+    let session = running
+    if (!session) {
+        // Without all the answers, the steps ask for the rest
+        if (!settings) redirect(303, "/host")
+        session = await sessions.start(host.id, settings)
+    }
     if (locals.profile && !(await sessions.enter(session.id, locals.profile.id))) {
         // Joined another session meanwhile: no session starts
         if (!running) await sessions.end(session.id)
@@ -61,7 +83,10 @@ async function start(locals: App.Locals) {
 }
 
 export const actions: Actions = {
-    start: ({ locals }) => start(locals),
+    start: async ({ locals, request }) => {
+        const read = readSettings(await request.formData())
+        return start(locals, read.next ? null : read.settings)
+    },
     /** The name the host appears as in the session (a new profile, if the browser has none). */
     name: async ({ request, locals, cookies, getClientAddress }) => {
         const name = normalizeName((await request.formData()).get("name"))
@@ -73,10 +98,5 @@ export const actions: Actions = {
             setProfileCookie(cookies, token)
         }
         return { renamed: true }
-    },
-    /** "Host a session" on the start page, when nothing is left to ask; else on to the steps. */
-    now: async ({ locals }) => {
-        if (!(await startsAtOnce(locals))) redirect(303, "/host")
-        return start(locals)
     },
 }

@@ -10,8 +10,8 @@ import type { Skips, VoteTally } from "./skips"
 export interface SessionTrack {
     track: TrackView
     /**
-     * The name of whoever it plays for; null in an anonymous session or for a track that came
-     * while the session was anonymous, unless it is one's own: nobody is hidden from themselves.
+     * The name of whoever it plays for; null in an anonymous session, unless it is one's own:
+     * nobody is hidden from themselves.
      */
     by: string | null
     /** Whether it plays for the one looking. */
@@ -72,7 +72,6 @@ export function createPlayingView({
         session: Session,
         trackId: string,
         profileId: string | null,
-        anonymous: boolean,
         viewerId: string | null,
     ): Promise<SessionTrack | null> {
         const [row] = await db
@@ -85,9 +84,8 @@ export function createPlayingView({
         const mine = profileId !== null && profileId === viewerId
         return {
             track: trackView(row.track),
-            // Switching anonymity off shows nothing that came while it was on; one's own name is
-            // no secret from oneself
-            by: mine || !(session.anonymous || anonymous) ? (row.name ?? null) : null,
+            // One's own name is no secret from oneself
+            by: mine || !session.anonymous ? (row.name ?? null) : null,
             mine,
         }
     }
@@ -127,7 +125,6 @@ export function createPlayingView({
                     session,
                     currentPlay.trackId,
                     currentPlay.profileId,
-                    currentPlay.anonymous,
                     viewerId,
                 )
                 const known = state?.trackId === currentPlay.trackId
@@ -169,7 +166,6 @@ export function createPlayingView({
                     session,
                     upcoming.trackId,
                     upcoming.profileId,
-                    upcoming.anonymous,
                     viewerId,
                 )
                 if (described) next = { ...described, queued: queuedPlay !== undefined }

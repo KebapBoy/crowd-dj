@@ -260,18 +260,16 @@ export function createEngine({
             id: randomId(),
             sessionId: session.id,
             ...next,
-            anonymous: next.anonymous || session.anonymous,
             queuedAt: at,
             startedAt: null,
             endedAt: null,
         }
-        // Checked and inserted in one statement, with the session's settings as they are now
+        // Checked and inserted in one statement
         const inserted = await db.run(sql`
-            insert into play (id, session_id, track_id, profile_id, wish_id, anonymous, queued_at)
+            insert into play (id, session_id, track_id, profile_id, wish_id, queued_at)
             select ${row.id}, ${row.sessionId}, ${row.trackId}, ${row.profileId}, ${row.wishId},
-                ${next.anonymous ? 1 : 0} or (select anonymous from session where id = ${session.id}),
                 ${at.getTime()}
-            where (select repeats from session where id = ${session.id})
+            where ${session.repeats ? 1 : 0}
                 or not exists (select 1 from play
                     where session_id = ${session.id} and track_id = ${row.trackId})`)
         if (inserted.rowsAffected === 0) {
@@ -292,12 +290,11 @@ export function createEngine({
             throw error
         }
         // Where tracks play once, wishes of others for a track a pool gave are fulfilled by it
-        if (!next.wishId)
+        if (!next.wishId && !session.repeats)
             await db.run(sql`
                 update wish set played_at = ${at.getTime()}
                 where session_id = ${session.id} and track_id = ${next.trackId}
-                    and played_at is null
-                    and not (select repeats from session where id = ${session.id})`)
+                    and played_at is null`)
         return row
     }
 

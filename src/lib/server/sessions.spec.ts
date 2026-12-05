@@ -3,7 +3,7 @@ import { migrateDatabase } from "./db/migrate"
 import { openDatabase, type Database } from "./db/open"
 import { spotifyAccount } from "./db/schema"
 import { createProfiles } from "./profiles"
-import { createSessions, IDLE_LIMIT_MS, parseSettings } from "./sessions"
+import { createSessions, IDLE_LIMIT_MS, readSettings } from "./sessions"
 
 let db: Database
 let now: Date
@@ -164,59 +164,44 @@ describe("sessions", () => {
         expect(await sessions.hostProfileName("unknown")).toBeNull()
     })
 
-    it("stores settings and keeps the vote thresholds while voting is off", async () => {
-        const { id } = await sessions.start("host")
-        const parsed = parseSettings(
-            form({
-                anonymous: "on",
-                repeats: "on",
-            }),
-        )
-        if (!("settings" in parsed)) throw new Error("settings expected")
-        await sessions.updateSettings(id, parsed.settings)
-        expect(await sessions.get(id)).toMatchObject({
-            anonymous: true,
-            repeats: true,
-            skipOwn: true,
+    it("starts a session with the host's settings and keeps those of a running one", async () => {
+        const settings = { anonymous: true, repeats: true, skipVoting: true, skipOwn: false }
+        const { id } = await sessions.start("host", settings)
+        expect(await sessions.get(id)).toMatchObject(settings)
+        const again = await sessions.start("host", {
+            anonymous: false,
+            repeats: false,
             skipVoting: false,
-            skipVotes: 2,
-            skipPercent: 50,
+            skipOwn: false,
         })
+        expect(again).toMatchObject({ id, ...settings })
     })
 })
 
-describe("parseSettings", () => {
-    it("rejects vote thresholds that are not allowed", () => {
-        const base = { skipVoting: "on", skipVotes: "2", skipPercent: "50" }
-        expect(parseSettings(form({ ...base, skipPercent: "101" }))).toEqual({
-            problem: "skipPercent",
+describe("readSettings", () => {
+    it("asks the questions in order and counts no answer after a missing one", () => {
+        expect(readSettings(form({}))).toEqual({ answers: {}, next: "anonymous" })
+        expect(readSettings(new URLSearchParams("anonymous=yes&skipVoting=no"))).toEqual({
+            answers: { anonymous: true },
+            next: "repeats",
         })
-        for (const value of ["0", "1e2", "-1", "1000", "2.5"])
-            expect(parseSettings(form({ ...base, skipVotes: value }))).toEqual({
-                problem: "skipVotes",
-            })
+        expect(readSettings(new URLSearchParams("anonymous=on"))).toEqual({
+            answers: {},
+            next: "anonymous",
+        })
     })
 
-    it("takes skipping own tracks only while voting is on", () => {
-        const off = parseSettings(form({ skipOwn: "on" }))
-        if (!("settings" in off)) throw new Error("settings expected")
-        expect(off.settings).not.toHaveProperty("skipOwn")
-        const base = { skipVoting: "on", skipVotes: "2", skipPercent: "50" }
-        expect(parseSettings(form({ ...base, skipOwn: "on" }))).toMatchObject({
-            settings: { skipOwn: true },
+    it("asks about skipping one's own tracks only with skip voting", () => {
+        expect(readSettings(form({ anonymous: "no", repeats: "yes", skipVoting: "no" }))).toEqual({
+            answers: { anonymous: false, repeats: true, skipVoting: false },
+            next: null,
+            settings: { anonymous: false, repeats: true, skipVoting: false, skipOwn: false },
         })
-        expect(parseSettings(form(base))).toMatchObject({ settings: { skipOwn: false } })
-    })
-
-    it("takes the vote thresholds while voting is on", () => {
-        expect(
-            parseSettings(
-                form({
-                    skipVoting: "on",
-                    skipVotes: " 3 ",
-                    skipPercent: "40",
-                }),
-            ),
-        ).toMatchObject({ settings: { skipVoting: true, skipVotes: 3, skipPercent: 40 } })
+        const voting = { anonymous: "no", repeats: "no", skipVoting: "yes" }
+        expect(readSettings(form(voting))).toMatchObject({ next: "skipOwn" })
+        expect(readSettings(form({ ...voting, skipOwn: "yes" }))).toMatchObject({
+            next: null,
+            settings: { skipVoting: true, skipOwn: true },
+        })
     })
 })

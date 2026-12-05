@@ -16,21 +16,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - While you are in a session, the start page and the pages that say so show it at a glance: up to three of the others in it by name (and how many more there are) and the track that plays.
 - The start page shows at a glance what crowd-dj is for: a short pitch and a made-up queue in which the turns go round, the track that plays marked with the logo moving like a level meter. **My profile** appears in the header only once you have a profile (by joining or hosting); before that, its address leads to the start page.
 - The choices on the start page say what they need: joining no Spotify account, hosting a Spotify Premium account. Finding a session (QR code and code) and the Spotify sign-in of hosting (with the allowlist notice) sit side by side on larger screens, so nothing needs scrolling, and the code fits on narrow phones.
-- A guided start: the start page asks whether you want to **join** or **host** a session and leads you through it step by step. Joining asks who you are the first time, then for the session: scan the QR code with the camera right in the page, or type in a six-digit code. Hosting leads through the sign-in with the Spotify account the music is to play through (your own or another one, such as the one at the speaker) and starts the session, which **Host a session** does right away once you are signed in; the sign-in at Spotify comes back to these steps. Each question offers its answers as large tiles to pick.
+- A guided start: the start page asks whether you want to **join** or **host** a session and leads you through it step by step. Joining asks who you are the first time, then for the session: scan the QR code with the camera right in the page, or type in a six-digit code. Hosting leads through the sign-in with the Spotify account the music is to play through (your own or another one, such as the one at the speaker) and asks the session's settings before starting it; the sign-in at Spotify comes back to these steps. Each question offers its answers as large tiles to pick.
 - **Invite** shows a six-digit code with the QR code. It only works while an invitation showing it is open, and the next invitation shows a new one.
 
 - Your pool shows which tracks came from the inbox playlist and are still in it, and lists at its end the tracks you added to a host's inbox that are not in your pool yet (they come in once you are in one of that host's sessions), on **My profile** and in a session.
 
 ### Changed
 
+- A session's settings are asked when you start it, one question at a time like the steps before: anonymous or not, whether tracks may play again, skip voting and, with it, whether people skip their own tracks right away. They hold until the session ends, so everyone knows the rules from the start; the **Settings** page of a running session is gone. Skip voting always takes at least 2 votes and half of the participants who are there, instead of numbers the host sets.
 - A wish is a mark on a track of your pool: wishing a track puts it into your pool too (where it is already, it keeps its place), and taking a track out of your pool takes back its open wish. The session page shows **Your wishes** (in the order they play) and **Your pool** one below the other instead of in two tabs, each track with the buttons to wish it and to take it out of the pool.
 - A wish plays in your own turn, before your pool, instead of before everyone's pools: whoever wishes the most no longer gets every track while the others only have pools, so the turns stay fair without any limits. A track you wished can still come from someone else's pool while it is not your next wish; your wish then counts as played.
-- On phones, the buttons of a session (settings, participants, invite) sit beside its title as icons, instead of in a row of their own.
+- On phones, the buttons of a session (participants, invite) sit beside its title as icons, instead of in a row of their own.
 - The host ends a session with **End** at the bottom of **Participants**, where the others find **Leave**, instead of a button of its own at the top.
 - The host skips like everyone else: they can skip their own tracks when skip voting is on and allows it, and otherwise vote like the participants. Without skip voting nobody can skip, the host neither.
 - **Now playing** and **Up next** show whose turn it is right after their heading ("Now playing for Tom"), the way the start page does: a person icon and the name, and for your own tracks your name highlighted in the accent color and marked "For you" (instead of "yours"). In anonymous sessions you still see your own name, and nobody else's.
 - Only the host sees where the session plays, and the session page no longer names the playing account under its title: since the host signs in with the account that plays, there is only one. The host finds the device in the heading of **Now playing** ("on Speaker") with **change** next to it, instead of a **Device** button at the top right.
-- The way back to the session is the same wide button at the top of **My profile**, the session's settings and the page for finding music.
+- The way back to the session is the same wide button at the top of **My profile** and the page for finding music.
 - The selected tab is in the accent color in light and dark mode.
 - The list of participants shows each person as **Now playing** does, with a person icon and the name; you are highlighted in the accent color.
 - A session is named after its host's profile name ("Session of Alex"), not after the Spotify account that plays, which may be another one such as the one at the speaker. The session's title, the buttons back to it and the session summary all use it.
@@ -66,6 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- A session's settings are asked when you start it, one question at a time like the steps before: anonymous or not, whether tracks may play again, skip voting and, with it, whether people skip their own tracks right away. They hold until the session ends, so everyone knows the rules from the start; the **Settings** page of a running session is gone. Skip voting always takes at least 2 votes and half of the participants who are there, instead of numbers the host sets.
 - The devcontainer no longer starts the app on container start; Run and Debug (F5) starts it with the debugger.
 
 ## [0.5.0] - 2026-11-29
@@ -77,6 +79,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- A session's settings are asked when you start it, one question at a time like the steps before: anonymous or not, whether tracks may play again, skip voting and, with it, whether people skip their own tracks right away. They hold until the session ends, so everyone knows the rules from the start; the **Settings** page of a running session is gone. Skip voting always takes at least 2 votes and half of the participants who are there, instead of numbers the host sets.
 - The interface has color: what is active or highlighted (buttons, switches, the mode cards and the icons of the chosen mode, the progress of a track, a track in your pool, your vote to skip) is green in light and dark mode, with dark text on it, and the selected tab has green text.
 - Leaving a session is red, like ending one: the button in the participants list and the one that confirms it.
 - The browser tab shows the app's icon, the green sound bars of the header, instead of the Svelte logo.
@@ -104,6 +107,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- A session's settings are asked when you start it, one question at a time like the steps before: anonymous or not, whether tracks may play again, skip voting and, with it, whether people skip their own tracks right away. They hold until the session ends, so everyone knows the rules from the start; the **Settings** page of a running session is gone. Skip voting always takes at least 2 votes and half of the participants who are there, instead of numbers the host sets.
 - Settings are saved as soon as you change them; the settings page shows whether they were saved, and the **Save** buttons are gone. The three ways of picking the next track are cards with icons.
 - **Play** and **Skip** sit at the top right of **Now playing**, next to **Device**; on phones they show as icons.
 - Limits per person have a switch on the settings page: while it is off, no limits apply, and the numbers stay stored for when you switch them on again.
@@ -122,6 +126,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- A session's settings are asked when you start it, one question at a time like the steps before: anonymous or not, whether tracks may play again, skip voting and, with it, whether people skip their own tracks right away. They hold until the session ends, so everyone knows the rules from the start; the **Settings** page of a running session is gone. Skip voting always takes at least 2 votes and half of the participants who are there, instead of numbers the host sets.
 - Dialogs, menus, tabs, switches and notifications are built on ui-sdk instead of bits-ui and svelte-sonner. They look as before; notifications can be swiped away, and the language menu and the track menu stay open while their action runs.
 
 ### Fixed
@@ -137,6 +142,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- A session's settings are asked when you start it, one question at a time like the steps before: anonymous or not, whether tracks may play again, skip voting and, with it, whether people skip their own tracks right away. They hold until the session ends, so everyone knows the rules from the start; the **Settings** page of a running session is gone. Skip voting always takes at least 2 votes and half of the participants who are there, instead of numbers the host sets.
 - `/healthz` answers with JSON that names the running version (`{"status":"ok","version":"x.y.z"}`) instead of a plain `ok`.
 - The image runs as user `crowd-dj` (same UID 1000 as before, so `/data` needs no change), carries OCI labels and gets a start period for its health check. `deploy/compose.yaml` runs it hardened: read-only file system (state only in `/data`, scratch in `/tmp`), no capabilities, no gaining privileges.
 - crowd-dj asks Spotify only for what it needs. Signing in as a host only reads your profile; only the account that plays your sessions allows crowd-dj to read and control its playback, and nothing asks for playlists any more. Without a player, allow your own account to play once on **My account** (**Play through my account**); later sign-ins keep that by themselves. Accounts signed in before keep working as they are.
@@ -164,6 +170,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- A session's settings are asked when you start it, one question at a time like the steps before: anonymous or not, whether tracks may play again, skip voting and, with it, whether people skip their own tracks right away. They hold until the session ends, so everyone knows the rules from the start; the **Settings** page of a running session is gone. Skip voting always takes at least 2 votes and half of the participants who are there, instead of numbers the host sets.
 - A session now ends by itself after 30 minutes in which none of its tracks played and nobody had it open (before: nobody opened it). An open session page keeps it alive, instead of reloading every 5 minutes.
 - A track that played in a session can no longer be wished in it.
 

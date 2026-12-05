@@ -91,7 +91,6 @@ describe("picker", () => {
             profileId: alex,
             trackId: ID(2),
             wishId: expect.any(String),
-            anonymous: false,
         })
         await played(ID(2), alex)
         expect((await picker.next(await session()))?.trackId).toBe(ID(1))
@@ -102,7 +101,6 @@ describe("picker", () => {
             profileId: sam,
             trackId: ID(5),
             wishId: null,
-            anonymous: false,
         })
         expect(await wishes.add(await session(), alex, ID(2))).toBe("played")
     })
@@ -189,7 +187,6 @@ describe("picker where tracks may repeat", () => {
             profileId: alex,
             trackId: ID(2),
             wishId: null,
-            anonymous: false,
         })
         await played(ID(2), alex)
         expect(await picker.next(await session())).toMatchObject({ profileId: sam, trackId: ID(1) })
@@ -363,32 +360,6 @@ describe("engine", () => {
         expect(await rows()).toHaveLength(0)
         expect(await wishes.list(sessionId, alex)).toEqual([])
         expect((await wishes.list(sessionId, sam))[0].playedAt).toBeNull()
-    })
-
-    it("keeps hidden whose tracks came while the session was anonymous", async () => {
-        const view = async () =>
-            createPlayingView({ db, picker, skips, live: engine.live, now: () => now }).view(
-                await session(),
-                { profileId: null, isHost: true, member: false },
-            )
-        await db.update(sessionTable).set({ anonymous: true })
-        await wishes.add(await session(), alex, ID(3))
-        await pools.add(sam, [ID(1)])
-        await engine.play(sessionId)
-        await engine.tick(sessionId)
-        await db.update(sessionTable).set({ anonymous: false })
-        // Alex's wish played while anonymous, Sam's pool track comes after it
-        expect((await view()).current).toMatchObject({ by: null })
-        expect((await view()).next).toMatchObject({ by: "Sam" })
-
-        await db.update(sessionTable).set({ anonymous: true })
-        await wishes.add(await session(), sam, ID(4))
-        await db.update(sessionTable).set({ anonymous: false })
-        expect((await view()).next).toMatchObject({ by: null, track: { id: ID(4) } })
-        const [wish] = await wishes.list(sessionId, sam)
-        await wishes.withdraw(sessionId, sam, wish.id)
-        await wishes.add(await session(), sam, ID(5))
-        expect((await view()).next).toMatchObject({ by: "Sam", track: { id: ID(5) } })
     })
 
     it("pauses the session when someone plays something else", async () => {
@@ -703,9 +674,7 @@ describe("engine", () => {
             let kim: string
 
             beforeEach(async () => {
-                await db
-                    .update(sessionTable)
-                    .set({ skipVoting: true, skipVotes: 1, skipPercent: 60 })
+                await db.update(sessionTable).set({ skipVoting: true })
                 kim = (await createProfiles({ db }).create("Kim")).profile.id
                 // Kim was there when the track started and has a pool too
                 await sessions.join(sessionId, kim)
@@ -715,7 +684,7 @@ describe("engine", () => {
 
             it("skips once enough of those who are there voted", async () => {
                 const first = await current()
-                // Alex's track, and Alex may skip it directly: 60 % of Sam and Kim, two votes
+                // Alex's track, and Alex may skip it directly: at least two votes, of Sam and Kim
                 expect(await skips.vote(await session(), first.id, alex, true)).toBe("own")
                 expect(await skips.vote(await session(), first.id, kim, true)).toBe("ok")
                 expect(await skips.tally(await session(), first, kim)).toEqual({
@@ -755,16 +724,29 @@ describe("engine", () => {
                 expect(await skips.vote(await session(), first.id, kim, true)).toBe("gone")
             })
 
-            it("takes at least the minimum, rounds the share up and caps both at the voters", async () => {
-                const first = await current()
-                await db.update(sessionTable).set({ skipOwn: false, skipVotes: 3, skipPercent: 50 })
-                expect((await skips.tally(await session(), first)).needed).toBe(3)
-                await db.update(sessionTable).set({ skipVotes: 1, skipPercent: 50 })
-                expect((await skips.tally(await session(), first)).needed).toBe(2)
-                await db.update(sessionTable).set({ skipVotes: 5 })
-                expect((await skips.tally(await session(), first)).needed).toBe(3)
+            it("takes at least two votes and half of the voters, rounded up, but not more than vote", async () => {
+                await db.update(sessionTable).set({ skipOwn: false })
+                // Alex, Sam and Kim: half of them is two, rounded up
+                expect((await skips.tally(await session(), await current())).needed).toBe(2)
+                // Five who were there when the track started: three
+                const profiles = createProfiles({ db, now: () => now })
+                for (const name of ["Lee", "Max"]) {
+                    const id = (await profiles.create(name)).profile.id
+                    await sessions.join(sessionId, id)
+                    await pools.add(id, [ID(4)])
+                    there.add(id)
+                }
+                later(1000)
+                await db
+                    .update(play)
+                    .set({ startedAt: now })
+                    .where(eq(play.id, (await current()).id))
+                expect((await skips.tally(await session(), await current())).needed).toBe(3)
+                // Never more than can vote, and at least one
+                there = new Set([alex])
+                expect((await skips.tally(await session(), await current())).needed).toBe(1)
                 there = new Set()
-                expect((await skips.tally(await session(), first)).needed).toBe(1)
+                expect((await skips.tally(await session(), await current())).needed).toBe(1)
             })
 
             it("lets vote only who was there when the track started and added something", async () => {
@@ -790,7 +772,7 @@ describe("engine", () => {
                 // A wish in the session counts as adding something
                 await wishes.add(await session(), max, ID(5))
                 expect(await skips.vote(await session(), first.id, max, true)).toBe("ok")
-                // 60 % of Sam, Kim and Max
+                // Half of Sam, Kim and Max, rounded up
                 expect((await skips.tally(await session(), first)).needed).toBe(2)
             })
 

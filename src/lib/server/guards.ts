@@ -10,7 +10,6 @@ import {
     profileRateLimit,
     sessions,
 } from "./app"
-import { readyToPlay } from "./accounts"
 import { errorSummary } from "./errors"
 import { addressKey } from "./rate-limit"
 import type { Charge } from "./catalog"
@@ -215,13 +214,3 @@ export async function currentSessionSummary(locals: App.Locals, except?: string)
 }
 
 export type SessionSummary = NonNullable<Awaited<ReturnType<typeof currentSessionSummary>>>
-
-/**
- * Whether "Host a session" on the start page starts one right away: with nothing left to ask.
- * Otherwise it leads through the steps: signing in with the account the music plays through (again,
- * when its sign-in ended or it does not allow playback yet), or saying that the session the visitor
- * is in comes first.
- */
-export async function startsAtOnce(locals: App.Locals) {
-    return !!locals.account && readyToPlay(locals.account) && !(await currentSession(locals))
-}

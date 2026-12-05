@@ -2,7 +2,6 @@
     import LogInIcon from "@lucide/svelte/icons/log-in"
     import LogOutIcon from "@lucide/svelte/icons/log-out"
     import PlusIcon from "@lucide/svelte/icons/plus"
-    import SettingsIcon from "@lucide/svelte/icons/settings"
     import SquareIcon from "@lucide/svelte/icons/square"
     import UserPlusIcon from "@lucide/svelte/icons/user-plus"
     import UsersIcon from "@lucide/svelte/icons/users"
@@ -103,17 +102,6 @@
         </h1>
         <!-- Icons only on phones, so they fit beside the headline; they wrap rather than widen the page -->
         <div class="flex max-w-[60%] shrink-0 flex-wrap justify-end gap-2 sm:max-w-none">
-            {#if data.isHost}
-                <Button
-                    variant="outline"
-                    href={resolve("/s/[id]/settings", { id: data.session.id })}
-                    aria-label={m.session_settings()}
-                    class="size-11 sm:h-8 sm:w-auto"
-                >
-                    <SettingsIcon data-icon="inline-start" />
-                    <span class="hidden sm:inline">{m.session_settings()}</span>
-                </Button>
-            {/if}
             {#if data.member || data.isHost}
                 <Popover.Root bind:open={membersOpen}>
                     <Popover.Trigger
