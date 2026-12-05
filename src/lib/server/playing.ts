@@ -10,8 +10,8 @@ import type { Skips, VoteTally } from "./skips"
 export interface SessionTrack {
     track: TrackView
     /**
-     * The name of whoever it plays for; null in an anonymous session, for a track that came while
-     * the session was anonymous, or when it is one's own.
+     * The name of whoever it plays for; null in an anonymous session or for a track that came
+     * while the session was anonymous, unless it is one's own: nobody is hidden from themselves.
      */
     by: string | null
     /** Whether it plays for the one looking. */
@@ -82,8 +82,9 @@ export function createPlayingView({
         const mine = profileId !== null && profileId === viewerId
         return {
             track: trackView(row.track),
-            // Switching anonymity off shows nothing that came while it was on
-            by: session.anonymous || anonymous || mine ? null : (row.name ?? null),
+            // Switching anonymity off shows nothing that came while it was on; one's own name is
+            // no secret from oneself
+            by: mine || !(session.anonymous || anonymous) ? (row.name ?? null) : null,
             mine,
         }
     }

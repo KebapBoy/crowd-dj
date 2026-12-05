@@ -4,6 +4,7 @@
     import SkipForwardIcon from "@lucide/svelte/icons/skip-forward"
     import ThumbsDownIcon from "@lucide/svelte/icons/thumbs-down"
     import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert"
+    import UserRoundIcon from "@lucide/svelte/icons/user-round"
     import { runAction } from "#lib/actions.ts"
     import DevicePicker from "#lib/components/device-picker.svelte"
     import StatusBadge from "#lib/components/status-badge.svelte"
@@ -16,6 +17,7 @@
     import { problemMessage } from "#lib/playing-messages.ts"
     import { m } from "#lib/paraglide/messages.js"
     import type { PlayingView, SessionTrack } from "#lib/server/playing.ts"
+    import { cn } from "#lib/utils.ts"
 
     /** "Now playing" and "up next" of a session; the host also starts the music and picks a device. */
     let {
@@ -98,12 +100,25 @@
     }
 </script>
 
+<!-- Whose turn it is, as on the start page: a person and their name; one's own in the accent color -->
 {#snippet whose(item: SessionTrack)}
-    {#if item.mine}
-        <StatusBadge status="ok" label={m.playing_yours()} class="shrink-0" />
-    {:else if item.by}
-        <span class="max-w-28 shrink-0 truncate text-sm text-muted-foreground">
-            {m.playing_for({ name: item.by })}
+    {#if item.mine || item.by}
+        {@const label = item.mine ? m.playing_for_you() : m.playing_for({ name: item.by! })}
+        <span
+            role="img"
+            aria-label={label}
+            title={label}
+            class={cn(
+                "flex max-w-28 shrink-0 items-center gap-1.5 text-sm font-medium sm:max-w-44",
+                item.mine
+                    ? "rounded-full bg-primary/10 py-1 pr-2.5 pl-2 text-primary"
+                    : "text-muted-foreground",
+            )}
+        >
+            <UserRoundIcon class="size-4 shrink-0" aria-hidden="true" />
+            {#if item.by}
+                <span class="truncate" aria-hidden="true">{item.by}</span>
+            {/if}
         </span>
     {/if}
 {/snippet}

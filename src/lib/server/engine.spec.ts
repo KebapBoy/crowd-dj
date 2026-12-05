@@ -275,7 +275,7 @@ describe("engine", () => {
             live: engine.live,
             now: () => now,
         }).view(await session(), { profileId: sam, isHost: false, member: true })
-        expect(view.current).toMatchObject({ mine: true, by: null, isPlaying: true })
+        expect(view.current).toMatchObject({ mine: true, by: "Sam", isPlaying: true })
         expect(view.current?.track.id).toBe(ID(2))
     })
 

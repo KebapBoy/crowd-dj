@@ -64,7 +64,7 @@ After that, the inbox and your pool are separate: removing a track in Spotify le
 
 ### Playing
 
-The session page shows **Now playing** (cover, title, artists, for whom it plays) and **Up next**. Up next may still change until the track is handed to Spotify, for example when someone wishes a track.
+The session page shows **Now playing** (cover, title, artists, and a person icon with the name of whom it plays for; your own tracks show your name highlighted) and **Up next**. Up next may still change until the track is handed to Spotify, for example when someone wishes a track.
 
 - The host presses **Play** (top right of **Now playing**) to start. The device it plays on is shown to the host only, next to the heading **Now playing**; **change** (or **Choose device**, while none is known) lists the devices of the playing account, and you pick the one at the speaker.
 - If someone plays something else in the Spotify app on that account, the session pauses and the host can **Resume**. Pausing in the Spotify app just makes crowd-dj wait.
