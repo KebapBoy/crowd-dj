@@ -55,7 +55,7 @@ const picker = createPicker({ db })
 /** Who may skip the track that plays, and the votes to skip it. */
 export const skips = createSkips({
     db,
-    // Participants with the session open (their live updates); the host's pages are not one's
+    // Participants with the session open (their live updates), the host by their profile
     present: (sessionId) =>
         new Set(
             [...events.present(sessionId)]

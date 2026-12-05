@@ -22,8 +22,10 @@ export const GET: RequestHandler = async ({ params, locals, request }) => {
         locals.profile !== null &&
         (await sessions.membership(session.id, locals.profile.id)) === "member"
     if (!isMember && !isHost) error(403, m.error_request())
-    // The host's pages have their own places, so participants cannot lock them out
-    const key = isHost ? `host:${session.hostId}` : `profile:${locals.profile!.id}`
+    // The host's pages have their own places, so participants cannot lock them out; with the
+    // host's profile in the session they count as that profile's, since the host votes on skips
+    // like everyone and so is one of those who are there
+    const key = isHost && !isMember ? `host:${session.hostId}` : `profile:${locals.profile!.id}`
 
     const encoder = new TextEncoder()
     let send = (text: string) => void text

@@ -32,7 +32,10 @@ export interface PlayingView {
               progressMs: number
               durationMs: number
               isPlaying: boolean
-              /** Whether the one looking may skip it right away (the host; their own track). */
+              /**
+               * Whether the one looking may skip it right away: their own track, when the session
+               * lets them.
+               */
               canSkip: boolean
               /** The votes to skip it, while the one looking can vote on it; else null. */
               votes: VoteTally | null
@@ -139,13 +142,13 @@ export function createPlayingView({
                 // Only while it plays: the engine skips nothing otherwise, and a skip would start
                 // music paused in Spotify again
                 const skippable = session.playback === "playing" && known && state.isPlaying
+                // The host is no different from anyone else here
                 const canSkip =
                     skippable &&
-                    (viewer.isHost ||
-                        (viewer.member &&
-                            session.skipVoting &&
-                            session.skipOwn &&
-                            described?.mine === true))
+                    viewer.member &&
+                    session.skipVoting &&
+                    session.skipOwn &&
+                    described?.mine === true
                 const canVote = skippable && !canSkip && viewer.member && session.skipVoting
                 if (described)
                     current = {

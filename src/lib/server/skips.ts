@@ -27,11 +27,11 @@ export type VoteResult = "ok" | "gone" | VoteBlock | "member"
  * Who may skip the track that plays, and the votes to skip it. Votes belong to a play, so they
  * count only while that track plays. Who can vote: the participants in the session (not left) who
  * were in it when the track started and have added something (a wish in the session, a track in
- * their pool), except the one it plays for when the session lets them skip it directly (the host
- * skips directly too; their pages are not a participant's). Profiles are free to make, so this
- * keeps ones made in a hurry to vote a track away from counting. It takes at least the session's
- * minimum of votes and its share of those who are there: who can vote and has the session open
- * (`present`) or voted. Never more than there are people to vote, and at least one.
+ * their pool), except the one it plays for when the session lets them skip it directly; the host
+ * is no different from the other participants. Profiles are free to make, so this keeps ones made
+ * in a hurry to vote a track away from counting. It takes at least the session's minimum of votes
+ * and its share of those who are there: who can vote and has the session open (`present`) or
+ * voted. Never more than there are people to vote, and at least one.
  */
 export function createSkips({
     db,

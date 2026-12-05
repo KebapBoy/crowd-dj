@@ -182,22 +182,19 @@ export const actions: Actions = {
         if (result === "ok" || result === "nothing") return { played: result }
         return playerFailure(session, result, locals)
     },
-    /** Skips the track that plays: the host any time, a participant their own when allowed. */
+    /**
+     * Skips the track that plays, when it plays for the one asking and the session lets them skip
+     * their own; the host has no other right to skip than a participant.
+     */
     skip: async ({ params, request, locals }) => {
-        const session = await openSession(params.id)
+        const { session, profile } = await memberSession(params.id, locals)
         const id = playId(await request.formData())
         if (!id) return fail(400, { error: m.error_request() })
-        const isHost = session.hostId === locals.account?.id
-        const profile = isHost ? locals.profile : (await memberSession(params.id, locals)).profile
         const current = await skips.current(session.id, id)
         if (!current) return fail(409, { error: m.skip_gone() })
-        if (
-            !isHost &&
-            !(session.skipVoting && session.skipOwn && current.profileId === profile?.id)
-        )
+        if (!(session.skipVoting && session.skipOwn && current.profileId === profile.id))
             return fail(403, { error: m.error_request() })
-        if (!mayChange(profile?.id ?? session.hostId))
-            return fail(429, { error: m.session_too_many() })
+        if (!mayChange(profile.id)) return fail(429, { error: m.session_too_many() })
         if (!skipRateLimit([`session:${session.id}`]))
             return fail(429, { error: m.skip_too_many() })
         const result = await engine.skip(session.id, id)
@@ -207,8 +204,6 @@ export const actions: Actions = {
     vote: async ({ params, request, locals }) => {
         const { session, profile } = await memberSession(params.id, locals)
         if (!session.skipVoting) return fail(409, { error: m.skip_voting_off() })
-        // The host skips directly
-        if (session.hostId === locals.account?.id) return fail(403, { error: m.error_request() })
         if (session.playback !== "playing") return fail(409, { error: m.skip_gone() })
         const form = await request.formData()
         const id = playId(form)

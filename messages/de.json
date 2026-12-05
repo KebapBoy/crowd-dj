@@ -107,7 +107,7 @@
     "session_skip_own": "Eigene Titel ohne Abstimmung skippen",
     "session_skip_own_hint": "Wer den laufenden Titel hinzugefügt hat, kann ihn sofort skippen.",
     "session_skip_voting": "Skip-Abstimmung",
-    "session_skip_voting_hint": "Ein Titel wird übersprungen, sobald beides erreicht ist. Du selbst kannst jederzeit sofort skippen.",
+    "session_skip_voting_hint": "Ein Titel wird übersprungen, sobald beides erreicht ist.",
     "session_skip_votes": "Mindestens so viele Stimmen",
     "session_skip_percent": "Und dieser Anteil der Teilnehmenden (%)",
     "session_settings_saved": "Einstellungen gespeichert",
