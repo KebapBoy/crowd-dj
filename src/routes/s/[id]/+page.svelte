@@ -10,6 +10,7 @@
     import { toast } from "#lib/components/ui/toast/index.js"
     import { enhance, type SubmitFunction } from "$app/forms"
     import { resolve } from "$app/paths"
+    import AlbumPoolButton from "#lib/components/album-pool-button.svelte"
     import InboxLinks from "#lib/components/inbox-links.svelte"
     import JoinCode from "#lib/components/join-code.svelte"
     import LeaveFirst from "#lib/components/leave-first.svelte"
@@ -31,6 +32,7 @@
     import * as Tooltip from "#lib/components/ui/tooltip/index.js"
     import { keepLive, trackStates } from "#lib/live.svelte.ts"
     import { m } from "#lib/paraglide/messages.js"
+    import type { PoolAlbum } from "#lib/pool-groups.ts"
     import type { TrackView } from "#lib/server/catalog.ts"
     import type { PageProps } from "./$types"
 
@@ -87,6 +89,16 @@
 
 {#snippet trackActions(track: TrackView)}
     <SessionTrackActions {track} sessionId={data.session.id} {states} />
+{/snippet}
+
+{#snippet albumActions(album: PoolAlbum)}
+    <AlbumPoolButton
+        id={album.id}
+        name={album.name}
+        inPool={album.entries.map((entry) => entry.track.id)}
+        {canPool}
+        path={resolve("/s/[id]", { id: data.session.id })}
+    />
 {/snippet}
 
 {#snippet modeTab(value: string, label: string, reason: string | null)}
@@ -435,6 +447,7 @@
                             waiting={data.poolWaiting}
                             limit={data.session.maxPoolSize}
                             {trackActions}
+                            {albumActions}
                         />
                     </Tabs.Panel>
                 </Tabs.Root>

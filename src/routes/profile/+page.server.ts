@@ -21,6 +21,7 @@ import {
     hostChanged,
 } from "#lib/server/guards.ts"
 import { normalizeName, parseSpotifyUser } from "#lib/server/profiles.ts"
+import { LINKS_MAX } from "#lib/spotify-links.ts"
 import { m } from "#lib/paraglide/messages.js"
 import type { Actions, PageServerLoad } from "./$types"
 
@@ -84,10 +85,17 @@ export const actions: Actions = {
         if (!locals.profile || locals.account) return fail(409, { error: m.error_request() })
         await profiles.unlinkSpotify(locals.profile.id)
     },
+    /** Takes tracks out of the pool: one, or the ones an album entry shows. */
     unpool: async ({ request, locals }) => {
-        const trackId = (await request.formData()).get("track")
-        if (!locals.profile || !isSpotifyId(trackId)) return fail(400, { error: m.error_request() })
-        await pools.remove(locals.profile.id, trackId)
+        const ids = (await request.formData()).getAll("track")
+        if (
+            !locals.profile ||
+            ids.length === 0 ||
+            ids.length > LINKS_MAX ||
+            !ids.every(isSpotifyId)
+        )
+            return fail(400, { error: m.error_request() })
+        await pools.remove(locals.profile.id, ids)
     },
     /**
      * Deletes this browser's profile with its pool. A browser signed in with Spotify is signed out,

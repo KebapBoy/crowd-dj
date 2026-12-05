@@ -45,5 +45,10 @@
         </Button>
     </div>
     <h1 class="text-2xl font-semibold tracking-tight">{m.music_find()}</h1>
-    <CatalogSearch sessionId={data.session.id} {trackActions} canPool={states.canPool} />
+    <CatalogSearch
+        sessionId={data.session.id}
+        {trackActions}
+        canPool={states.canPool}
+        poolAlbums={states.poolAlbums}
+    />
 </div>

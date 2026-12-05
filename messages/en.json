@@ -234,6 +234,22 @@
     "pool_remove": "Remove from pool",
     "pool_remove_track": "Remove from pool: {title}",
     "pool_removed": "Removed from your pool",
+    "pool_add_album": "Add album to pool: {name}",
+    "pool_add_album_short": "Add album to pool",
+    "pool_remove_album": "Remove album from pool: {name}",
+    "pool_remove_album_short": "Remove album from pool",
+    "pool_album_removed": "Album removed from your pool",
+    "pool_album_tracks": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "1 track",
+                "countPlural=*": "{count} tracks"
+            }
+        }
+    ],
+    "pool_album_various": "Various artists",
     "pool_in_inbox": "From the inbox playlist",
     "pool_waiting": "In the inbox, not in your pool yet ({count})",
     "pool_waiting_hint": "You added these to a host’s inbox playlist in the Spotify app. They come into your pool once you are in one of that host’s sessions.",

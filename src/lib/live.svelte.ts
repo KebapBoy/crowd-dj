@@ -39,6 +39,8 @@ export function keepLive(sessionId: () => string, enabled: () => boolean) {
 /** What the buttons under a track need to know about the person in the session. */
 export interface TrackStates {
     readonly poolIds: Set<string>
+    /** The albums in the pool as a whole, each with the IDs of its tracks there. */
+    readonly poolAlbums: Map<string, string[]>
     /**
      * The person's wish for each track: open until it has played. Where tracks may repeat, only
      * open ones, since a track that played can be wished again.
@@ -54,12 +56,19 @@ export function trackStates(
         mode: string
         repeats: boolean
         wishes: WishView[]
-        pool: Pick<PoolEntry, "track">[]
+        pool: Pick<PoolEntry, "track" | "albumId">[]
     },
 ): TrackStates {
     // Rebuilt from the data at every change, never mutated: plain collections are enough
     // eslint-disable-next-line svelte/prefer-svelte-reactivity
     const poolIds = $derived(new Set(get().pool.map((entry) => entry.track.id)))
+    const poolAlbums = $derived.by(() => {
+        // eslint-disable-next-line svelte/prefer-svelte-reactivity
+        const albums = new Map<string, string[]>()
+        for (const { albumId, track } of get().pool)
+            if (albumId) albums.set(albumId, [...(albums.get(albumId) ?? []), track.id])
+        return albums
+    })
     const wishes = $derived(
         // eslint-disable-next-line svelte/prefer-svelte-reactivity
         new Map(
@@ -73,6 +82,9 @@ export function trackStates(
     return {
         get poolIds() {
             return poolIds
+        },
+        get poolAlbums() {
+            return poolAlbums
         },
         get wishes() {
             return wishes

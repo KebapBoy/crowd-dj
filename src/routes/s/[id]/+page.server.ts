@@ -261,12 +261,34 @@ export const actions: Actions = {
         sessionChanged(session.id)
         return { added: tracks.length }
     },
+    /**
+     * Adds an album (`album`) to the pool as a whole, one entry there. Its tracks come with the
+     * album, cached and charged like opening it.
+     */
+    poolAlbum: async ({ params, request, locals }) => {
+        const { session, profile } = await memberSession(params.id, locals)
+        if (!mayChange(profile.id)) return fail(429, { error: m.session_too_many() })
+        const albumId = (await request.formData()).get("album")
+        if (!isSpotifyId(albumId)) return fail(400, { error: m.error_request() })
+        const found = await catalogCall(session, profile.id, (charge) =>
+            catalog.album(session.hostId, albumId, charge),
+        )
+        if (!found) return fail(404, { error: m.catalog_not_found() })
+        await pools.addAlbum(
+            profile.id,
+            albumId,
+            found.tracks.map((track) => track.id),
+        )
+        sessionChanged(session.id)
+        return { added: found.tracks.length }
+    },
+    /** Takes tracks out of the pool: one, or the ones an album entry shows. */
     unpool: async ({ params, request, locals }) => {
         const { session, profile } = await memberSession(params.id, locals)
         if (!mayChange(profile.id)) return fail(429, { error: m.session_too_many() })
         const ids = trackIds(await request.formData())
-        if (ids?.length !== 1) return fail(400, { error: m.error_request() })
-        await pools.remove(profile.id, ids[0])
+        if (!ids) return fail(400, { error: m.error_request() })
+        await pools.remove(profile.id, ids)
         sessionChanged(session.id)
     },
 }

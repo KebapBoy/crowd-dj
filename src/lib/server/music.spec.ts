@@ -217,7 +217,7 @@ describe("pools and wishes", () => {
         ])
         now = new Date(now.getTime() + 1000)
         await pools.add(alex, [ID(2)])
-        await pools.remove(alex, ID(1))
+        await pools.remove(alex, [ID(1)])
         expect((await pools.list(alex)).map((entry) => entry.track.id)).toEqual([ID(2), ID(3)])
         expect(await pools.list(sam)).toEqual([])
     })

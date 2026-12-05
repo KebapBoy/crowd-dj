@@ -168,7 +168,7 @@ export const track = sqliteTable("track", {
 
 /**
  * A track in a participant's pool, kept across sessions. A session's pool limit counts the most
- * recently added tracks.
+ * recently added tracks; each track of an album added as a whole counts on its own.
  */
 export const poolItem = sqliteTable(
     "pool_item",
@@ -180,6 +180,11 @@ export const poolItem = sqliteTable(
             .notNull()
             .references(() => track.id),
         addedAt: integer("added_at", { mode: "timestamp_ms" }).notNull(),
+        /**
+         * The Spotify album the track was added with, as a whole; the pool shows such tracks as one
+         * entry. Null for tracks added on their own. Adding the track on its own again clears it.
+         */
+        albumId: text("album_id"),
     },
     (table) => [
         primaryKey({ columns: [table.profileId, table.trackId] }),

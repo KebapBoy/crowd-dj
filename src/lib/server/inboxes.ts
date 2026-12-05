@@ -102,10 +102,11 @@ export function createInboxes({
     /**
      * Puts the inbox items not imported yet into the pools of the profiles linked to whoever added
      * them, as added when they were added to the playlist (a track already in a pool counts as
-     * added then, if that is later). Only into profiles that are in an open session of the inbox's
-     * host: a link to a Spotify user is not proven, so it must not open the inboxes of hosts whose
-     * sessions the profile is not in. Limited to one inbox, or to one Spotify user who was just
-     * linked. Returns the profiles whose pools changed.
+     * added then, if that is later, and so on its own, out of the album it was added with). Only
+     * into profiles that are in an open session of the inbox's host: a link to a Spotify user is
+     * not proven, so it must not open the inboxes of hosts whose sessions the profile is not in.
+     * Limited to one inbox, or to one Spotify user who was just linked. Returns the profiles whose
+     * pools changed.
      */
     async function importItems(where: { inboxId: string } | { addedBy: string }) {
         const scope =
@@ -126,7 +127,8 @@ export function createInboxes({
                 select p.id, i.track_id, max(i.added_at) ${pending}
                 group by p.id, i.track_id
                 on conflict (profile_id, track_id)
-                    do update set added_at = max(added_at, excluded.added_at)`),
+                    do update set added_at = max(added_at, excluded.added_at),
+                        album_id = iif(excluded.added_at > added_at, null, album_id)`),
             db.run(sql`update inbox_item set imported_at = ${now().getTime()},
                     imported_to = (select p.id from profile p
                         where p.spotify_user_id = inbox_item.added_by)

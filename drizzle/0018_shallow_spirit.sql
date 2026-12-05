@@ -1,0 +1,1 @@
+ALTER TABLE `pool_item` ADD `album_id` text;

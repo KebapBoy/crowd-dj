@@ -158,7 +158,7 @@ describe("picker where tracks may repeat", () => {
         expect((await picker.next(await session()))?.trackId).toBe(second)
 
         // A single track does not follow itself
-        await pools.remove(alex, second)
+        await pools.remove(alex, [second])
         expect(await picker.next(await session())).toBeNull()
     })
 

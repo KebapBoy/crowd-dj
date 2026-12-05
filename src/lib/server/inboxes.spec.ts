@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { createCatalog } from "./catalog"
 import { migrateDatabase } from "./db/migrate"
 import { openDatabase, type Database } from "./db/open"
-import { spotifyAccount } from "./db/schema"
+import { spotifyAccount, track } from "./db/schema"
 import { createInboxes, INBOX_MISSES, parseInviteUrl, type InboxApi } from "./inboxes"
 import { createPools } from "./pools"
 import { createProfiles, parseSpotifyUser } from "./profiles"
@@ -120,7 +120,7 @@ describe("inboxes", () => {
         expect((await inboxes.ofHost("host"))?.tracks).toBe(3)
 
         // Taken out of the pool, it does not come back while it stays in the playlist
-        await pools.remove(ana.id, ID(3))
+        await pools.remove(ana.id, [ID(3)])
         setItems([...playlist!.items, entry(4, "ana.spotify")])
         await inboxes.syncOpen()
         expect(await poolOf(ana.id)).toEqual([ID(4), ID(1)])
@@ -154,6 +154,27 @@ describe("inboxes", () => {
         await sessions.enter(session.id, eve.id)
         await inboxes.syncOpen()
         expect(await poolOf(eve.id)).toEqual([ID(1)])
+    })
+
+    it("takes a track out of the album it was pooled with when it comes in as added later", async () => {
+        await inboxes.create("host", playlistInfo)
+        await sessions.start("host")
+        const ana = await member("Ana", "ana")
+        await db
+            .insert(track)
+            .values([1, 2, 3].map((n) => ({ ...spotifyTrack(n), fetchedAt: now })))
+        const album = "a".repeat(22)
+        now = new Date("2026-11-20T11:10:00Z")
+        await pools.addAlbum(ana.id, album, [ID(1), ID(2), ID(3)])
+        now = new Date("2026-11-20T12:00:00Z")
+        // Added to the playlist before the album came: it stays in it; after: on its own, the newest
+        setItems([entry(1, "ana", 5), entry(3, "ana", 20)])
+        await inboxes.syncOpen()
+        expect((await pools.list(ana.id)).map((item) => [item.track.id, item.albumId])).toEqual([
+            [ID(3), null],
+            [ID(1), album],
+            [ID(2), album],
+        ])
     })
 
     it("marks pool tracks from the inbox and shows the ones still on their way", async () => {
@@ -315,7 +336,7 @@ describe("inboxes", () => {
         await sessions.updateSettings(session.id, { ...session, limits: true, maxPoolSize: 2 })
 
         // Taken out of the pool: stays in the playlist
-        await pools.remove(ana.id, ID(1))
+        await pools.remove(ana.id, [ID(1)])
         await inboxes.syncOpen()
         expect(api.removeFromPlaylist).not.toHaveBeenCalled()
 

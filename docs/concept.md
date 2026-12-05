@@ -46,6 +46,8 @@ These shape every decision below. Sources at the end.
 
 Every participant has one **pool**. It belongs to the profile, not to a session, so it is filled once and plays in every later session. It is ordered by **when a track was added**, newest first; adding a track again makes it the newest. The host's optional **pool limit** is a window over that order: in that session only each person's newest _n_ tracks can be picked. So a person steers what plays of theirs simply by adding.
 
+An **album** can be added as a whole. The pool remembers that, only to show it as one entry; for everything else its tracks are pool tracks like any other: each counts on its own in the limit window and is picked on its own. Adding the album again makes it the newest, all of it; adding one of its tracks on its own (or an inbox bringing it in as added later) makes that track the newest and takes it out of the album. The album's name, cover and artists are taken from its cached tracks, so nothing more from Spotify is kept.
+
 ### Inbox playlists
 
 An **inbox** is a collaborative playlist that crowd-dj created in the host's account, one per host for all their sessions. People join it once as collaborators and add tracks in the Spotify app, from anywhere.

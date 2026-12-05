@@ -9,6 +9,7 @@
     import { toast } from "#lib/components/ui/toast/index.js"
     import { resolve } from "$app/paths"
     import { errorMessage, runAction } from "#lib/actions.ts"
+    import AlbumPoolButton from "#lib/components/album-pool-button.svelte"
     import SpotifyLink from "#lib/components/spotify-link.svelte"
     import TrackCard from "#lib/components/track-card.svelte"
     import { Button } from "#lib/components/ui/button/index.js"
@@ -28,12 +29,15 @@
         sessionId,
         trackActions,
         canPool,
+        poolAlbums,
     }: {
         sessionId: string
         /** The buttons for each track found. */
         trackActions: Snippet<[TrackView]>
-        /** Whether pools play in this session; else adding a whole list is greyed out. */
+        /** Whether pools play in this session; else adding a whole list or album is greyed out. */
         canPool: boolean
+        /** The albums in the person's pool as a whole, with the IDs of their tracks there. */
+        poolAlbums: ReadonlyMap<string, string[]>
     } = $props()
 
     type SearchType = "track" | "artist" | "album"
@@ -206,9 +210,21 @@
                     <ChevronRightIcon class="size-4 shrink-0 text-muted-foreground" />
                 </button>
                 <SpotifyLink href={album.spotifyUrl} title={album.name} />
+                {@render albumButton(album)}
             </li>
         {/each}
     </ul>
+{/snippet}
+
+{#snippet albumButton(album: AlbumView, withText = false)}
+    <AlbumPoolButton
+        id={album.id}
+        name={album.name}
+        inPool={poolAlbums.get(album.id) ?? []}
+        {canPool}
+        path={base}
+        {withText}
+    />
 {/snippet}
 
 {#snippet addAllButton(items: TrackView[])}
@@ -380,8 +396,9 @@
                     </div>
                     <div class="flex items-center gap-3">
                         <SpotifyLink href={view.album.spotifyUrl} title={view.album.name} />
+                        <!-- An album of one track goes into the pool as that track, by its own button -->
                         {#if view.tracks.length > 1}
-                            {@render addAllButton(view.tracks)}
+                            {@render albumButton(view.album, true)}
                         {/if}
                     </div>
                 </div>

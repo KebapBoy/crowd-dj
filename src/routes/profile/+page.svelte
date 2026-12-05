@@ -25,6 +25,7 @@
     import { Input } from "#lib/components/ui/input/index.js"
     import { Label } from "#lib/components/ui/label/index.js"
     import { m } from "#lib/paraglide/messages.js"
+    import type { PoolAlbum } from "#lib/pool-groups.ts"
     import type { TrackView } from "#lib/server/catalog.ts"
     import type { PageProps } from "./$types"
 
@@ -35,9 +36,10 @@
     let profileDeleteOpen = $state(false)
     let busy = $state(false)
 
-    async function remove(id: string) {
-        removing = id
-        await runAction("unpool", { track: id }, m.pool_removed())
+    /** Takes a track out of the pool, or the tracks an album entry shows (`key` is the entry). */
+    async function remove(key: string, ids: string[], success: string) {
+        removing = key
+        await runAction("unpool", { track: ids }, success)
         removing = null
     }
 
@@ -69,7 +71,26 @@
         disabled={removing === track.id}
         aria-label={m.pool_remove_track({ title: track.title })}
         title={m.pool_remove_track({ title: track.title })}
-        onclick={() => remove(track.id)}
+        onclick={() => remove(track.id, [track.id], m.pool_removed())}
+    >
+        <ListMinusIcon />
+    </Button>
+{/snippet}
+
+{#snippet removeAlbumButton(album: PoolAlbum)}
+    <Button
+        variant="ghost"
+        size="icon"
+        class="size-11 shrink-0 sm:size-9"
+        disabled={removing === `album:${album.id}`}
+        aria-label={m.pool_remove_album({ name: album.name })}
+        title={m.pool_remove_album({ name: album.name })}
+        onclick={() =>
+            remove(
+                `album:${album.id}`,
+                album.entries.map((entry) => entry.track.id),
+                m.pool_album_removed(),
+            )}
     >
         <ListMinusIcon />
     </Button>
@@ -265,7 +286,12 @@
                 <Card.Description>{m.profile_pool_intro()}</Card.Description>
             </Card.Header>
             <Card.Content>
-                <PoolList pool={data.pool} waiting={data.poolWaiting} trackActions={removeButton} />
+                <PoolList
+                    pool={data.pool}
+                    waiting={data.poolWaiting}
+                    trackActions={removeButton}
+                    albumActions={removeAlbumButton}
+                />
             </Card.Content>
         </Card.Root>
     {/if}

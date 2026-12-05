@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm"
+import { and, desc, eq, inArray, sql } from "drizzle-orm"
 import { trackView, type TrackView } from "./catalog"
 import type { Database } from "./db/open"
 import { inboxItem, poolItem, track } from "./db/schema"
@@ -8,37 +8,63 @@ export interface PoolEntry {
     addedAt: Date
     /** Whether it came from an inbox playlist and is still in it, as added by this person. */
     inInbox: boolean
+    /** The album it was added with as a whole, which the pool shows as one entry; else null. */
+    albumId: string | null
 }
 
 export function createPools({ db, now = () => new Date() }: { db: Database; now?: () => Date }) {
+    /**
+     * Puts tracks into the pool as the newest, the first one newest of all, in one statement, so an
+     * album never ends up half added. A track already in it counts as added again and belongs to
+     * the album it comes with now, or to none.
+     */
+    async function put(profileId: string, trackIds: string[], albumId: string | null) {
+        const ids = [...new Set(trackIds)]
+        if (ids.length === 0) return
+        const at = now().getTime()
+        await db
+            .insert(poolItem)
+            .values(
+                ids.map((trackId, i) => ({
+                    profileId,
+                    trackId,
+                    addedAt: new Date(at - i),
+                    albumId,
+                })),
+            )
+            .onConflictDoUpdate({
+                target: [poolItem.profileId, poolItem.trackId],
+                set: { addedAt: sql`excluded.added_at`, albumId: sql`excluded.album_id` },
+            })
+    }
+
     return {
         /**
-         * Adds cached tracks to a profile's pool. A track already in it counts as added again, so it is
-         * among the newest that a session's pool limit counts. Of several tracks added at once (a
-         * pasted playlist), the first counts as the newest.
+         * Adds cached tracks to a profile's pool, each on its own. A track already in it counts as
+         * added again, so it is among the newest that a session's pool limit counts, and it leaves
+         * the album it was added with. Of several tracks added at once (a pasted playlist), the first
+         * counts as the newest.
          */
-        async add(profileId: string, trackIds: string[]) {
-            if (trackIds.length === 0) return
-            const at = now().getTime()
-            const rows = trackIds.map((trackId, i) => ({
-                profileId,
-                trackId,
-                addedAt: new Date(at - i),
-            }))
-            for (const row of rows)
-                await db
-                    .insert(poolItem)
-                    .values(row)
-                    .onConflictDoUpdate({
-                        target: [poolItem.profileId, poolItem.trackId],
-                        set: { addedAt: row.addedAt },
-                    })
+        add(profileId: string, trackIds: string[]) {
+            return put(profileId, trackIds, null)
         },
 
-        async remove(profileId: string, trackId: string) {
+        /**
+         * Adds an album's cached tracks, in the album's order, as one entry of the pool; each track
+         * still counts on its own for a session's pool limit. Adding it again makes it the newest
+         * and takes in tracks that were added on their own meanwhile. An album of one track is just
+         * that track.
+         */
+        addAlbum(profileId: string, albumId: string, trackIds: string[]) {
+            return put(profileId, trackIds, new Set(trackIds).size > 1 ? albumId : null)
+        },
+
+        /** Takes tracks out of the pool: one, or the ones an album entry shows. */
+        async remove(profileId: string, trackIds: string[]) {
+            if (trackIds.length === 0) return
             await db
                 .delete(poolItem)
-                .where(and(eq(poolItem.profileId, profileId), eq(poolItem.trackId, trackId)))
+                .where(and(eq(poolItem.profileId, profileId), inArray(poolItem.trackId, trackIds)))
         },
 
         /** The profile's pool, newest first. */
@@ -47,6 +73,7 @@ export function createPools({ db, now = () => new Date() }: { db: Database; now?
                 .select({
                     track,
                     addedAt: poolItem.addedAt,
+                    albumId: poolItem.albumId,
                     inInbox: sql<number>`exists (select 1 from ${inboxItem}
                         where ${inboxItem.importedTo} = ${poolItem.profileId}
                             and ${inboxItem.trackId} = ${poolItem.trackId})`,
@@ -59,6 +86,7 @@ export function createPools({ db, now = () => new Date() }: { db: Database; now?
                 track: trackView(row.track),
                 addedAt: row.addedAt,
                 inInbox: !!row.inInbox,
+                albumId: row.albumId,
             }))
         },
     }
