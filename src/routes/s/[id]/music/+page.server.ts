@@ -1,6 +1,6 @@
 import { redirect } from "@sveltejs/kit"
 import { pools, sessions, wishes } from "#lib/server/app.ts"
-import { openSession } from "#lib/server/guards.ts"
+import { openSession, sessionHostName } from "#lib/server/guards.ts"
 import type { PageServerLoad } from "./$types"
 
 /**
@@ -13,7 +13,12 @@ export const load: PageServerLoad = async ({ params, locals }) => {
     if (!profile || (await sessions.membership(session.id, profile.id)) !== "member")
         redirect(303, `/s/${session.id}`)
     return {
-        session: { id: session.id, mode: session.mode, repeats: session.repeats },
+        session: {
+            id: session.id,
+            hostName: await sessionHostName(session),
+            mode: session.mode,
+            repeats: session.repeats,
+        },
         wishes: await wishes.list(session.id, profile.id),
         pool: await pools.list(profile.id),
     }

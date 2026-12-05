@@ -1,10 +1,8 @@
 <script lang="ts">
-    import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left"
-    import { resolve } from "$app/paths"
     import { page } from "$app/state"
+    import BackToSession from "#lib/components/back-to-session.svelte"
     import CatalogSearch from "#lib/components/catalog-search.svelte"
     import SessionTrackActions from "#lib/components/session-track-actions.svelte"
-    import { Button } from "#lib/components/ui/button/index.js"
     import { keepLive, trackStates } from "#lib/live.svelte.ts"
     import { QUERY_MAX_LENGTH } from "#lib/limits.ts"
     import { m } from "#lib/paraglide/messages.js"
@@ -52,16 +50,7 @@
 </svelte:head>
 
 <div class="mx-auto flex max-w-2xl flex-col gap-4 sm:gap-6">
-    <div class="flex items-center">
-        <Button
-            variant="ghost"
-            href={resolve("/s/[id]", { id: data.session.id })}
-            class="h-11 sm:h-8"
-        >
-            <ArrowLeftIcon data-icon="inline-start" />
-            {m.music_back()}
-        </Button>
-    </div>
+    <BackToSession session={data.session} />
     <h1 class="text-2xl font-semibold tracking-tight">{m.music_find()}</h1>
     <CatalogSearch
         sessionId={data.session.id}

@@ -31,10 +31,11 @@
 </svelte:head>
 
 <div class="mx-auto flex max-w-2xl flex-col gap-4 sm:gap-6">
-    <div
-        class="sticky top-[calc(var(--spacing)*14+1px)] z-30 -mx-4 flex items-center justify-between gap-3 bg-background/90 px-4 py-1 backdrop-blur sm:top-[calc(var(--spacing)*12+1px)]"
-    >
-        <BackToSession session={data.session} class="w-auto min-w-0 shrink" />
+    <BackToSession session={data.session} />
+
+    <!-- Whether the last change was saved, next to the heading; a failure also shows a toast -->
+    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h1 class="text-2xl font-semibold tracking-tight">{m.session_settings_heading()}</h1>
         <p
             class={cn(
                 "flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground",
@@ -54,8 +55,6 @@
             {/if}
         </p>
     </div>
-
-    <h1 class="text-2xl font-semibold tracking-tight">{m.session_settings_heading()}</h1>
 
     <Card.Root>
         <Card.Header>

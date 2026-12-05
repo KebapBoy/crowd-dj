@@ -101,8 +101,8 @@
 </svelte:head>
 
 <div class="mx-auto flex max-w-2xl flex-col gap-4 sm:gap-6">
-    <h1 class="text-2xl font-semibold tracking-tight">{m.profile_title()}</h1>
     <BackToSession session={data.current} />
+    <h1 class="text-2xl font-semibold tracking-tight">{m.profile_title()}</h1>
 
     <Card.Root>
         <Card.Header>
