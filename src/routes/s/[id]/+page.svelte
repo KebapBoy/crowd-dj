@@ -3,7 +3,6 @@
     import LogOutIcon from "@lucide/svelte/icons/log-out"
     import PlusIcon from "@lucide/svelte/icons/plus"
     import SettingsIcon from "@lucide/svelte/icons/settings"
-    import SpeakerIcon from "@lucide/svelte/icons/speaker"
     import SquareIcon from "@lucide/svelte/icons/square"
     import UserPlusIcon from "@lucide/svelte/icons/user-plus"
     import UsersIcon from "@lucide/svelte/icons/users"
@@ -135,15 +134,7 @@
 
 <div class="mx-auto flex max-w-2xl flex-col gap-4 sm:gap-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div class="grid min-w-0 gap-1">
-            <h1 class="text-2xl font-semibold tracking-tight">{title}</h1>
-            <p class="flex items-center gap-2 text-sm text-muted-foreground">
-                <SpeakerIcon class="size-4 shrink-0" />
-                <span class="truncate">
-                    {m.session_plays_through({ account: data.session.hostName })}
-                </span>
-            </p>
-        </div>
+        <h1 class="min-w-0 text-2xl font-semibold tracking-tight">{title}</h1>
         <div class="flex flex-wrap gap-2 sm:shrink-0 sm:justify-end">
             {#if data.isHost}
                 <AlertDialog.Root bind:open={endOpen}>
@@ -337,7 +328,7 @@
             playing={data.playing}
             sessionId={data.session.id}
             isHost={data.isHost}
-            account={data.session.hostName}
+            account={data.session.accountName}
         />
     {/if}
 

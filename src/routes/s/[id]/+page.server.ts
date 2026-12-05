@@ -50,12 +50,15 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
         : null
     const member = membership === "member"
 
+    const host = await accounts.get(session.hostId)
     const isHost = locals.account?.id === session.hostId
     const profile = locals.profile
     return {
         session: {
             id: session.id,
             hostName: await sessionHostName(session),
+            /** The account that plays; only for the host, who alone sees where the session plays. */
+            accountName: isHost ? accountName(host) : null,
             joinUrl: `${url.origin}/s/${session.id}`,
             origin: url.host,
             mode: session.mode,
@@ -103,18 +106,21 @@ function playId(form: FormData): string | null {
 }
 
 /** What to tell when a skip did not happen. */
-async function skipFailure(session: Session, result: Exclude<SkipResult, "ok">) {
+async function skipFailure(
+    session: Session,
+    result: Exclude<SkipResult, "ok">,
+    locals: App.Locals,
+) {
     if (result === "gone") return fail(409, { error: m.skip_gone() })
     if (result === "paused") return fail(409, { error: m.skip_paused() })
-    return playerFailure(session, result)
+    return playerFailure(session, result, locals)
 }
 
-/** Tells about a problem of the playing account with a request. */
-async function playerFailure(session: Session, problem: PlayerProblem) {
-    const host = await accounts.get(session.hostId)
-    return fail(problem === "busy" ? 503 : 502, {
-        error: problemMessage(problem, accountName(host)),
-    })
+/** Tells about a problem of the playing account with a request; only the host learns which. */
+async function playerFailure(session: Session, problem: PlayerProblem, locals: App.Locals) {
+    const isHost = locals.account?.id === session.hostId
+    const account = isHost ? accountName(await accounts.get(session.hostId)) : null
+    return fail(problem === "busy" ? 503 : 502, { error: problemMessage(problem, account) })
 }
 
 /** The track IDs a form sent (`track`, once or more), or null when one is not valid. */
@@ -174,7 +180,7 @@ export const actions: Actions = {
             return fail(400, { error: m.error_request() })
         const result = await engine.play(session.id, device ?? undefined)
         if (result === "ok" || result === "nothing") return { played: result }
-        return playerFailure(session, result)
+        return playerFailure(session, result, locals)
     },
     /** Skips the track that plays: the host any time, a participant their own when allowed. */
     skip: async ({ params, request, locals }) => {
@@ -195,7 +201,7 @@ export const actions: Actions = {
         if (!skipRateLimit([`session:${session.id}`]))
             return fail(429, { error: m.skip_too_many() })
         const result = await engine.skip(session.id, id)
-        if (result !== "ok") return skipFailure(session, result)
+        if (result !== "ok") return skipFailure(session, result, locals)
     },
     /** A participant votes to skip the track that plays (`on`), or takes the vote back. */
     vote: async ({ params, request, locals }) => {
@@ -218,7 +224,8 @@ export const actions: Actions = {
             const result = await engine.skip(session.id, id)
             if (result === "ok") return { skipped: true }
             // Paused in Spotify: the engine skips once it plays again
-            if (result !== "gone" && result !== "paused") return playerFailure(session, result)
+            if (result !== "gone" && result !== "paused")
+                return playerFailure(session, result, locals)
         }
         events.publish(session.id)
         return { skipped: false }

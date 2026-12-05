@@ -22,7 +22,7 @@ export interface SessionTrack {
 export interface PlayingView {
     playback: Playback
     problem: PlayerProblem | null
-    /** The device the playing account plays on. */
+    /** The device the playing account plays on; only the host is told. */
     device: string | null
     /** The session's track that plays, with where it was when the page loaded. */
     current:
@@ -174,7 +174,7 @@ export function createPlayingView({
             return {
                 playback: session.playback,
                 problem: state?.problem ?? null,
-                device: state?.device ?? null,
+                device: viewer.isHost ? (state?.device ?? null) : null,
                 current,
                 elsewhere:
                     !current &&

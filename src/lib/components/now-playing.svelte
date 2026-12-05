@@ -27,8 +27,8 @@
         playing: PlayingView
         sessionId: string
         isHost: boolean
-        /** Name of the account that plays. */
-        account: string
+        /** Name of the account that plays; null for everyone but the host. */
+        account: string | null
     } = $props()
 
     let busy = $state(false)
@@ -50,7 +50,7 @@
         if (playing.playback === "stopped")
             return isHost ? m.playing_stopped_host() : m.playing_stopped()
         if (playing.playback === "paused")
-            return isHost ? m.playing_paused_host({ account }) : m.playing_paused({ account })
+            return isHost ? m.playing_paused_host({ account: account ?? "" }) : m.playing_paused()
         if (playing.elsewhere) return m.playing_elsewhere()
         return m.playing_waiting()
     })
@@ -110,15 +110,31 @@
 
 <Card.Root>
     <Card.Header>
-        <Card.Title><h2>{m.playing_heading()}</h2></Card.Title>
-        {#if playing.device}
-            <Card.Description>{m.playing_on({ device: playing.device })}</Card.Description>
-        {/if}
-        {#if isHost || current?.canSkip}
-            <Card.Action class="flex flex-wrap justify-end gap-2">
-                {#if isHost}
-                    <DevicePicker {sessionId} {account} />
+        <div class="flex min-w-0 flex-wrap items-center gap-x-2">
+            <Card.Title><h2>{m.playing_heading()}</h2></Card.Title>
+            <!-- Only the host sees where it plays, and changes it -->
+            {#if isHost}
+                {#if playing.device}
+                    <span class="min-w-0 truncate text-sm text-muted-foreground">
+                        {m.playing_on({ device: playing.device })}
+                    </span>
+                    <DevicePicker
+                        {sessionId}
+                        account={account ?? ""}
+                        label={m.playing_device_change()}
+                        description={m.playing_device_change_label()}
+                    />
+                {:else}
+                    <DevicePicker
+                        {sessionId}
+                        account={account ?? ""}
+                        label={m.playing_device_choose()}
+                    />
                 {/if}
+            {/if}
+        </div>
+        {#if canPlay || current?.canSkip}
+            <Card.Action class="flex flex-wrap justify-end gap-2">
                 {#if current?.canSkip}
                     <Button
                         variant="outline"

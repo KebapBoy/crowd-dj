@@ -9,8 +9,17 @@
     import { m } from "#lib/paraglide/messages.js"
     import type { PlayerDevice } from "#lib/server/spotify/api.ts"
 
-    /** For the host: the devices the playing account can play on, to start or move playback. */
-    let { sessionId, account }: { sessionId: string; account: string } = $props()
+    /**
+     * For the host: the devices the playing account can play on, to start or move playback. The
+     * trigger is a text button for the line of the heading; `label` is its text and `description`
+     * names what it does for those who cannot read it in its context.
+     */
+    let {
+        sessionId,
+        account,
+        label,
+        description,
+    }: { sessionId: string; account: string; label: string; description?: string } = $props()
 
     let open = $state(false)
     let devices = $state<PlayerDevice[] | null>(null)
@@ -48,12 +57,11 @@
 
 <Dialog.Root bind:open>
     <Dialog.Trigger
-        variant="outline"
-        aria-label={m.playing_device()}
-        class="size-11 sm:h-8 sm:w-auto"
+        variant="link"
+        aria-label={description}
+        class="-my-2.5 h-11 px-1.5 sm:my-0 sm:h-8"
     >
-        <MonitorSpeakerIcon data-icon="inline-start" />
-        <span class="hidden sm:inline">{m.playing_device()}</span>
+        {label}
     </Dialog.Trigger>
     <Dialog.Content>
         <Dialog.Header>
