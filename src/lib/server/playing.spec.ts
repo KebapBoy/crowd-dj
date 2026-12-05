@@ -227,7 +227,7 @@ describe("who may skip", () => {
 
     it("counts the vote of the host like any other", async () => {
         const { id, hostProfile, guest, startPlay } = await setup()
-        await db.update(sessionTable).set({ skipVoting: true })
+        await db.update(sessionTable).set({ skipVoting: true, skipOwn: false })
         await startPlay(guest)
         const skips = createSkips({
             db,
@@ -236,6 +236,9 @@ describe("who may skip", () => {
         })
         const session = (await createSessions({ db }).get(id))!
         expect(await skips.vote(session, `p-${guest}`, hostProfile, true)).toBe("ok")
+        // One vote is never enough, the host's neither
+        expect(await skips.reached(session, `p-${guest}`)).toBe(false)
+        expect(await skips.vote(session, `p-${guest}`, guest, true)).toBe("ok")
         expect(await skips.reached(session, `p-${guest}`)).toBe(true)
         // Without skip voting nothing counts, the host's vote neither
         await db.update(sessionTable).set({ skipVoting: false })

@@ -709,22 +709,22 @@ describe("engine", () => {
                 await engine.tick(sessionId)
                 expect(await current()).toMatchObject({ id: first.id })
 
-                // Sam leaves: Kim is the only one left to vote, so Kim's vote is enough, which the
-                // engine notices at its next look at the player
-                await sessions.leave(sessionId, sam)
-                expect((await skips.tally(await session(), first)).needed).toBe(1)
+                // Sam votes too: two votes, which the engine notices at its next look at the player
+                // (Sam and Kim joined at the same moment: either may come next)
+                const next = (await picker.next(await session()))!.trackId
+                await skips.vote(await session(), first.id, sam, true)
                 later(5000)
                 await engine.tick(sessionId)
-                expect(api.play).toHaveBeenLastCalledWith("host", ID(3), undefined)
+                expect(api.play).toHaveBeenLastCalledWith("host", next, undefined)
                 later(1000)
                 await engine.tick(sessionId)
-                expect((await current()).trackId).toBe(ID(3))
+                expect((await current()).trackId).toBe(next)
                 // Votes belong to the track: none on the next, and none on one that ended
                 expect((await skips.tally(await session(), await current())).count).toBe(0)
                 expect(await skips.vote(await session(), first.id, kim, true)).toBe("gone")
             })
 
-            it("takes at least two votes and half of the voters, rounded up, but not more than vote", async () => {
+            it("takes at least two votes and half of the voters, rounded up", async () => {
                 await db.update(sessionTable).set({ skipOwn: false })
                 // Alex, Sam and Kim: half of them is two, rounded up
                 expect((await skips.tally(await session(), await current())).needed).toBe(2)
@@ -742,11 +742,11 @@ describe("engine", () => {
                     .set({ startedAt: now })
                     .where(eq(play.id, (await current()).id))
                 expect((await skips.tally(await session(), await current())).needed).toBe(3)
-                // Never more than can vote, and at least one
+                // Two, however few are there to vote: one alone never skips another's track
                 there = new Set([alex])
-                expect((await skips.tally(await session(), await current())).needed).toBe(1)
+                expect((await skips.tally(await session(), await current())).needed).toBe(2)
                 there = new Set()
-                expect((await skips.tally(await session(), await current())).needed).toBe(1)
+                expect((await skips.tally(await session(), await current())).needed).toBe(2)
             })
 
             it("lets vote only who was there when the track started and added something", async () => {

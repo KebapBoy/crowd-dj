@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- A session's settings are asked when you start it, one question at a time like the steps before: anonymous or not, whether tracks may play again, skip voting and, with it, whether people skip their own tracks right away. They hold until the session ends, so everyone knows the rules from the start; the **Settings** page of a running session is gone. Skip voting always takes at least 2 votes and half of the participants who are there, instead of numbers the host sets.
+- A session's settings are asked when you start it, one question at a time like the steps before: anonymous or not, whether tracks may play again, skip voting and, with it, whether people skip their own tracks right away. They hold until the session ends, so everyone knows the rules from the start; the **Settings** page of a running session is gone. Skip voting always takes at least 2 votes and half of the participants who are there, instead of numbers the host sets; two votes even when fewer can vote, so nobody skips someone else's track alone.
 - A wish is a mark on a track of your pool: wishing a track puts it into your pool too (where it is already, it keeps its place), and taking a track out of your pool takes back its open wish. The session page shows **Your wishes** (in the order they play) and **Your pool** one below the other instead of in two tabs, each track with the buttons to wish it and to take it out of the pool.
 - A wish plays in your own turn, before your pool, instead of before everyone's pools: whoever wishes the most no longer gets every track while the others only have pools, so the turns stay fair without any limits. A track you wished can still come from someone else's pool while it is not your next wish; your wish then counts as played.
 - On phones, the buttons of a session (participants, invite) sit beside its title as icons, instead of in a row of their own.
@@ -69,7 +69,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- A session's settings are asked when you start it, one question at a time like the steps before: anonymous or not, whether tracks may play again, skip voting and, with it, whether people skip their own tracks right away. They hold until the session ends, so everyone knows the rules from the start; the **Settings** page of a running session is gone. Skip voting always takes at least 2 votes and half of the participants who are there, instead of numbers the host sets.
 - The devcontainer no longer starts the app on container start; Run and Debug (F5) starts it with the debugger.
 
 ## [0.5.0] - 2026-11-29
@@ -81,7 +80,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- A session's settings are asked when you start it, one question at a time like the steps before: anonymous or not, whether tracks may play again, skip voting and, with it, whether people skip their own tracks right away. They hold until the session ends, so everyone knows the rules from the start; the **Settings** page of a running session is gone. Skip voting always takes at least 2 votes and half of the participants who are there, instead of numbers the host sets.
 - The interface has color: what is active or highlighted (buttons, switches, the mode cards and the icons of the chosen mode, the progress of a track, a track in your pool, your vote to skip) is green in light and dark mode, with dark text on it, and the selected tab has green text.
 - Leaving a session is red, like ending one: the button in the participants list and the one that confirms it.
 - The browser tab shows the app's icon, the green sound bars of the header, instead of the Svelte logo.
@@ -109,7 +107,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- A session's settings are asked when you start it, one question at a time like the steps before: anonymous or not, whether tracks may play again, skip voting and, with it, whether people skip their own tracks right away. They hold until the session ends, so everyone knows the rules from the start; the **Settings** page of a running session is gone. Skip voting always takes at least 2 votes and half of the participants who are there, instead of numbers the host sets.
 - Settings are saved as soon as you change them; the settings page shows whether they were saved, and the **Save** buttons are gone. The three ways of picking the next track are cards with icons.
 - **Play** and **Skip** sit at the top right of **Now playing**, next to **Device**; on phones they show as icons.
 - Limits per person have a switch on the settings page: while it is off, no limits apply, and the numbers stay stored for when you switch them on again.
@@ -128,7 +125,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- A session's settings are asked when you start it, one question at a time like the steps before: anonymous or not, whether tracks may play again, skip voting and, with it, whether people skip their own tracks right away. They hold until the session ends, so everyone knows the rules from the start; the **Settings** page of a running session is gone. Skip voting always takes at least 2 votes and half of the participants who are there, instead of numbers the host sets.
 - Dialogs, menus, tabs, switches and notifications are built on ui-sdk instead of bits-ui and svelte-sonner. They look as before; notifications can be swiped away, and the language menu and the track menu stay open while their action runs.
 
 ### Fixed
@@ -144,7 +140,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- A session's settings are asked when you start it, one question at a time like the steps before: anonymous or not, whether tracks may play again, skip voting and, with it, whether people skip their own tracks right away. They hold until the session ends, so everyone knows the rules from the start; the **Settings** page of a running session is gone. Skip voting always takes at least 2 votes and half of the participants who are there, instead of numbers the host sets.
 - `/healthz` answers with JSON that names the running version (`{"status":"ok","version":"x.y.z"}`) instead of a plain `ok`.
 - The image runs as user `crowd-dj` (same UID 1000 as before, so `/data` needs no change), carries OCI labels and gets a start period for its health check. `deploy/compose.yaml` runs it hardened: read-only file system (state only in `/data`, scratch in `/tmp`), no capabilities, no gaining privileges.
 - crowd-dj asks Spotify only for what it needs. Signing in as a host only reads your profile; only the account that plays your sessions allows crowd-dj to read and control its playback, and nothing asks for playlists any more. Without a player, allow your own account to play once on **My account** (**Play through my account**); later sign-ins keep that by themselves. Accounts signed in before keep working as they are.
@@ -172,7 +167,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- A session's settings are asked when you start it, one question at a time like the steps before: anonymous or not, whether tracks may play again, skip voting and, with it, whether people skip their own tracks right away. They hold until the session ends, so everyone knows the rules from the start; the **Settings** page of a running session is gone. Skip voting always takes at least 2 votes and half of the participants who are there, instead of numbers the host sets.
 - A session now ends by itself after 30 minutes in which none of its tracks played and nobody had it open (before: nobody opened it). An open session page keeps it alive, instead of reloading every 5 minutes.
 - A track that played in a session can no longer be wished in it.
 

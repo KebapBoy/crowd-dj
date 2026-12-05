@@ -32,7 +32,7 @@ export type VoteResult = "ok" | "gone" | VoteBlock | "member"
  * is no different from the other participants. Profiles are free to make, so this keeps ones made
  * in a hurry to vote a track away from counting. It takes at least `SKIP_VOTES` votes and
  * `SKIP_PERCENT` of those who are there: who can vote and has the session open (`present`) or
- * voted. Never more than there are people to vote, and at least one.
+ * voted. Also when fewer are there to vote: one person alone never skips someone else's track.
  */
 export function createSkips({
     db,
@@ -107,7 +107,7 @@ export function createSkips({
         const share = Math.ceil((SKIP_PERCENT * there) / 100)
         return {
             count: voters.length,
-            needed: Math.max(1, Math.min(there, Math.max(SKIP_VOTES, share))),
+            needed: Math.max(SKIP_VOTES, share),
             mine: viewerId !== null && voters.includes(viewerId),
             blocked: (viewerId !== null && blocked.get(viewerId)) || null,
         }
