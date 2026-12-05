@@ -26,16 +26,18 @@
     let busy = $state(false)
 
     /** A session that comes first; their own, signed out, they sign in for here. */
-    const first = $derived(
-        data.elsewhere && (!data.elsewhere.own || data.elsewhere.signedIn) ? data.elsewhere : null,
-    )
+    const first = $derived(data.signedOut ? null : data.elsewhere)
 
     const steps = [m.host_signin_heading(), m.host_start_heading()]
     const current = $derived(["signin", "start"].indexOf(data.step))
     const touch = "h-11 w-full sm:h-9 sm:w-auto"
     const hostName = $derived(data.host?.displayName ?? data.host?.id ?? "")
     const signinText = $derived(
-        data.host ? m.host_signin_again({ name: hostName }) : m.host_signin_intro(),
+        data.signedOut && data.elsewhere
+            ? m.host_signin_session({ name: data.elsewhere.hostName })
+            : data.host
+              ? m.host_signin_again({ name: hostName })
+              : m.host_signin_intro(),
     )
 
     const named: SubmitFunction =

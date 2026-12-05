@@ -1,6 +1,5 @@
 <script lang="ts">
     import ListMinusIcon from "@lucide/svelte/icons/list-minus"
-    import LogInIcon from "@lucide/svelte/icons/log-in"
     import LogOutIcon from "@lucide/svelte/icons/log-out"
     import RefreshCwIcon from "@lucide/svelte/icons/refresh-cw"
     import SpeakerIcon from "@lucide/svelte/icons/speaker"
@@ -13,7 +12,6 @@
     import type { SubmitFunction } from "$app/forms"
     import { runAction } from "#lib/actions.ts"
     import AccountRow from "#lib/components/account-row.svelte"
-    import AllowlistNotice from "#lib/components/allowlist-notice.svelte"
     import BackToSession from "#lib/components/back-to-session.svelte"
     import InboxCreate from "#lib/components/inbox-create.svelte"
     import InboxSettings from "#lib/components/inbox-settings.svelte"
@@ -26,7 +24,6 @@
     import * as Card from "#lib/components/ui/card/index.js"
     import { Input } from "#lib/components/ui/input/index.js"
     import { Label } from "#lib/components/ui/label/index.js"
-    import { Separator } from "#lib/components/ui/separator/index.js"
     import { m } from "#lib/paraglide/messages.js"
     import type { TrackView } from "#lib/server/catalog.ts"
     import type { PageProps } from "./$types"
@@ -78,13 +75,6 @@
     </Button>
 {/snippet}
 
-{#snippet refusedAlert(text: string)}
-    <Alert.Root variant="destructive">
-        <TriangleAlertIcon />
-        <Alert.Description>{text}</Alert.Description>
-    </Alert.Root>
-{/snippet}
-
 <svelte:head>
     <title>{m.profile_title()} · {m.app_name()}</title>
 </svelte:head>
@@ -130,6 +120,12 @@
         </Card.Header>
         <Card.Content class="flex flex-col gap-3">
             {#if data.hosting}
+                {#if data.refused}
+                    <Alert.Root variant="destructive">
+                        <TriangleAlertIcon />
+                        <Alert.Description>{m.signin_refused()}</Alert.Description>
+                    </Alert.Root>
+                {/if}
                 <AccountRow account={data.hosting.account} />
                 {#if data.hosting.account.allowsPlayback}
                     <p class="flex items-center gap-2 text-sm">
@@ -214,20 +210,10 @@
                         {/if}
                     </form>
                 {/if}
-                {#if data.profile}
-                    <Separator class="my-1" />
-                {/if}
-                <h3 class="font-medium">{m.profile_signin_heading()}</h3>
-                <p class="text-sm text-muted-foreground">{m.profile_signin_intro()}</p>
-                {#if data.refused === "signin"}
-                    {@render refusedAlert(m.signin_refused())}
-                {:else}
-                    <AllowlistNotice />
-                {/if}
             {/if}
         </Card.Content>
-        <Card.Footer class="flex-col gap-2 sm:flex-row">
-            {#if data.hosting}
+        {#if data.hosting}
+            <Card.Footer class="flex-col gap-2 sm:flex-row">
                 <Button href={resolve("/auth/login")} variant="outline" class={touch}>
                     <RefreshCwIcon data-icon="inline-start" />
                     {m.renewal_action_host()}
@@ -238,13 +224,8 @@
                         {m.sign_out()}
                     </Button>
                 </form>
-            {:else}
-                <Button href={resolve("/auth/login")} class={touch}>
-                    <LogInIcon data-icon="inline-start" />
-                    {m.sign_in_spotify()}
-                </Button>
-            {/if}
-        </Card.Footer>
+            </Card.Footer>
+        {/if}
     </Card.Root>
 
     {#if data.hosting}

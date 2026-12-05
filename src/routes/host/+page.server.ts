@@ -17,15 +17,19 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     const host = locals.account
     const refused = url.searchParams.get("refused") === "signin"
     const hosting = host ? await sessions.openOfHost(host.id) : null
+    /** Another session the visitor is in, which they have to leave before hosting. */
+    const elsewhere = await currentSessionSummary(locals, hosting?.id)
+    // Their own session that another account plays, or none that is signed in: they sign in for it
+    const signedOut = !!elsewhere?.own && !elsewhere.signedIn
     // A running session is there to open, whatever plays it
-    const step = hosting || (host && readyToPlay(host)) ? "start" : "signin"
+    const step = !signedOut && (hosting || (host && readyToPlay(host))) ? "start" : "signin"
     return {
         step,
         host,
         /** The host's open session, if one runs. */
         hosting: hosting?.id ?? null,
-        /** Another session the visitor is in, which they have to leave before hosting. */
-        elsewhere: await currentSessionSummary(locals, hosting?.id),
+        elsewhere,
+        signedOut,
         refused,
     }
 }

@@ -37,7 +37,11 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
         // and "My profile" say so where the sign-in is; the other purposes use accounts on it
         if (cause instanceof SpotifyError && cause.status === 403) {
             if (purpose === "signin")
-                redirect(303, toHost ? "/host?refused=signin" : "/profile?refused=signin#spotify")
+                // "My profile" has the sign-in only for someone signed in
+                redirect(
+                    303,
+                    toHost || !host ? "/host?refused=signin" : "/profile?refused=signin#spotify",
+                )
             error(403, m.auth_not_allowlisted())
         }
         console.error("Spotify sign-in failed:", errorSummary(cause))

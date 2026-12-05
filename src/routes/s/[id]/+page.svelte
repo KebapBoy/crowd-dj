@@ -1,4 +1,5 @@
 <script lang="ts">
+    import LogInIcon from "@lucide/svelte/icons/log-in"
     import LogOutIcon from "@lucide/svelte/icons/log-out"
     import PlusIcon from "@lucide/svelte/icons/plus"
     import SettingsIcon from "@lucide/svelte/icons/settings"
@@ -230,6 +231,10 @@
                         {/if}
                         {#if data.isHostProfile && !data.isHost}
                             <p class="text-sm text-muted-foreground">{m.session_end_signin()}</p>
+                            <Button href={resolve("/host")} class="h-11 w-full sm:h-8">
+                                <LogInIcon data-icon="inline-start" />
+                                {m.sign_in_spotify()}
+                            </Button>
                         {:else if !hosts}
                             <Button
                                 variant="destructive"
