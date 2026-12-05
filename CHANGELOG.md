@@ -23,8 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- On phones, the buttons of a session (end, settings, participants, invite) sit beside its title as icons, instead of in a row of their own.
 - The host skips like everyone else: they can skip their own tracks when skip voting is on and allows it, and otherwise vote like the participants. Without skip voting nobody can skip, the host neither.
-- **Now playing** and **Up next** show whose turn it is the way the start page does: a person icon and the name, and for your own tracks your name highlighted in the accent color and marked "For you" (instead of "yours"). In anonymous sessions you still see your own name, and nobody else's.
+- **Now playing** and **Up next** show whose turn it is right after their heading ("Now playing for Tom"), the way the start page does: a person icon and the name, and for your own tracks your name highlighted in the accent color and marked "For you" (instead of "yours"). In anonymous sessions you still see your own name, and nobody else's.
 - Only the host sees where the session plays, and the session page no longer names the playing account under its title: since the host signs in with the account that plays, there is only one. The host finds the device in the heading of **Now playing** ("on Speaker") with **change** next to it, instead of a **Device** button at the top right.
 - The way back to the session is the same wide button at the top of **My profile**, the session's settings and the page for finding music.
 - The selected tab is in the accent color in light and dark mode, and so is "You" in the list of participants.

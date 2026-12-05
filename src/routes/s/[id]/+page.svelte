@@ -133,9 +133,12 @@
 </svelte:head>
 
 <div class="mx-auto flex max-w-2xl flex-col gap-4 sm:gap-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <h1 class="min-w-0 text-2xl font-semibold tracking-tight">{title}</h1>
-        <div class="flex flex-wrap gap-2 sm:shrink-0 sm:justify-end">
+    <div class="flex items-start justify-between gap-3">
+        <h1 class="min-w-0 flex-1 text-xl font-semibold tracking-tight break-words sm:text-2xl">
+            {title}
+        </h1>
+        <!-- Icons only on phones, so they fit beside the headline; they wrap rather than widen the page -->
+        <div class="flex max-w-[60%] shrink-0 flex-wrap justify-end gap-2 sm:max-w-none">
             {#if data.isHost}
                 <AlertDialog.Root bind:open={endOpen}>
                     <AlertDialog.Trigger
@@ -260,10 +263,10 @@
                 <Dialog.Trigger
                     variant="default"
                     aria-label={m.session_invite()}
-                    class="h-11 sm:h-8"
+                    class="size-11 sm:h-8 sm:w-auto"
                 >
                     <UserPlusIcon data-icon="inline-start" />
-                    {m.session_invite()}
+                    <span class="hidden sm:inline">{m.session_invite()}</span>
                 </Dialog.Trigger>
                 <Dialog.Content>
                     <Dialog.Header>

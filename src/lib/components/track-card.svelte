@@ -109,7 +109,8 @@
             <DiscIcon class={size === "lg" ? "size-10" : "size-5"} aria-hidden="true" />
         {/if}
     </div>
-    <div class="grid min-w-0 flex-1 gap-0.5">
+    <!-- Not a grid: its column would not get narrower than the longest word -->
+    <div class="flex min-w-0 flex-1 flex-col gap-0.5">
         <p class={cn("font-medium break-words", size === "lg" && "text-lg")}>{track.title}</p>
         <p class="text-sm break-words text-muted-foreground">
             {#each artistParts as part, i (i)}

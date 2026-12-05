@@ -100,7 +100,8 @@
     }
 </script>
 
-<!-- Whose turn it is, as on the start page: a person and their name; one's own in the accent color -->
+<!-- Whose turn it is, after a heading ("Now playing for Tom"): a person and their name as on the
+     start page, one's own highlighted in the accent color -->
 {#snippet whose(item: SessionTrack)}
     {#if item.mine || item.by}
         {@const label = item.mine ? m.playing_for_you() : m.playing_for({ name: item.by! })}
@@ -108,25 +109,31 @@
             role="img"
             aria-label={label}
             title={label}
-            class={cn(
-                "flex max-w-28 shrink-0 items-center gap-1.5 text-sm font-medium sm:max-w-44",
-                item.mine
-                    ? "rounded-full bg-primary/10 py-1 pr-2.5 pl-2 text-primary"
-                    : "text-muted-foreground",
-            )}
+            class="flex min-w-0 items-center gap-1.5 text-sm"
         >
-            <UserRoundIcon class="size-4 shrink-0" aria-hidden="true" />
-            {#if item.by}
-                <span class="truncate" aria-hidden="true">{item.by}</span>
-            {/if}
+            <span class="text-muted-foreground" aria-hidden="true">{m.playing_for_word()}</span>
+            <span
+                class={cn(
+                    "flex min-w-0 items-center gap-1 font-medium",
+                    item.mine
+                        ? "rounded-full bg-primary/10 py-0.5 pr-2 pl-1.5 text-primary"
+                        : "text-foreground",
+                )}
+                aria-hidden="true"
+            >
+                <UserRoundIcon class="size-4 shrink-0" />
+                {#if item.by}<span class="truncate">{item.by}</span>{/if}
+            </span>
         </span>
     {/if}
 {/snippet}
 
 <Card.Root>
     <Card.Header>
-        <div class="flex min-w-0 flex-wrap items-center gap-x-2">
+        <!-- One line where it fits: whose turn, and for the host where it plays -->
+        <div class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
             <Card.Title><h2>{m.playing_heading()}</h2></Card.Title>
+            {#if current}{@render whose(current)}{/if}
             <!-- Only the host sees where it plays, and changes it -->
             {#if isHost}
                 {#if playing.device}
@@ -188,9 +195,7 @@
         {/if}
 
         {#if current}
-            <TrackCard track={current.track} size="lg" browseIn={sessionId}>
-                {#snippet actions()}{@render whose(current)}{/snippet}
-            </TrackCard>
+            <TrackCard track={current.track} size="lg" browseIn={sessionId} />
             {#if current.durationMs > 0}
                 <div class="flex flex-col gap-1.5">
                     <Progress
@@ -251,11 +256,12 @@
         <Separator />
 
         <div class="flex flex-col gap-2">
-            <h3 class="text-sm font-medium">{m.next_heading()}</h3>
+            <div class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+                <h3 class="text-sm font-medium">{m.next_heading()}</h3>
+                {#if playing.next}{@render whose(playing.next)}{/if}
+            </div>
             {#if playing.next}
-                <TrackCard track={playing.next.track} showAlbum browseIn={sessionId}>
-                    {#snippet actions()}{@render whose(playing.next!)}{/snippet}
-                </TrackCard>
+                <TrackCard track={playing.next.track} showAlbum browseIn={sessionId} />
                 {#if !playing.next.queued}
                     <p class="text-xs text-muted-foreground">{m.next_may_change()}</p>
                 {/if}

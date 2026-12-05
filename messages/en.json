@@ -257,6 +257,7 @@
     "playing_heading": "Now playing",
     "playing_for": "For {name}",
     "playing_for_you": "For you",
+    "playing_for_word": "for",
     "playing_progress": "{position} of {duration}",
     "playing_paused_in_spotify": "Paused in Spotify",
     "playing_stopped": "The music has not started yet.",
