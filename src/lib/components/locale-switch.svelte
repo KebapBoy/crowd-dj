@@ -1,5 +1,7 @@
 <script lang="ts">
     import LanguagesIcon from "@lucide/svelte/icons/languages"
+    import { resolve } from "$app/paths"
+    import { page } from "$app/state"
     import { Button } from "#lib/components/ui/button/index.js"
     import { m } from "#lib/paraglide/messages.js"
     import { getLocale, locales, setLocale, type Locale } from "#lib/paraglide/runtime.js"
@@ -15,13 +17,26 @@
     const label = $derived(m.language_switch({ language: name(next, current) }))
 </script>
 
-<Button
-    variant="ghost"
-    class="h-11 gap-1.5 px-3 sm:h-9 sm:px-2.5"
-    aria-label={label}
-    title={label}
-    onclick={() => setLocale(next)}
+<!-- Before the page is hydrated, the form switches on the server; after, the page just reloads
+     (and keeps where it was scrolled to) -->
+<form
+    method="POST"
+    action={resolve("/locale")}
+    onsubmit={(event) => {
+        event.preventDefault()
+        setLocale(next)
+    }}
 >
-    <LanguagesIcon class="size-5 sm:size-4" />
-    <span class="text-xs font-semibold uppercase">{current}</span>
-</Button>
+    <input type="hidden" name="locale" value={next} />
+    <input type="hidden" name="to" value={page.url.pathname + page.url.search} />
+    <Button
+        type="submit"
+        variant="ghost"
+        class="h-11 gap-1.5 px-3 sm:h-9 sm:px-2.5"
+        aria-label={label}
+        title={label}
+    >
+        <LanguagesIcon class="size-5 sm:size-4" />
+        <span class="text-xs font-semibold uppercase">{current}</span>
+    </Button>
+</form>
