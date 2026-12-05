@@ -1,0 +1,1 @@
+ALTER TABLE `profile` ADD `session_defaults` text;

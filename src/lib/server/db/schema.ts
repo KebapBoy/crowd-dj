@@ -62,6 +62,11 @@ export const profile = sqliteTable("profile", {
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     /** Last use by a browser, to the day; a profile unused for long is deleted. */
     lastSeenAt: integer("last_seen_at", { mode: "timestamp_ms" }),
+    /**
+     * The settings the person saved for starting their sessions (JSON, a boolean per question), so
+     * hosting offers them first; null until they save some.
+     */
+    sessionDefaults: text("session_defaults", { mode: "json" }).$type<Record<string, unknown>>(),
 })
 
 /**

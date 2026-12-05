@@ -49,7 +49,11 @@ export function readSettings(values: {
         if (value !== "yes" && value !== "no") return { answers, next: question }
         answers[question] = value === "yes"
     }
-    return { answers, next: null, settings: { skipOwn: false, ...answers } as SessionSettings }
+    return {
+        answers,
+        next: null,
+        settings: { ...answers, skipOwn: answers.skipOwn ?? false } as SessionSettings,
+    }
 }
 
 export function createSessions({ db, now = () => new Date() }: { db: Database; now?: () => Date }) {
@@ -131,6 +135,32 @@ export function createSessions({ db, now = () => new Date() }: { db: Database; n
                 .onConflictDoNothing()
                 .returning()
             return row ?? (await openOfHost(hostId))!
+        },
+
+        /**
+         * The settings the profile saved for starting sessions, all answered; null without, or
+         * when they no longer answer every question.
+         */
+        async defaults(profileId: string): Promise<SessionSettings | null> {
+            const row = await db.query.profile.findFirst({
+                columns: { sessionDefaults: true },
+                where: eq(profile.id, profileId),
+            })
+            const stored = row?.sessionDefaults
+            if (!stored) return null
+            const read = readSettings({
+                get: (name) =>
+                    typeof stored[name] === "boolean" ? (stored[name] ? "yes" : "no") : null,
+            })
+            return read.next ? null : read.settings
+        },
+
+        /** Saves the settings as the profile's own for starting sessions. */
+        async saveDefaults(profileId: string, settings: SessionSettings) {
+            await db
+                .update(profile)
+                .set({ sessionDefaults: { ...settings } })
+                .where(eq(profile.id, profileId))
         },
 
         /** Records a sign of life, so the session does not end as idle. */

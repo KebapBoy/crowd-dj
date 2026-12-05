@@ -15,9 +15,11 @@ import type { Actions, PageServerLoad } from "./$types"
 /**
  * Hosting in steps: signing in with the Spotify account the music plays through, the visitor's own
  * or another one such as the speaker's (`signin`, also when the account that is signed in has to
- * sign in again to play), the session's settings one question at a time (named after the setting;
- * the answers so far are in the address, so each step is a link and nothing is stored before the
- * start), starting the session (`start`). The sign-in at Spotify comes back here (`?to=host`).
+ * sign in again to play), whether to use the settings the person saved (`saved`, only when they
+ * saved some), the session's settings one question at a time (named after the setting), starting
+ * the session (`start`). The answers so far are in the address (`saved=yes|no`, one `yes|no` per
+ * setting), so each step is a link and nothing is stored before the start. The sign-in at Spotify
+ * comes back here (`?to=host`).
  */
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     setHeaders({ "cache-control": "private, no-store" })
@@ -28,20 +30,31 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     const elsewhere = await currentSessionSummary(locals, hosting?.id)
     // Their own session that another account plays, or none that is signed in: they sign in for it
     const signedOut = !!elsewhere?.own && !elsewhere.signedIn
-    const { answers, next } = readSettings(url.searchParams)
+    const defaults = locals.profile ? await sessions.defaults(locals.profile.id) : null
+    const savedParam = url.searchParams.get("saved")
+    /** Whether the saved settings are used (`yes`), not (`no`), or not asked yet (null). */
+    const saved = defaults && (savedParam === "yes" || savedParam === "no") ? savedParam : null
+    const read = readSettings(url.searchParams)
+    const used = saved === "yes" ? defaults : null
+    const answers: Partial<SessionSettings> = used ?? read.answers
+    const next = used ? null : read.next
     // A running session is there to open, whatever plays it, with the settings it has
-    const step: "signin" | SettingsQuestion | "start" =
+    const step: "signin" | "saved" | SettingsQuestion | "start" =
         signedOut || !(hosting || (host && readyToPlay(host)))
             ? "signin"
             : hosting
               ? "start"
-              : (next ?? "start")
+              : defaults && !saved
+                ? "saved"
+                : (next ?? "start")
     return {
         step,
+        defaults,
+        saved,
         /** The answers given so far, in the order they were asked. */
         answers,
         /** The questions about the session's settings, as far as the answers tell. */
-        questions: settingsQuestions(answers),
+        questions: used ? [] : settingsQuestions(answers),
         host,
         /** The host's open session, if one runs. */
         hosting: hosting?.id ?? null,
@@ -53,9 +66,10 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
 
 /**
  * Starts the host's session with the settings answered in the steps (or opens the one that runs)
- * and joins it; not while in another session.
+ * and joins it; not while in another session. With `save`, a session that starts keeps its settings
+ * as the host's profile's own for the next time.
  */
-async function start(locals: App.Locals, settings: SessionSettings | null) {
+async function start(locals: App.Locals, settings: SessionSettings | null, save = false) {
     const host = locals.account
     if (!host) error(401, m.sign_in_required())
     // The session plays through the host's account: its sign-in has to work
@@ -78,14 +92,18 @@ async function start(locals: App.Locals, settings: SessionSettings | null) {
         if (!running) await sessions.end(session.id)
         return inAnother()
     }
-    if (!running && locals.profile) await sessions.claim(session.id, locals.profile.id)
+    if (!running && locals.profile) {
+        await sessions.claim(session.id, locals.profile.id)
+        if (save && settings) await sessions.saveDefaults(locals.profile.id, settings)
+    }
     redirect(303, `/s/${session.id}`)
 }
 
 export const actions: Actions = {
     start: async ({ locals, request }) => {
-        const read = readSettings(await request.formData())
-        return start(locals, read.next ? null : read.settings)
+        const form = await request.formData()
+        const read = readSettings(form)
+        return start(locals, read.next ? null : read.settings, form.has("saveDefaults"))
     },
     /** The name the host appears as in the session (a new profile, if the browser has none). */
     name: async ({ request, locals, cookies, getClientAddress }) => {

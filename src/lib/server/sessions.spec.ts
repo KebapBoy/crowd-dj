@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest"
+import { eq } from "drizzle-orm"
 import { migrateDatabase } from "./db/migrate"
 import { openDatabase, type Database } from "./db/open"
-import { spotifyAccount } from "./db/schema"
+import { profile as profileTable, spotifyAccount } from "./db/schema"
 import { createProfiles } from "./profiles"
 import { createSessions, IDLE_LIMIT_MS, readSettings } from "./sessions"
 
@@ -175,6 +176,35 @@ describe("sessions", () => {
             skipOwn: false,
         })
         expect(again).toMatchObject({ id, ...settings })
+    })
+})
+
+describe("saved settings", () => {
+    it("keeps a profile's settings for its next sessions", async () => {
+        const { profile } = await profiles.create("Alex")
+        expect(await sessions.defaults(profile.id)).toBeNull()
+        const settings = { anonymous: true, repeats: false, skipVoting: true, skipOwn: true }
+        await sessions.saveDefaults(profile.id, settings)
+        expect(await sessions.defaults(profile.id)).toEqual(settings)
+    })
+
+    it("offers none that no longer answer every question", async () => {
+        const { profile: alex } = await profiles.create("Alex")
+        await db
+            .update(profileTable)
+            .set({ sessionDefaults: { anonymous: true, repeats: "yes" } })
+            .where(eq(profileTable.id, alex.id))
+        expect(await sessions.defaults(alex.id)).toBeNull()
+        await db
+            .update(profileTable)
+            .set({ sessionDefaults: { anonymous: false, repeats: true, skipVoting: false } })
+            .where(eq(profileTable.id, alex.id))
+        expect(await sessions.defaults(alex.id)).toEqual({
+            anonymous: false,
+            repeats: true,
+            skipVoting: false,
+            skipOwn: false,
+        })
     })
 })
 
