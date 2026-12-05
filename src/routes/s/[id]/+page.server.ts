@@ -25,6 +25,7 @@ import {
     mayCreateProfile,
     memberSession,
     openSession,
+    sessionHostName,
 } from "#lib/server/guards.ts"
 import type { PlayerProblem, SkipResult } from "#lib/server/engine.ts"
 import { normalizeName } from "#lib/server/profiles.ts"
@@ -49,13 +50,12 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
         : null
     const member = membership === "member"
 
-    const host = await accounts.get(session.hostId)
     const isHost = locals.account?.id === session.hostId
     const profile = locals.profile
     return {
         session: {
             id: session.id,
-            hostName: accountName(host),
+            hostName: await sessionHostName(session),
             joinUrl: `${url.origin}/s/${session.id}`,
             origin: url.host,
             mode: session.mode,

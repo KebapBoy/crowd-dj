@@ -158,6 +158,17 @@ export async function catalogCall<T>(
 }
 
 /**
+ * The name the pages give a session ("Session of …"): the host's profile name, or the name of the
+ * account that plays when the host has no profile in it.
+ */
+export async function sessionHostName(session: { id: string; hostId: string }) {
+    return (
+        (await sessions.hostProfileName(session.id)) ??
+        accountName(await accounts.get(session.hostId))
+    )
+}
+
+/**
  * The open session the visitor is in, other than `except`: the one their profile is in, or else
  * the one they host, which they cannot leave, only end. While there is one, they can neither join
  * nor host another.
@@ -172,7 +183,7 @@ export async function currentSession(locals: App.Locals, except?: string) {
     const signedIn = current.hostId === locals.account?.id
     return {
         id: current.id,
-        hostName: accountName(await accounts.get(current.hostId)),
+        hostName: await sessionHostName(current),
         /** Whether the visitor hosts it, and whether they are signed in to end it. */
         own: signedIn || (!!locals.profile && current.hostProfileId === locals.profile.id),
         signedIn,

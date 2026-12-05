@@ -349,6 +349,16 @@ export function createSessions({ db, now = () => new Date() }: { db: Database; n
             return row ?? null
         },
 
+        /** The name of the profile the host started the session with, if there is one. */
+        async hostProfileName(sessionId: string): Promise<string | null> {
+            const [row] = await db
+                .select({ name: profile.name })
+                .from(session)
+                .innerJoin(profile, eq(profile.id, session.hostProfileId))
+                .where(eq(session.id, sessionId))
+            return row?.name ?? null
+        },
+
         /** Everyone in the session, in the order they came. */
         async members(sessionId: string): Promise<{ id: string; name: string }[]> {
             return db

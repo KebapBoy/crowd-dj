@@ -152,6 +152,18 @@ describe("sessions", () => {
         expect(await sessions.leave(id, sam.profile.id)).toBe(true)
     })
 
+    it("names the host by the profile the session started with", async () => {
+        const { id } = await sessions.start("host")
+        const alex = await profiles.create("Alex")
+        expect(await sessions.hostProfileName(id)).toBeNull()
+        await sessions.join(id, alex.profile.id)
+        await sessions.claim(id, alex.profile.id)
+        expect(await sessions.hostProfileName(id)).toBe("Alex")
+        await profiles.rename(alex.profile.id, "Alexandra")
+        expect(await sessions.hostProfileName(id)).toBe("Alexandra")
+        expect(await sessions.hostProfileName("unknown")).toBeNull()
+    })
+
     it("stores settings and keeps the vote thresholds while voting is off", async () => {
         const { id } = await sessions.start("host")
         const parsed = parseSettings(
