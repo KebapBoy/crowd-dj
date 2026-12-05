@@ -378,7 +378,6 @@
     "profile_spotify_taken": "Another profile is linked to this Spotify profile already. If it is yours, unlink it there first.",
     "profile_spotify_other_device": "Your Spotify account is linked to the profile of the device you signed in with first, so what you add to inboxes lands in that pool. Sign out there to link it here.",
     "session_settings_heading": "Session settings",
-    "session_settings_back": "Back to the session",
     "hero_title": "Everyone picks the music.",
     "hero_text": "Everyone brings their favourite tracks, {app} plays them in turns through one speaker. Nobody takes over the playlist.",
     "demo_person_1": "Ana",

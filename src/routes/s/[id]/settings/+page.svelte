@@ -1,12 +1,10 @@
 <script lang="ts">
-    import ArrowLeftIcon from "@lucide/svelte/icons/arrow-left"
     import CheckIcon from "@lucide/svelte/icons/check"
     import CircleAlertIcon from "@lucide/svelte/icons/circle-alert"
     import LoaderIcon from "@lucide/svelte/icons/loader-circle"
     import { invalidateAll } from "$app/navigation"
-    import { resolve } from "$app/paths"
+    import BackToSession from "#lib/components/back-to-session.svelte"
     import SessionSettings, { type SaveStatus } from "#lib/components/session-settings.svelte"
-    import { Button } from "#lib/components/ui/button/index.js"
     import * as Card from "#lib/components/ui/card/index.js"
     import { m } from "#lib/paraglide/messages.js"
     import { cn } from "#lib/utils.ts"
@@ -36,14 +34,7 @@
     <div
         class="sticky top-[calc(var(--spacing)*14+1px)] z-30 -mx-4 flex items-center justify-between gap-3 bg-background/90 px-4 py-1 backdrop-blur sm:top-[calc(var(--spacing)*12+1px)]"
     >
-        <Button
-            variant="ghost"
-            href={resolve("/s/[id]", { id: data.session.id })}
-            class="h-11 sm:h-8"
-        >
-            <ArrowLeftIcon data-icon="inline-start" />
-            {m.session_settings_back()}
-        </Button>
+        <BackToSession session={data.session} class="w-auto min-w-0 shrink" />
         <p
             class={cn(
                 "flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground",

@@ -1,6 +1,6 @@
 import { fail } from "@sveltejs/kit"
 import { sessionChanged, sessions } from "#lib/server/app.ts"
-import { hostSession } from "#lib/server/guards.ts"
+import { hostSession, sessionHostName } from "#lib/server/guards.ts"
 import { parseSettings, type SettingsProblem } from "#lib/server/sessions.ts"
 import { m } from "#lib/paraglide/messages.js"
 import type { Actions, PageServerLoad } from "./$types"
@@ -9,7 +9,7 @@ import type { Actions, PageServerLoad } from "./$types"
 export const load: PageServerLoad = async ({ params, locals }) => {
     const session = await hostSession(params.id, locals)
     return {
-        session: { id: session.id },
+        session: { id: session.id, hostName: await sessionHostName(session) },
         settings: {
             mode: session.mode,
             anonymous: session.anonymous,

@@ -378,7 +378,6 @@
     "profile_spotify_taken": "Ein anderes Profil ist schon mit diesem Spotify-Profil verknüpft. Wenn es deins ist, löse die Verknüpfung dort zuerst.",
     "profile_spotify_other_device": "Dein Spotify-Account ist mit dem Profil des Geräts verknüpft, mit dem du dich zuerst angemeldet hast, deshalb landet, was du in Inboxen legst, in diesem Pool. Melde dich dort ab, um ihn hier zu verknüpfen.",
     "session_settings_heading": "Session-Einstellungen",
-    "session_settings_back": "Zurück zur Session",
     "hero_title": "Alle bestimmen die Musik.",
     "hero_text": "Alle bringen ihre Lieblingssongs ein, {app} spielt sie reihum über einen Lautsprecher. Keiner kapert die Playlist.",
     "demo_person_1": "Ana",

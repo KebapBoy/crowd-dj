@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The way back to the session on the settings page looks and reads like the one on **My profile**.
 - The selected tab is in the accent color in light and dark mode, and so is "You" in the list of participants.
 - A session is named after its host's profile name ("Session of Alex"), not after the Spotify account that plays, which may be another one such as the one at the speaker. The session's title, the buttons back to it and the session summary all use it.
 - The language is switched with one click on the code in the header (EN or DE) instead of a menu.
