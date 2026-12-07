@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-07
+
 ### Fixed
 
 - The image runs on Node 26.13.1, which fixes a high-severity vulnerability in 26.13.0, and no longer contains npm and corepack, which the app does not need to run and whose bundled `tar` a security scan reports.
