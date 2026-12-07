@@ -1,0 +1,37 @@
+# Docker Sandbox for crowd-dj (experimental; see dev-kit's README, "Docker Sandboxes"). Template:
+# the host uses its copy in ~/.config/dev-kit/crowd-dj/sbx/, which no sandbox mounts. Create the
+# sandbox there with: sbx env create
+# The code lives only in the sandbox (no workspace mount): sbx-setup clones the public repository
+# over HTTPS, so the sandbox can fetch but not push; push from the host (dev-kit-host push).
+schemaVersion: "1"
+name: crowd-dj
+agent: claude
+args:
+    devKit:
+        default: git+https://github.com/KebapBoy/dev-kit.git?ref=v1.2.0#dir=sbx/dev-kit
+        description: The dev-kit kit (a release of dev-kit, or a local checkout's sbx/dev-kit)
+kits:
+    - ${{ env.args.devKit }}
+    - ./crowd-dj
+# VS Code with the Svelte, TypeScript and ESLint servers (about 5 GB), several Claude Code
+# sessions and "just check" at the same time need about 16 GB: the sandbox has no swap, and 6 GB
+# and 10 GB ran out. Other sizes of your host go into ~/.sbxenv.yaml.
+sandboxOptions:
+    memory: 16g
+ports:
+    # just serve: the dev server at http://127.0.0.1:5173 on the host
+    - sandbox: 5173
+      host: 5173
+lifecycle:
+    postCreate:
+        # What the project needs: npm packages, the plugins that Paraglide loads
+        # (project.inlang/settings.json) and the Spotify API
+        - name: network
+          command: >-
+              sbx policy allow network --sandbox crowd-dj
+              registry.npmjs.org:443,cdn.jsdelivr.net:443,accounts.spotify.com:443,api.spotify.com:443
+        # Network, Claude Code's files and git identity from the host; clone; detached
+        - name: setup
+          command: >-
+              "$HOME/.config/dev-kit/bin/dev-kit-host" sbx-setup crowd-dj
+              git@github.com:KebapBoy/crowd-dj.git

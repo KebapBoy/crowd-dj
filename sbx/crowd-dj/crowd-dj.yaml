@@ -1,0 +1,27 @@
+# syntax=docker/sandbox-kit:3
+# crowd-dj as a mixin for Docker Sandboxes (experimental): Node 26 with npm (crowd-dj.dockerfile).
+# The network the project needs is allowed by sbxenv.yaml (lifecycle), so that the host's copy
+# decides it; the allow lists of the kits apply as well (sbx policy ls, source kit).
+schemaVersion: "3"
+displayName: crowd-dj
+description: Node 26 and npm for crowd-dj, the version of its Dockerfile.
+sourceUrl: https://github.com/KebapBoy/crowd-dj
+
+kind: mixin
+version: "1.0.1"
+provides: ["node@26.13.1"]
+
+capabilities:
+    - type: com.docker.sandbox/agent-context@1
+      optional: true
+      config: &agent-context
+          content: |
+              # crowd-dj
+
+              The repository is cloned to `~/workspace/crowd-dj`; its AGENTS.md says how to work
+              on it. Node 26 and npm are in `/usr/local/bin`. The dev server (`just serve`) is
+              published to the host as http://127.0.0.1:5173.
+
+    - type: com.docker.sandbox/agent-context@2
+      optional: true
+      config: *agent-context
