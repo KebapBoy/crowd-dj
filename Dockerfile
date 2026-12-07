@@ -1,7 +1,7 @@
 # crowd-dj as a container (see README, "Setting it up"). Stage "dev" is the devcontainer, the last
 # stage "app" the image that runs the app (the default target). Mount a volume at /data for the
 # database.
-FROM node:26.13.0-trixie-slim AS base
+FROM node:26.13.1-trixie-slim AS base
 ENV NPM_CONFIG_UPDATE_NOTIFIER=false NPM_CONFIG_FUND=false
 
 # The production build: adapter-node bundles the devDependencies into build/; the dependencies (the
@@ -32,6 +32,11 @@ RUN usermod --login crowd-dj --home /nonexistent node \
     && groupmod --new-name crowd-dj node \
     && mkdir /data \
     && chown crowd-dj:crowd-dj /data
+
+# The app needs neither npm nor corepack at run time (CMD is node); leaving them out also leaves out
+# the packages bundled in npm (tar, …), which the app does not use but a scan would report
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 WORKDIR /app
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
