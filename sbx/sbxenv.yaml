@@ -25,11 +25,12 @@ ports:
 lifecycle:
     postCreate:
         # What the project needs: npm packages, the plugins that Paraglide loads
-        # (project.inlang/settings.json) and the Spotify API
+        # (project.inlang/settings.json), the Spotify API, and Spotify's developer docs, terms and
+        # policy (with llms.txt and the OpenAPI spec of each tier) and developer forum
         - name: network
           command: >-
               sbx policy allow network --sandbox crowd-dj
-              registry.npmjs.org:443,cdn.jsdelivr.net:443,accounts.spotify.com:443,api.spotify.com:443
+              registry.npmjs.org:443,cdn.jsdelivr.net:443,accounts.spotify.com:443,api.spotify.com:443,developer.spotify.com:443,community.spotify.com:443
         # Network, Claude Code's files and git identity from the host; clone; detached
         - name: setup
           command: >-
