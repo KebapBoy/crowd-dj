@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Looking up tracks (pasted links, keeping cached tracks current) asks Spotify for up to 100 at once again, since Spotify brought back its batch lookups, and an inbox is read in pages of 100.
+- The README and the concept follow Spotify's new tiers and terms: crowd-dj runs on the Personal tier (formerly development mode), for personal, non-commercial use, not for businesses; whoever runs an installation needs a privacy policy and terms of use for its users.
+
+### Removed
+
+- The tools for browser assistants (WebMCP): Spotify's Developer Policy, in force from 7 January 2027, forbids AI agents and assistants and feeding Spotify content into AI models.
+
+### Fixed
+
+- When the Spotify quota of the installation is used up, crowd-dj waits as long as Spotify asks (it can be hours) instead of trying again after an hour at most, and the session and the search say so instead of "Spotify is busy".
+
 ## [1.0.1] - 2026-12-07
 
 ### Fixed
