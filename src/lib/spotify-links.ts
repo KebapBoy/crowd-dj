@@ -1,7 +1,7 @@
 /** Spotify links and URIs in pasted text; used by the browser and the server. */
 
-/** The page of a track, album or artist in Spotify. */
-export const spotifyUrl = (kind: "track" | "album" | "artist", id: string) =>
+/** The page of a track, album, artist or playlist in Spotify. */
+export const spotifyUrl = (kind: "track" | "album" | "artist" | "playlist", id: string) =>
     `https://open.spotify.com/${kind}/${id}`
 
 /** Most track links taken from one paste. */
@@ -27,4 +27,28 @@ export function parseAlbumId(text: string): string | null {
     const pattern =
         /(?:open\.spotify\.com\/(?:intl-[a-z-]+\/)?album\/|spotify:album:)([0-9A-Za-z]{22})/i
     return pattern.exec(text)?.[1] ?? null
+}
+
+/**
+ * The ID of the playlist in a link as the Spotify apps copy it (`https://open.spotify.com/playlist/…`,
+ * also with a locale like `intl-de/` or `?si=…`) or in a URI (`spotify:playlist:…`), on its own
+ * (surrounding whitespace is fine); null for anything else.
+ */
+export function parsePlaylistId(text: unknown): string | null {
+    if (typeof text !== "string") return null
+    const value = text.trim()
+    const uri = /^spotify:playlist:([0-9A-Za-z]{22})$/.exec(value)
+    if (uri) return uri[1]
+    let url: URL
+    try {
+        url = new URL(value)
+    } catch {
+        return null
+    }
+    if (url.protocol !== "https:" || url.hostname !== "open.spotify.com") return null
+    return (
+        /^\/(?:intl-[a-z]{2}(?:-[A-Za-z]{2})?\/)?playlist\/([0-9A-Za-z]{22})\/?$/.exec(
+            url.pathname,
+        )?.[1] ?? null
+    )
 }

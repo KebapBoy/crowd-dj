@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isSpotifyIdText, parseAlbumId, parseTrackIds } from "./spotify-links"
+import { isSpotifyIdText, parseAlbumId, parsePlaylistId, parseTrackIds } from "./spotify-links"
 
 const A = "AAAAAAAAAAAAAAAAAAAAA1"
 const B = "BBBBBBBBBBBBBBBBBBBBB2"
@@ -39,5 +39,19 @@ describe("isSpotifyIdText", () => {
         expect(isSpotifyIdText("../../auth/login")).toBe(false)
         expect(isSpotifyIdText("0123456789abcdefABCDEF/x")).toBe(false)
         expect(isSpotifyIdText("")).toBe(false)
+    })
+})
+
+describe("parsePlaylistId", () => {
+    it("takes playlist links and URIs, nothing else", () => {
+        expect(parsePlaylistId(` https://open.spotify.com/playlist/${A}?si=x `)).toBe(A)
+        expect(parsePlaylistId(`https://open.spotify.com/intl-de/playlist/${A}`)).toBe(A)
+        expect(parsePlaylistId(`spotify:playlist:${B}`)).toBe(B)
+        expect(parsePlaylistId(`https://open.spotify.com/album/${A}`)).toBeNull()
+        expect(parsePlaylistId(`http://open.spotify.com/playlist/${A}`)).toBeNull()
+        expect(parsePlaylistId(`https://example.com/playlist/${A}`)).toBeNull()
+        expect(parsePlaylistId(`https://open.spotify.com/playlist/${A}/x`)).toBeNull()
+        expect(parsePlaylistId(A)).toBeNull()
+        expect(parsePlaylistId(null)).toBeNull()
     })
 })

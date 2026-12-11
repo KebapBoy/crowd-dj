@@ -138,18 +138,23 @@ interface Page<T> {
 }
 interface PlaylistItemJson {
     added_at?: string | null
-    added_by?: { id?: string | null } | null
     /** Called `track` before February 2026; read both. */
     item?: TrackJson | null
     track?: TrackJson | null
 }
 
-/** A track in a playlist, with who added it and when. */
+/** A track in a playlist, with when it was added. */
 export interface PlaylistEntry {
     track: SpotifyTrack
-    /** Spotify user ID; null when Spotify does not say (very old playlists). */
-    addedBy: string | null
     addedAt: Date
+}
+
+/** What Spotify says of a playlist without its items. */
+export interface PlaylistInfo {
+    /** Its version: changes with every change of the items. */
+    snapshotId: string
+    name: string
+    coverUrl: string | null
 }
 
 /** Items of a playlist come in pages of at most 100. */
@@ -464,35 +469,36 @@ export function createSpotifyApi({
             await command("POST", accountId, "/me/player/next")
         },
 
-        /** Creates a private, collaborative playlist of the account; returns its ID. */
-        async createPlaylist(accountId: string, name: string, description: string) {
-            const path = "/me/playlists"
-            const response = await request("POST", accountId, path, {
-                name,
-                description,
-                public: false,
-                collaborative: true,
-            })
-            if (!response.ok) throw failed("POST", path, response)
-            const json = (await response.json()) as { id?: unknown }
-            if (typeof json.id !== "string" || !SPOTIFY_ID.test(json.id))
-                throw new SpotifyError("Spotify sent no playlist ID", 502)
-            return json.id
-        },
-
-        /** The playlist's current version; null when it does not exist (any more). */
-        async playlistSnapshot(accountId: string, playlistId: string): Promise<string | null> {
+        /**
+         * A playlist's version, name and cover, in one cheap request. Null when crowd-dj cannot read
+         * it: it does not exist (any more), or it is private (also the collaborative ones) or one of
+         * Spotify's own, which answer 403 or 404.
+         */
+        async playlist(accountId: string, playlistId: string): Promise<PlaylistInfo | null> {
             if (!SPOTIFY_ID.test(playlistId)) return null
-            const json = await get<{ snapshot_id?: string }>(
-                accountId,
-                `/playlists/${playlistId}?fields=snapshot_id`,
-            )
-            return json?.snapshot_id ?? null
+            const path = `/playlists/${playlistId}?fields=snapshot_id,name,images`
+            const response = await request("GET", accountId, path)
+            if ([400, 403, 404].includes(response.status)) {
+                await response.body?.cancel()
+                return null
+            }
+            if (!response.ok) throw failed("GET", path, response)
+            const json = (await response.json()) as {
+                snapshot_id?: string
+                name?: string
+                images?: ImageJson[]
+            }
+            if (!json.snapshot_id) return null
+            return {
+                snapshotId: json.snapshot_id,
+                name: json.name ?? "",
+                coverUrl: pickImage(json.images),
+            }
         },
 
         /**
-         * A page of a playlist's items: its tracks with who added them and when (episodes and local
-         * files left out). Null when the playlist does not exist (any more). crowd-dj calls it only for the inbox playlists it created.
+         * A page of a playlist's items: its tracks with when they were added (episodes and local
+         * files left out). Null when crowd-dj cannot read the playlist (see `playlist`).
          */
         async playlistItems(
             accountId: string,
@@ -504,17 +510,19 @@ export function createSpotifyApi({
                 limit: String(PLAYLIST_ITEMS_LIMIT),
                 offset: String(offset),
             })
-            const json = await get<Page<PlaylistItemJson>>(
-                accountId,
-                `/playlists/${playlistId}/items?${params}`,
-            )
-            if (!json) return null
+            const path = `/playlists/${playlistId}/items?${params}`
+            const response = await request("GET", accountId, path)
+            if ([400, 403, 404].includes(response.status)) {
+                await response.body?.cancel()
+                return null
+            }
+            if (!response.ok) throw failed("GET", path, response)
+            const json = (await response.json()) as Page<PlaylistItemJson>
             const items = json.items.flatMap((entry) => {
                 const track = toTrack(entry?.item ?? entry?.track ?? null)
                 if (!track) return []
-                const addedBy = entry?.added_by?.id || null
                 const addedAt = Date.parse(entry?.added_at ?? "")
-                return [{ track, addedBy, addedAt: new Date(Number.isNaN(addedAt) ? 0 : addedAt) }]
+                return [{ track, addedAt: new Date(Number.isNaN(addedAt) ? 0 : addedAt) }]
             })
             return { items, next: json.next ? offset + PLAYLIST_ITEMS_LIMIT : null }
         },

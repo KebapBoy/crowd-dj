@@ -5,10 +5,10 @@ import { tokenKey } from "./crypto"
 import { db } from "./db"
 import { createEngine } from "./engine"
 import { createEvents } from "./events"
-import { createInboxes } from "./inboxes"
 import { createJoinCodes } from "./join-codes"
 import { createPicker } from "./picker"
 import { createPlayingView } from "./playing"
+import { createPlaylists } from "./playlists"
 import { createPools } from "./pools"
 import { createProfiles } from "./profiles"
 import { createRateLimit } from "./rate-limit"
@@ -91,23 +91,17 @@ export function sessionChanged(sessionId: string) {
     engine.poke(sessionId)
 }
 
-/** Inbox playlists of the hosts, whose tracks land in the pools of the people who added them. */
-export const inboxes = createInboxes({ db, api: spotify, catalog })
-
 /** The pools of these profiles changed: every open session they are in may play differently. */
 export async function poolsChanged(profileIds: Iterable<string>) {
     for (const id of await sessions.openWith([...profileIds])) sessionChanged(id)
 }
 
-/** Looks at the inboxes of hosts with an open session and tells the sessions what changed. */
-export async function syncInboxes() {
-    const result = await inboxes.syncOpen()
-    await poolsChanged(result.profiles)
-    // A host's inbox is gone: the pages of their open session stop showing it
-    for (const hostId of result.hosts) {
-        const session = await sessions.openOfHost(hostId)
-        if (session) events.publish(session.id)
-    }
+/** The public playlists people linked, mirrored into their pools. */
+export const playlists = createPlaylists({ db, api: spotify, catalog, pools })
+
+/** Looks at the linked playlists of everyone in an open session and tells their sessions. */
+export async function syncPlaylists() {
+    await poolsChanged(await playlists.syncOpen())
 }
 
 /** Deletes data that is not needed any more, and keeps what comes from Spotify current. */

@@ -11,19 +11,22 @@
     /**
      * Wish a track in the session (press again to take the wish back) or add it to (or remove it
      * from) the pool. The wish is the call to action: filled, on the far right. A track that cannot
-     * be wished again stays visible but disabled and says why, as a tooltip and, because a tap
-     * opens none, as a toast.
+     * be wished again, or taken out of the pool because it is in the linked playlist, stays visible
+     * but disabled and says why, as a tooltip and, because a tap opens none, as a toast.
      */
     let {
         id,
         title,
         inPool,
+        inPlaylist = false,
         wish,
         path,
     }: {
         id: string
         title: string
         inPool: boolean
+        /** In the linked playlist: stays in the pool until it is removed there. */
+        inPlaylist?: boolean
         /** This person's wish of the track in this session: open, or played already. */
         wish: { id: string; played: boolean } | null
         /** The session page whose form actions are used. */
@@ -78,7 +81,9 @@
             class="size-11 shrink-0 sm:size-9"
             aria-label={inPool ? m.pool_remove_track({ title }) : m.pool_add_track({ title })}
             aria-pressed={inPool}
-            disabled={busy}
+            disabled={busy || inPlaylist}
+            focusableWhenDisabled
+            ondisabledpress={() => inPlaylist && toast.info(m.pool_in_playlist_hint())}
             onclick={() =>
                 inPool
                     ? run("unpool", { track: id }, m.pool_removed())
@@ -91,7 +96,7 @@
             {/if}
         </Tooltip.Trigger>
         <Tooltip.Content>
-            {inPool ? m.pool_remove() : m.pool_add()}
+            {inPlaylist ? m.pool_in_playlist_hint() : inPool ? m.pool_remove() : m.pool_add()}
         </Tooltip.Content>
     </Tooltip.Root>
 {/snippet}

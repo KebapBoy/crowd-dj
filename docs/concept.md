@@ -22,23 +22,23 @@ These shape every decision below. Sources at the end.
 - **Playback control needs Premium** on the controlled account.
 - **Spotify's queue can only be appended to**, never reordered, cleared or edited.
   → crowd-dj keeps **its own queue** and hands Spotify only the next track, shortly before the current one ends.
-- **Playlists:** Spotify returns the items of playlists the account can open (public, own or collaborative ones).
-  → crowd-dj reads only the [inbox playlists](#inbox-playlists) it created; other playlists get in by pasting their track links.
+- **Playlists:** Spotify returns the items of playlists the account can open: public playlists of anyone. Private playlists, collaborative ones (always private) and Spotify's own stay closed to others.
+  → crowd-dj reads the **public playlist** a participant [linked](#the-linked-playlist) and mirrors it into their pool; no playlist permission is asked.
 - **Removed endpoints** (February 2026): among them batch lookups (`GET /tracks?ids=`), user profiles and playlists of others, an artist's top tracks, browse. December 2026 brought the batch lookups back. crowd-dj caches tracks and looks missing ones up in batches (each item still counts against the quota); search returns at most 10 results per request.
 - **Refresh tokens expire 6 months** after the original sign-in. **Quota is shared** by all apps of a developer account. After a 429 crowd-dj leaves Spotify alone for as long as it asks; when the quota is used up, that is until Spotify allows calls again, and the pages say so.
 - **Developer Policy:** no re-streaming to several listeners, so the music is heard only from the device that plays it; show cover art and metadata with anything that plays; every track, album and artist shown links back to Spotify, with Spotify's icon as the mark of where it comes from; artwork stays whole with slightly rounded corners, and titles and names are shown in full; no "Spotify" in the app's name; personal, non-commercial use only, so no playback for businesses or in public (bars, shops, restaurants); no AI agents or assistants as part of the app, and no Spotify content fed into AI models.
 
 ## Roles
 
-| Role        | Signs in with Spotify           | What they do                                                                                                          |
-| ----------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Host        | Yes (Premium, on the allowlist) | Signs in with the account that plays their sessions; starts sessions; manages their sign-in and inbox on "My profile" |
-| Participant | No                              | Profile per browser (a name and a cookie); a personal link moves the profile to another device                        |
+| Role        | Signs in with Spotify           | What they do                                                                                                |
+| ----------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Host        | Yes (Premium, on the allowlist) | Signs in with the account that plays their sessions; starts sessions; manages their sign-in on "My profile" |
+| Participant | No                              | Profile per browser (a name and a cookie); a personal link moves the profile to another device              |
 
 - **Who may host:** everyone Spotify lets sign in. The allowlist is the access control; crowd-dj has no admin of its own.
 - **One account per host:** the account a host signs in with is the one that plays, so there is one sign-in and one set of permissions. To keep the music out of their own listening history, a host signs in with another account, such as the one at the speaker or a place in a Family plan; their profile keeps its own name, so it does not matter whose account plays. Everyone who signs in with the same account is the same host.
-- **Scopes:** crowd-dj asks only for what it uses. Signing in allows reading and controlling playback, since the account plays; once it holds an inbox, it allows managing playlists too. Since Spotify replaces an account's scopes at every authorization, each one asks for everything the account uses.
-- **Profiles:** a participant picks a name once. A host who signs in without a profile gets one named after the Spotify account, which they can rename like anyone; a profile they had keeps its name. A session is named after the profile its host started it with (the name follows a rename), or after the Spotify account when there is none. A profile can be linked to a Spotify user (from a pasted profile link, or by signing in), so tracks that user adds to an inbox land in its pool; the first profile to claim a user keeps it, unless a sign-in proves otherwise.
+- **Scopes:** crowd-dj asks only for what it uses: reading and controlling playback, since the account plays. Public playlists need no scope, only a token, so reading them uses the sign-in of the host of the session.
+- **Profiles:** a participant picks a name once. A host who signs in without a profile gets one named after the Spotify account, which they can rename like anyone; a profile they had keeps its name. A session is named after the profile its host started it with (the name follows a rename), or after the Spotify account when there is none. A profile has no Spotify identity: it only may link a public playlist.
 
 ## Pools and wishes
 
@@ -46,13 +46,19 @@ These shape every decision below. Sources at the end.
 
 Every participant has one **pool**. It belongs to the profile, not to a session, so it is filled once and plays in every later session. It is ordered by **when a track was added**, newest first, which is how it is shown; adding a track again makes it the newest. Every track in it can be picked, however large it grows: what someone does not want to hear any more, they take out.
 
-An **album** can be added as a whole. The pool remembers that, only to show it as one entry; for everything else its tracks are pool tracks like any other, each picked on its own. Adding the album again makes it the newest, all of it; adding one of its tracks on its own (or an inbox bringing it in as added later) makes that track the newest and takes it out of the album. The album's name, cover and artists are taken from its cached tracks, so nothing more from Spotify is kept.
+An **album** can be added as a whole. The pool remembers that, only to show it as one entry; for everything else its tracks are pool tracks like any other, each picked on its own. Adding the album again makes it the newest, all of it; adding one of its tracks on its own makes that track the newest and takes it out of the album. The album's name, cover and artists are taken from its cached tracks, so nothing more from Spotify is kept.
 
-### Inbox playlists
+### The linked playlist
 
-An **inbox** is a collaborative playlist that crowd-dj created in the host's account, one per host for all their sessions. People join it once as collaborators and add tracks in the Spotify app, from anywhere.
+A profile may link **one public Spotify playlist**. **The pool mirrors it and is extended by hand:** every track of the playlist is in the pool, and what is added by hand (search, links, albums, a wish) is in it too. A pool item remembers whether it was added by hand; a track in the playlist and by hand is in the pool as long as either holds. A table of what the playlist held when it was last read (`playlist_item`) tells which pool tracks belong to it.
 
-**The inbox is an entrance to the pool, not a mirror.** Every minute, while the host has an open session, crowd-dj checks whether the playlist changed, reads the new items and puts each into the pool of the profile linked to whoever added it, exactly once. After that the two are independent: crowd-dj never changes the playlist. A pool marks the tracks that came from an inbox while they are still in it, and lists what the linked Spotify user added that has not come in yet, only from inboxes of hosts whose sessions the profile has been in: a link is not proven, so it must not reveal what someone adds to other hosts' inboxes.
+- **Why public:** Spotify lets an account read the items of playlists it can open, which for others' playlists means public ones. Collaborative playlists are always private, so crowd-dj does not keep a collaborative playlist in the host's account: everyone links a playlist of their own, and no one needs to join anything or give crowd-dj a permission.
+- **Whose token, and when:** a profile has no Spotify sign-in, so a playlist is read with the token of the host of the open session the profile is in, and only while it is in one (not after leaving it). That keeps the calls to the shared quota bounded by sessions, not by profiles. What changed meanwhile comes in when the profile joins its next session, and at once when it links a playlist while in one.
+- **How:** every minute, one cheap request per such profile returns the playlist's `snapshot_id` (with name and cover); only when that changed are all items read (pages of 100, at most 2000) and the mirror made equal: new tracks come in as added when Spotify says (a track already in the pool by hand keeps its place), tracks gone leave. A track leaves the pool the way a person takes it out, so its open wish goes with it, unless it was also added by hand.
+- **No removing in crowd-dj:** the playlist would bring a removed track back, so tracks that are in it cannot be taken out of the pool here; they are removed in Spotify. They are picked and wished like any pool track, so the picker knows nothing of the playlist.
+- **Display:** the playlist's tracks in the pool are one entry under its name and cover, like an album, at the position of its newest track; a track in it is not shown on its own or with its album.
+- **Unreadable:** when Spotify answers 403 or 404 (private now, deleted, one of Spotify's own), the link stays and the profile is told. The last state read stays, so a temporary error or a playlist made private by mistake does not empty a pool; a later successful read shows what is gone. Other failures change nothing and are tried again. Unlinking takes out the tracks that are not also by hand.
+- **Content from Spotify** (name, cover) is kept only while the playlist is linked, and cleared after 30 days without a look, like the tracks it holds (`retention.ts`).
 
 ### Wishes
 
@@ -106,11 +112,12 @@ Play, skip and resume check the player first and go to the queued track by skipp
 - **Server modules** get their dependencies passed in and are wired once in `app.ts`, so tests use an in-memory database and a fake Spotify API. Spotify is reached only through `spotify/api.ts` and `spotify/oauth.ts`.
 - **Live updates** (`events.ts`): every session page holds a server-sent events connection and reloads its data on `change`; changes close together are sent once.
 - **"Now playing" and "up next"** (`playing.ts`): the current track from the engine's last look, the next one from the picker (or the one already queued).
+- **Linked playlists** (`playlists.ts`): linking, the minute's look at the playlists of people in open sessions, the mirror.
 - **Catalog** (`catalog.ts`): search, albums, artists and pasted links through the host's token. Tracks are cached in the database, search results and albums for a few minutes.
 - **Keeping data** (`retention.ts`): a profile can be deleted by its person, and goes by itself after a year without a browser using it; a host account goes a year after the last sign-in. Spotify does not allow keeping its content indefinitely. 30 days after a session ended, its wishes, plays and votes are deleted; after 30 days, cached tracks nothing uses are deleted, and used ones are looked up again, a few a minute and only while a session is open, since the quota is shared. A track Spotify repeatedly does not know any more leaves the pools.
 - **Rate limits:** calls to Spotify that participants cause are limited per minute per participant, session, host and instance, so nobody uses up the quota the hosts share; after a 429 every call waits for `Retry-After`. New profiles are limited per client address.
 - **Secrets:** stored Spotify tokens are encrypted with `APP_SECRET`; cookies hold random tokens, the database only their hashes.
-- **Data model:** `spotify_account` (hosts, encrypted tokens), `login`, `profile` (with the saved settings), `session` (anonymity, repeating tracks, skip settings, playback state), `session_member`, `track` (cache), `pool_item`, `wish`, `play`, `skip_vote`, `inbox`, `inbox_item`, `setting`. Invariants are unique indexes, and checks that races could break happen in one statement.
+- **Data model:** `spotify_account` (hosts, encrypted tokens), `login`, `profile` (with the saved settings), `session` (anonymity, repeating tracks, skip settings, playback state), `session_member`, `track` (cache), `pool_item` (with whether it was added by hand), `playlist` (one per profile), `playlist_item`, `wish`, `play`, `skip_vote`, `setting`. Invariants are unique indexes, and checks that races could break happen in one statement.
 - **UI:** controls are ui-sdk components styled like shadcn-svelte.
 - **Languages:** English and German (Paraglide); the browser's language or the one picked in the app.
 

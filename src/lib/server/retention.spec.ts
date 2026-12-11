@@ -1,7 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { migrateDatabase } from "./db/migrate"
 import { openDatabase, type Database } from "./db/open"
-import { play, poolItem, profile, skipVote, spotifyAccount, track, wish } from "./db/schema"
+import {
+    play,
+    playlist,
+    playlistItem,
+    poolItem,
+    profile,
+    skipVote,
+    spotifyAccount,
+    track,
+    wish,
+} from "./db/schema"
 import { createProfiles } from "./profiles"
 import { createRetention, KEEP_MS, UNUSED_MS, REFRESH_PER_ROUND, TRACK_MISSES } from "./retention"
 import { createSessions } from "./sessions"
@@ -126,9 +136,8 @@ describe("profiles", () => {
 })
 
 describe("host accounts", () => {
-    it("go a year after the last sign-in with their links, unless a session is open", async () => {
+    it("go a year after the last sign-in, unless a session is open", async () => {
         const profiles = createProfiles({ db, now: () => now })
-        await profiles.linkSpotify(profileId, "host")
         const { id } = await sessions.start("host")
         later(UNUSED_MS + 1000)
         await profiles.seen(profileId)
@@ -137,7 +146,32 @@ describe("host accounts", () => {
         await sessions.end(id)
         await retention().expire()
         expect(await db.select().from(spotifyAccount)).toEqual([])
-        expect(await db.select().from(profile)).toMatchObject([{ spotifyUserId: null }])
+    })
+})
+
+describe("linked playlists", () => {
+    it("keep the tracks used, and lose name and cover that nobody looked at for a while", async () => {
+        await addTrack("song")
+        await db.insert(playlist).values({
+            profileId,
+            playlistId: "list",
+            name: "Road trip",
+            coverUrl: "https://i.example.com/cover",
+            snapshotId: "v1",
+            syncedAt: now,
+            linkedAt: now,
+        })
+        await db.insert(playlistItem).values({ profileId, trackId: "song", addedAt: now })
+        later(KEEP_MS - 1000)
+        await retention().expire()
+        expect(await db.select().from(playlist)).toMatchObject([{ name: "Road trip" }])
+        later(KEEP_MS + 1000)
+        await retention().expire()
+        // The next look reads it again, so the snapshot goes too
+        expect(await db.select().from(playlist)).toMatchObject([
+            { playlistId: "list", name: null, coverUrl: null, snapshotId: null },
+        ])
+        expect(await tracks()).toEqual(["song"])
     })
 })
 
@@ -191,6 +225,18 @@ describe("looking tracks up again", () => {
         for (let miss = 1; miss < TRACK_MISSES; miss++) expect(await current.refresh()).toEqual([])
         expect(await db.select().from(poolItem)).toHaveLength(1)
         expect(await current.refresh()).toEqual([id])
+        expect(await db.select().from(poolItem)).toEqual([])
+    })
+
+    it("takes a track out of the mirror of a linked playlist too", async () => {
+        await pooled("gone")
+        await db.insert(playlistItem).values({ profileId, trackId: "gone", addedAt: start })
+        later(KEEP_MS + 1000)
+        await sessions.start("host")
+        lookup.mockImplementation(async (_, trackIds) => trackIds.map(() => null))
+        const current = retention()
+        for (let miss = 0; miss < TRACK_MISSES; miss++) await current.refresh()
+        expect(await db.select().from(playlistItem)).toEqual([])
         expect(await db.select().from(poolItem)).toEqual([])
     })
 })

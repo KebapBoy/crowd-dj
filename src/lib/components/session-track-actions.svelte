@@ -13,6 +13,7 @@
     id={track.id}
     title={track.title}
     inPool={states.poolIds.has(track.id)}
+    inPlaylist={states.playlistIds.has(track.id)}
     wish={states.wishes.get(track.id) ?? null}
     path={resolve("/s/[id]", { id: sessionId })}
 />

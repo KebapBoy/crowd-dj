@@ -5,7 +5,6 @@
     import SpeakerIcon from "@lucide/svelte/icons/speaker"
     import Trash2Icon from "@lucide/svelte/icons/trash-2"
     import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert"
-    import UnlinkIcon from "@lucide/svelte/icons/unlink"
     import { toast } from "#lib/components/ui/toast/index.js"
     import { enhance } from "$app/forms"
     import { resolve } from "$app/paths"
@@ -13,17 +12,14 @@
     import { runAction } from "#lib/actions.ts"
     import AccountRow from "#lib/components/account-row.svelte"
     import BackToSession from "#lib/components/back-to-session.svelte"
-    import InboxCreate from "#lib/components/inbox-create.svelte"
-    import InboxSettings from "#lib/components/inbox-settings.svelte"
     import NameForm from "#lib/components/name-form.svelte"
+    import PlaylistLink from "#lib/components/playlist-link.svelte"
     import PoolList from "#lib/components/pool-list.svelte"
     import ShareLink from "#lib/components/share-link.svelte"
     import * as Alert from "#lib/components/ui/alert/index.js"
     import * as AlertDialog from "#lib/components/ui/alert-dialog/index.js"
     import { Button } from "#lib/components/ui/button/index.js"
     import * as Card from "#lib/components/ui/card/index.js"
-    import { Input } from "#lib/components/ui/input/index.js"
-    import { Label } from "#lib/components/ui/label/index.js"
     import { m } from "#lib/paraglide/messages.js"
     import type { PoolAlbum } from "#lib/pool-groups.ts"
     import type { TrackView } from "#lib/server/catalog.ts"
@@ -132,15 +128,12 @@
         </Card.Content>
     </Card.Root>
 
-    <Card.Root id="spotify" class={anchor}>
-        <Card.Header>
-            <Card.Title><h2>{m.profile_spotify_heading()}</h2></Card.Title>
-            {#if !data.hosting}
-                <Card.Description>{m.profile_spotify_intro()}</Card.Description>
-            {/if}
-        </Card.Header>
-        <Card.Content class="flex flex-col gap-3">
-            {#if data.hosting}
+    {#if data.hosting}
+        <Card.Root id="spotify" class={anchor}>
+            <Card.Header>
+                <Card.Title><h2>{m.profile_spotify_heading()}</h2></Card.Title>
+            </Card.Header>
+            <Card.Content class="flex flex-col gap-3">
                 {#if data.refused}
                     <Alert.Root variant="destructive">
                         <TriangleAlertIcon />
@@ -159,81 +152,9 @@
                         {m.account_playback_missing()}
                     </p>
                 {/if}
-                {#if data.profile}
-                    <p class="text-sm">
-                        {data.profile.spotifyUserId
-                            ? m.profile_spotify_from_account()
-                            : m.profile_spotify_other_device()}
-                    </p>
-                {/if}
                 <p class="text-sm text-muted-foreground">{m.account_renew_hint()}</p>
                 <p class="text-sm text-muted-foreground">{m.account_switch_hint()}</p>
-            {:else}
-                {#if data.profile?.spotifyUserId}
-                    <p class="text-sm">
-                        {m.profile_spotify_linked({ user: data.profile.spotifyUserId })}
-                    </p>
-                    <form
-                        method="POST"
-                        action="?/unlinkSpotify"
-                        use:enhance={() =>
-                            async ({ result, update }) => {
-                                if (result.type === "success")
-                                    toast.success(m.profile_spotify_unlinked())
-                                else toast.error(m.action_failed())
-                                await update()
-                            }}
-                    >
-                        <Button type="submit" variant="outline" class={touch}>
-                            <UnlinkIcon data-icon="inline-start" />
-                            {m.profile_spotify_unlink()}
-                        </Button>
-                    </form>
-                {:else if data.profile}
-                    <form
-                        method="POST"
-                        action="?/linkSpotify"
-                        class="flex flex-col gap-2"
-                        use:enhance={() =>
-                            async ({ result, update }) => {
-                                if (result.type === "success")
-                                    toast.success(m.profile_spotify_saved())
-                                else if (
-                                    result.type === "failure" &&
-                                    typeof result.data?.error === "string"
-                                )
-                                    toast.error(result.data.error)
-                                else if (result.type !== "failure") toast.error(m.action_failed())
-                                await update({ reset: false })
-                            }}
-                    >
-                        <Label for="profile-spotify">{m.profile_spotify_label()}</Label>
-                        <p class="text-sm text-muted-foreground">{m.profile_spotify_steps()}</p>
-                        <div class="flex flex-col gap-2 sm:flex-row">
-                            <Input
-                                id="profile-spotify"
-                                name="spotify"
-                                inputmode="url"
-                                required
-                                placeholder="https://open.spotify.com/user/…"
-                                aria-invalid={form?.spotifyInvalid || undefined}
-                                aria-describedby={form?.spotifyInvalid
-                                    ? "profile-spotify-error"
-                                    : undefined}
-                                class="h-11 sm:h-8"
-                            />
-                            <Button type="submit" class="h-11 sm:h-8">{m.save()}</Button>
-                        </div>
-                        {#if form?.spotifyInvalid}
-                            <p id="profile-spotify-error" class="text-sm text-destructive">
-                                {m.profile_spotify_invalid()}
-                            </p>
-                        {/if}
-                    </form>
-                {/if}
-            {/if}
-        </Card.Content>
-        {#if data.hosting}
+            </Card.Content>
             <Card.Footer class="flex-col gap-2 sm:flex-row">
                 <Button href={resolve("/auth/login")} variant="outline" class={touch}>
                     <RefreshCwIcon data-icon="inline-start" />
@@ -246,23 +167,6 @@
                     </Button>
                 </form>
             </Card.Footer>
-        {/if}
-    </Card.Root>
-
-    {#if data.hosting}
-        {@const { hosting } = data}
-        <Card.Root id="inbox" class={anchor}>
-            <Card.Header>
-                <Card.Title><h2>{m.inbox_heading()}</h2></Card.Title>
-                <Card.Description>{m.inbox_intro()}</Card.Description>
-            </Card.Header>
-            <Card.Content class="flex flex-col gap-3">
-                {#if hosting.inbox}
-                    <InboxSettings inbox={hosting.inbox} allowed={hosting.account.allowsInbox} />
-                {:else}
-                    <InboxCreate allowed={hosting.account.allowsInbox} />
-                {/if}
-            </Card.Content>
         </Card.Root>
     {/if}
 
@@ -284,10 +188,11 @@
                 <Card.Title><h2>{m.pool_heading({ count: data.pool.length })}</h2></Card.Title>
                 <Card.Description>{m.profile_pool_intro()}</Card.Description>
             </Card.Header>
-            <Card.Content>
+            <Card.Content class="flex flex-col gap-4">
+                <PlaylistLink playlist={data.playlist} />
                 <PoolList
                     pool={data.pool}
-                    waiting={data.poolWaiting}
+                    playlist={data.playlist}
                     trackActions={removeButton}
                     albumActions={removeAlbumButton}
                 />

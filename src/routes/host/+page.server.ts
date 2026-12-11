@@ -1,7 +1,7 @@
 import { error, fail, redirect } from "@sveltejs/kit"
 import { readyToPlay } from "#lib/server/accounts.ts"
 import { profiles, sessions, setProfileCookie } from "#lib/server/app.ts"
-import { currentSessionSummary, mayCreateProfile } from "#lib/server/guards.ts"
+import { currentSessionSummary, mayCreateProfile, syncPlaylistNow } from "#lib/server/guards.ts"
 import { normalizeName } from "#lib/server/profiles.ts"
 import {
     readSettings,
@@ -96,6 +96,8 @@ async function start(locals: App.Locals, settings: SessionSettings | null, save 
         await sessions.claim(session.id, locals.profile.id)
         if (save && settings) await sessions.saveDefaults(locals.profile.id, settings)
     }
+    // The host's own playlist is read from now on: look at it right away
+    if (locals.profile) await syncPlaylistNow(locals.profile.id)
     redirect(303, `/s/${session.id}`)
 }
 

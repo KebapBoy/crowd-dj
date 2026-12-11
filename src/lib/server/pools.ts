@@ -1,13 +1,16 @@
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm"
 import { trackView, type TrackView } from "./catalog"
 import type { Database } from "./db/open"
-import { inboxItem, poolItem, track, wish } from "./db/schema"
+import { poolItem, track, wish } from "./db/schema"
 
 export interface PoolEntry {
     track: TrackView
     addedAt: Date
-    /** Whether it came from an inbox playlist and is still in it, as added by this person. */
-    inInbox: boolean
+    /**
+     * Whether it is in the person's linked playlist: the pool shows it with the playlist, and it
+     * leaves the pool only through the playlist, not here.
+     */
+    inPlaylist: boolean
     /** The album it was added with as a whole, which the pool shows as one entry; else null. */
     albumId: string | null
 }
@@ -16,7 +19,8 @@ export function createPools({ db, now = () => new Date() }: { db: Database; now?
     /**
      * Puts tracks into the pool as the newest, the first one newest of all, in one statement, so an
      * album never ends up half added. A track already in it counts as added again and belongs to
-     * the album it comes with now, or to none.
+     * the album it comes with now, or to none. Added by hand, it stays in the pool even when it
+     * leaves the linked playlist.
      */
     async function put(profileId: string, trackIds: string[], albumId: string | null) {
         const ids = [...new Set(trackIds)]
@@ -30,12 +34,52 @@ export function createPools({ db, now = () => new Date() }: { db: Database; now?
                     trackId,
                     addedAt: new Date(at - i),
                     albumId,
+                    manual: true,
                 })),
             )
             .onConflictDoUpdate({
                 target: [poolItem.profileId, poolItem.trackId],
-                set: { addedAt: sql`excluded.added_at`, albumId: sql`excluded.album_id` },
+                set: {
+                    addedAt: sql`excluded.added_at`,
+                    albumId: sql`excluded.album_id`,
+                    manual: true,
+                },
             })
+    }
+
+    /**
+     * Takes tracks out of the pool, with their open wishes, since a wish is a mark on a track of
+     * the pool. With `byHand`, tracks of the linked playlist stay: they leave with the playlist.
+     */
+    async function drop(profileId: string, trackIds: string[], byHand: boolean) {
+        if (trackIds.length === 0) return
+        // One batch, so a track is never left in the pool without its wish, or the other way round
+        const free = (column: unknown) =>
+            byHand
+                ? sql`not exists (select 1 from playlist_item i
+                    where i.profile_id = ${profileId} and i.track_id = ${column})`
+                : sql`1`
+        await db.batch([
+            db
+                .delete(wish)
+                .where(
+                    and(
+                        eq(wish.profileId, profileId),
+                        inArray(wish.trackId, trackIds),
+                        isNull(wish.playedAt),
+                        free(sql.raw("wish.track_id")),
+                    ),
+                ),
+            db
+                .delete(poolItem)
+                .where(
+                    and(
+                        eq(poolItem.profileId, profileId),
+                        inArray(poolItem.trackId, trackIds),
+                        free(sql.raw("pool_item.track_id")),
+                    ),
+                ),
+        ])
     }
 
     return {
@@ -58,27 +102,16 @@ export function createPools({ db, now = () => new Date() }: { db: Database; now?
         },
 
         /**
-         * Takes tracks out of the pool: one, or the ones an album entry shows. Their open wishes go
-         * too, since a wish is a mark on a track of the pool.
+         * Takes tracks out of the pool on the person's say: one, or the ones an album entry shows.
+         * Tracks of the linked playlist stay; they are removed in Spotify.
          */
-        async remove(profileId: string, trackIds: string[]) {
-            if (trackIds.length === 0) return
-            await db.batch([
-                db
-                    .delete(poolItem)
-                    .where(
-                        and(eq(poolItem.profileId, profileId), inArray(poolItem.trackId, trackIds)),
-                    ),
-                db
-                    .delete(wish)
-                    .where(
-                        and(
-                            eq(wish.profileId, profileId),
-                            inArray(wish.trackId, trackIds),
-                            isNull(wish.playedAt),
-                        ),
-                    ),
-            ])
+        remove(profileId: string, trackIds: string[]) {
+            return drop(profileId, trackIds, true)
+        },
+
+        /** Takes tracks out of the pool whatever they are (the linked playlist's sync does). */
+        removeAny(profileId: string, trackIds: string[]) {
+            return drop(profileId, trackIds, false)
         },
 
         /** The profile's pool, newest first. */
@@ -88,9 +121,9 @@ export function createPools({ db, now = () => new Date() }: { db: Database; now?
                     track,
                     addedAt: poolItem.addedAt,
                     albumId: poolItem.albumId,
-                    inInbox: sql<number>`exists (select 1 from ${inboxItem}
-                        where ${inboxItem.importedTo} = ${poolItem.profileId}
-                            and ${inboxItem.trackId} = ${poolItem.trackId})`,
+                    inPlaylist: sql<number>`exists (select 1 from playlist_item i
+                        where i.profile_id = ${poolItem.profileId}
+                            and i.track_id = ${poolItem.trackId})`,
                 })
                 .from(poolItem)
                 .innerJoin(track, eq(track.id, poolItem.trackId))
@@ -99,7 +132,7 @@ export function createPools({ db, now = () => new Date() }: { db: Database; now?
             return rows.map((row) => ({
                 track: trackView(row.track),
                 addedAt: row.addedAt,
-                inInbox: !!row.inInbox,
+                inPlaylist: !!row.inPlaylist,
                 albumId: row.albumId,
             }))
         },

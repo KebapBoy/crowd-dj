@@ -3,19 +3,17 @@ import { sequence } from "@sveltejs/kit/hooks"
 import {
     accounts,
     engine,
-    inboxes,
     LOGIN_COOKIE,
-    poolsChanged,
     PROFILE_COOKIE,
     profiles,
     refreshTracks,
     retention,
     sessions,
     setProfileCookie,
-    syncInboxes,
+    syncPlaylists,
 } from "#lib/server/app.ts"
-import { INBOX_SYNC_MS } from "#lib/server/inboxes.ts"
 import { mayCreateProfile } from "#lib/server/guards.ts"
+import { PLAYLIST_SYNC_MS } from "#lib/server/playlists.ts"
 import { spotifyProfileName } from "#lib/server/profiles.ts"
 import { db } from "#lib/server/db/index.ts"
 import { migrateDatabase } from "#lib/server/db/migrate.ts"
@@ -48,9 +46,9 @@ export const init: ServerInit = async () => {
     const idle = setInterval(() => {
         sessions.endIdle().catch((error) => console.error(errorSummary(error)))
     }, IDLE_CHECK_MS).unref()
-    const inbox = setInterval(() => {
-        syncInboxes().catch((error) => console.error(errorSummary(error)))
-    }, INBOX_SYNC_MS).unref()
+    const playlists = setInterval(() => {
+        syncPlaylists().catch((error) => console.error(errorSummary(error)))
+    }, PLAYLIST_SYNC_MS).unref()
     const expiry = setInterval(expire, EXPIRY_MS).unref()
     const refresh = setInterval(() => {
         refreshTracks().catch((error) => console.error(errorSummary(error)))
@@ -59,7 +57,7 @@ export const init: ServerInit = async () => {
         clearInterval(expiry)
         clearInterval(refresh)
         clearInterval(idle)
-        clearInterval(inbox)
+        clearInterval(playlists)
         await engine.shutdown()
     }
 }
@@ -98,32 +96,10 @@ const handleProfile: Handle = async ({ event, resolve }) => {
     locals.profile = token ? await profiles.forToken(token) : null
     if (token && !locals.profile) cookies.delete(PROFILE_COOKIE, { path: "/" })
     if (locals.profile) await profiles.seen(locals.profile.id)
-    if (locals.account) {
-        if (!locals.profile && mayCreateProfile(event.getClientAddress)) {
-            const created = await profiles.create(spotifyProfileName(locals.account))
-            setProfileCookie(cookies, created.token)
-            locals.profile = created.profile
-        }
-        // The sign-in proves who it is, until it expires: tracks the account adds to inboxes land
-        // in this pool, unless the profile of another device signed in to it has them already
-        const userId = locals.account.id
-        const until = locals.loginExpiresAt
-        const { profile } = locals
-        const vouched =
-            profile?.spotifyUserId === userId &&
-            !!profile.spotifyVerifiedUntil &&
-            !!until &&
-            profile.spotifyVerifiedUntil >= until
-        if (
-            profile &&
-            until &&
-            !vouched &&
-            (await profiles.claimSpotify(profile.id, userId, until))
-        ) {
-            locals.profile = { ...profile, spotifyUserId: userId, spotifyVerifiedUntil: until }
-            if (profile.spotifyUserId !== userId)
-                await poolsChanged(await inboxes.importFor(userId))
-        }
+    if (locals.account && !locals.profile && mayCreateProfile(event.getClientAddress)) {
+        const created = await profiles.create(spotifyProfileName(locals.account))
+        setProfileCookie(cookies, created.token)
+        locals.profile = created.profile
     }
     return resolve(event)
 }

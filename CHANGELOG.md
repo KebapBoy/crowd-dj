@@ -7,13 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Link a public Spotify playlist** on **My profile** and under **Your pool** in a session (paste its link; change or unlink it any time). Your pool then mirrors it: while you are in an open session, crowd-dj looks at the playlist every minute and, when it changed, takes in new tracks (as added when you added them in Spotify) and takes out the ones you removed, with their open wishes. The playlist's tracks show in your pool as one entry under its name and cover, with a link to Spotify, and are removed in Spotify, not in crowd-dj. Tracks you added by hand stay. The playlist has to be public: Spotify lets others read only public playlists. If Spotify refuses to show it, the page says so and the pool keeps what it had.
+
 ### Changed
 
-- Looking up tracks (pasted links, keeping cached tracks current) asks Spotify for up to 100 at once again, since Spotify brought back its batch lookups, and an inbox is read in pages of 100.
+- Looking up tracks (pasted links, keeping cached tracks current) asks Spotify for up to 100 at once again, since Spotify brought back its batch lookups.
 - The README and the concept follow Spotify's new tiers and terms: crowd-dj runs on the Personal tier (formerly development mode), for personal, non-commercial use, not for businesses; whoever runs an installation needs a privacy policy and terms of use for its users.
 
 ### Removed
 
+- **The inbox playlists and linking Spotify profiles.** Spotify lets others read public playlists, so everyone links a playlist of their own instead of adding to a host's collaborative one; hosts no longer set up, share or ask Spotify for permissions to an inbox, and signing in asks for playback only. Existing inboxes and profile links are dropped on update (the playlists stay in your Spotify library): participants link their own public playlist.
 - The tools for browser assistants (WebMCP): Spotify's Developer Policy, in force from 7 January 2027, forbids AI agents and assistants and feeding Spotify content into AI models.
 
 ### Fixed

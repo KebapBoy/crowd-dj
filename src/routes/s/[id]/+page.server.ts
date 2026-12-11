@@ -4,8 +4,8 @@ import {
     catalog,
     engine,
     events,
-    inboxes,
     playing,
+    playlists,
     pools,
     profiles,
     sessionChanged,
@@ -21,11 +21,14 @@ import {
     currentSession,
     currentSessionSummary,
     hostSession,
+    linkPlaylist,
     mayChange,
     mayCreateProfile,
     memberSession,
     openSession,
     sessionHostName,
+    syncPlaylistNow,
+    unlinkPlaylist,
 } from "#lib/server/guards.ts"
 import type { PlayerProblem, SkipResult } from "#lib/server/engine.ts"
 import { normalizeName } from "#lib/server/profiles.ts"
@@ -87,12 +90,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
         memberCount: members.length,
         wishes: member && profile ? await wishes.list(session.id, profile.id) : [],
         pool: member && profile ? await pools.list(profile.id) : [],
-        /** Tracks the visitor added to an inbox that are not in their pool yet. */
-        poolWaiting: member && profile ? await inboxes.waiting(profile.id) : [],
-        /** The invitation to the host's inbox, which members add to in the Spotify app. */
-        inboxInvite: member ? ((await inboxes.ofHost(session.hostId))?.inviteUrl ?? null) : null,
-        /** Whether tracks the visitor adds to an inbox reach their pool. */
-        spotifyLinked: !!profile?.spotifyUserId,
+        /** The public playlist the visitor linked, which their pool mirrors. */
+        playlist: member && profile ? await playlists.of(profile.id) : null,
     }
 }
 
@@ -158,7 +157,11 @@ export const actions: Actions = {
             // Another request of the same profile may have joined a moment before
             if (!joined && (await sessions.membership(session.id, locals.profile.id)) !== "member")
                 return inAnother()
-            if (joined) sessionChanged(session.id)
+            if (joined) {
+                // Their playlist is read from now on: look at it right away
+                await syncPlaylistNow(locals.profile.id)
+                sessionChanged(session.id)
+            }
             return
         }
         const name = normalizeName((await request.formData()).get("name"))
@@ -303,7 +306,24 @@ export const actions: Actions = {
         sessionChanged(session.id)
         return { added: found.tracks.length }
     },
-    /** Takes tracks out of the pool: one, or the ones an album entry shows. */
+    /** Links the public playlist of a pasted link, which the pool then mirrors. */
+    linkPlaylist: async ({ params, request, locals }) => {
+        const { session, profile } = await memberSession(params.id, locals)
+        if (!mayChange(profile.id)) return fail(429, { error: m.session_too_many() })
+        if (!(await linkPlaylist(profile.id, (await request.formData()).get("playlist"))))
+            return fail(400, { playlistInvalid: true })
+        sessionChanged(session.id)
+    },
+    unlinkPlaylist: async ({ params, locals }) => {
+        const { session, profile } = await memberSession(params.id, locals)
+        if (!mayChange(profile.id)) return fail(429, { error: m.session_too_many() })
+        await unlinkPlaylist(profile.id)
+        sessionChanged(session.id)
+    },
+    /**
+     * Takes tracks out of the pool: one, or the ones an album entry shows. The ones of the linked
+     * playlist stay: they are removed in Spotify.
+     */
     unpool: async ({ params, request, locals }) => {
         const { session, profile } = await memberSession(params.id, locals)
         if (!mayChange(profile.id)) return fail(429, { error: m.session_too_many() })

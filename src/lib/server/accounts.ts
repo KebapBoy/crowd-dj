@@ -3,7 +3,6 @@ import { decrypt, encrypt, hashToken, randomToken } from "./crypto"
 import type { Database } from "./db/open"
 import { login, spotifyAccount, type SpotifyAccount } from "./db/schema"
 import {
-    allowsInbox,
     allowsPlayback,
     refreshAccessToken,
     SpotifyError,
@@ -30,8 +29,6 @@ export interface AccountView {
     imageUrl: string | null
     /** Whether the account allowed crowd-dj to read and control its playback. */
     allowsPlayback: boolean
-    /** Whether the account allowed crowd-dj to create, read and change its inbox playlists. */
-    allowsInbox: boolean
     tokenExpiresAt: Date
     tokenStatus: TokenStatus
 }
@@ -80,7 +77,6 @@ export function createAccounts({ db, key, client, now = () => new Date() }: Acco
             displayName: account.displayName,
             imageUrl: account.imageUrl,
             allowsPlayback: allowsPlayback(account.scope),
-            allowsInbox: allowsInbox(account.scope),
             tokenExpiresAt: tokenExpiresAt(account),
             tokenStatus: tokenStatus(account),
         }

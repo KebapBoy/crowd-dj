@@ -39,6 +39,8 @@ export function keepLive(sessionId: () => string, enabled: () => boolean) {
 /** What the buttons under a track need to know about the person in the session. */
 export interface TrackStates {
     readonly poolIds: Set<string>
+    /** The tracks of the pool that are in the linked playlist, which cannot be taken out here. */
+    readonly playlistIds: Set<string>
     /** The albums in the pool as a whole, each with the IDs of its tracks there. */
     readonly poolAlbums: Map<string, string[]>
     /**
@@ -53,17 +55,27 @@ export function trackStates(
     get: () => {
         repeats: boolean
         wishes: WishView[]
-        pool: Pick<PoolEntry, "track" | "albumId">[]
+        pool: Pick<PoolEntry, "track" | "albumId" | "inPlaylist">[]
     },
 ): TrackStates {
     // Rebuilt from the data at every change, never mutated: plain collections are enough
     // eslint-disable-next-line svelte/prefer-svelte-reactivity
     const poolIds = $derived(new Set(get().pool.map((entry) => entry.track.id)))
+    const playlistIds = $derived(
+        // eslint-disable-next-line svelte/prefer-svelte-reactivity
+        new Set(
+            get()
+                .pool.filter((entry) => entry.inPlaylist)
+                .map((entry) => entry.track.id),
+        ),
+    )
     const poolAlbums = $derived.by(() => {
         // eslint-disable-next-line svelte/prefer-svelte-reactivity
         const albums = new Map<string, string[]>()
-        for (const { albumId, track } of get().pool)
-            if (albumId) albums.set(albumId, [...(albums.get(albumId) ?? []), track.id])
+        // A track of the playlist is shown with the playlist, not with its album
+        for (const { albumId, track, inPlaylist } of get().pool)
+            if (albumId && !inPlaylist)
+                albums.set(albumId, [...(albums.get(albumId) ?? []), track.id])
         return albums
     })
     const wishes = $derived(
@@ -77,6 +89,9 @@ export function trackStates(
     return {
         get poolIds() {
             return poolIds
+        },
+        get playlistIds() {
+            return playlistIds
         },
         get poolAlbums() {
             return poolAlbums

@@ -48,17 +48,6 @@ export const profile = sqliteTable("profile", {
     id: text("id").primaryKey(),
     tokenHash: text("token_hash").notNull().unique(),
     name: text("name").notNull(),
-    /**
-     * The Spotify user the person said they are (their profile link), so tracks they add to an
-     * inbox playlist land in their pool. Set from the account for a browser signed in with Spotify.
-     */
-    spotifyUserId: text("spotify_user_id").unique(),
-    /**
-     * Set while a sign-in with that Spotify account vouches for `spotify_user_id` (rather than a
-     * pasted link): until the latest such sign-in of this profile's browser expires. Until then no
-     * other signed-in browser takes the user away.
-     */
-    spotifyVerifiedUntil: integer("spotify_verified_until", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     /** Last use by a browser, to the day; a profile unused for long is deleted. */
     lastSeenAt: integer("last_seen_at", { mode: "timestamp_ms" }),
@@ -182,6 +171,12 @@ export const poolItem = sqliteTable(
          * entry. Null for tracks added on their own. Adding the track on its own again clears it.
          */
         albumId: text("album_id"),
+        /**
+         * Whether the person added the track themselves (search, links, albums, a wish). Off, it is
+         * only there because it is in their linked playlist, and leaves with it; a track also added
+         * by hand stays.
+         */
+        manual: integer("manual", { mode: "boolean" }).notNull().default(true),
     },
     (table) => [
         primaryKey({ columns: [table.profileId, table.trackId] }),
@@ -266,58 +261,48 @@ export const skipVote = sqliteTable(
 )
 
 /**
- * A collaborative playlist that crowd-dj created as an inbox of a host, in the host's account:
- * tracks people add to it in the Spotify app land in their pools
- * (`inbox_item.added_by` matched with `profile.spotify_user_id`). A host has at most one, for
- * all their sessions.
+ * The public Spotify playlist a profile linked: crowd-dj mirrors it into the profile's pool while
+ * the profile is in an open session. At most one per profile. Its name and cover are Spotify
+ * content, kept only while the playlist is linked (and looked at, see `retention.ts`).
  */
-export const inbox = sqliteTable(
-    "inbox",
-    {
-        /** Spotify playlist ID */
-        id: text("id").primaryKey(),
-        hostId: text("host_id")
-            .notNull()
-            .references(() => spotifyAccount.id, { onDelete: "cascade" }),
-        /** The invitation to collaborate that the host made in the Spotify app; shown in sessions. */
-        inviteUrl: text("invite_url"),
-        /** The playlist's version when it was last read, so an unchanged one is not read again. */
-        snapshotId: text("snapshot_id"),
-        syncedAt: integer("synced_at", { mode: "timestamp_ms" }),
-        createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
-    },
-    (table) => [uniqueIndex("inbox_per_host").on(table.hostId)],
-)
+export const playlist = sqliteTable("playlist", {
+    profileId: text("profile_id")
+        .primaryKey()
+        .references(() => profile.id, { onDelete: "cascade" }),
+    /** Spotify playlist ID */
+    playlistId: text("playlist_id").notNull(),
+    name: text("name"),
+    coverUrl: text("cover_url"),
+    /** The playlist's version when it was last read, so an unchanged one is not read again. */
+    snapshotId: text("snapshot_id"),
+    /** When it was last looked at successfully. */
+    syncedAt: integer("synced_at", { mode: "timestamp_ms" }),
+    /**
+     * Set while Spotify does not let crowd-dj read it (private, deleted, not a playlist of a
+     * person); the last state read stays meanwhile.
+     */
+    unreadableAt: integer("unreadable_at", { mode: "timestamp_ms" }),
+    linkedAt: integer("linked_at", { mode: "timestamp_ms" }).notNull(),
+})
 
-/** What an inbox playlist held when it was last read: who added which track, and when. */
-export const inboxItem = sqliteTable(
-    "inbox_item",
+/** What a linked playlist held when it was last read; the pool mirrors it. */
+export const playlistItem = sqliteTable(
+    "playlist_item",
     {
-        inboxId: text("inbox_id")
+        profileId: text("profile_id")
             .notNull()
-            .references(() => inbox.id, { onDelete: "cascade" }),
+            .references(() => profile.id, { onDelete: "cascade" }),
         trackId: text("track_id")
             .notNull()
             .references(() => track.id),
-        /** The Spotify user who added it; empty when Spotify did not say (it is never imported). */
-        addedBy: text("added_by").notNull(),
+        /** When it was added to the playlist, as Spotify says. */
         addedAt: integer("added_at", { mode: "timestamp_ms" }).notNull(),
-        /**
-         * When it went into the pool of the profile linked to `added_by`; null while no profile is.
-         * It goes in once: taking it out of the pool later does not bring it back.
-         */
-        importedAt: integer("imported_at", { mode: "timestamp_ms" }),
-        /** The profile it went into; its pool marks the track as from the inbox. */
-        importedTo: text("imported_to").references(() => profile.id, { onDelete: "set null" }),
     },
-    (table) => [
-        primaryKey({ columns: [table.inboxId, table.trackId, table.addedBy] }),
-        index("inbox_item_added_by").on(table.addedBy),
-    ],
+    (table) => [primaryKey({ columns: [table.profileId, table.trackId] })],
 )
 
 export type Profile = typeof profile.$inferSelect
-export type Inbox = typeof inbox.$inferSelect
+export type Playlist = typeof playlist.$inferSelect
 export type Session = typeof session.$inferSelect
 export type Track = typeof track.$inferSelect
 export type Play = typeof play.$inferSelect

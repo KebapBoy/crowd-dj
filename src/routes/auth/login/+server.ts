@@ -1,4 +1,4 @@
-import { hostScopes, authReturn, startAuthorization } from "#lib/server/auth.ts"
+import { authReturn, startAuthorization } from "#lib/server/auth.ts"
 import type { RequestHandler } from "./$types"
 
 /**
@@ -6,7 +6,4 @@ import type { RequestHandler } from "./$types"
  * back to the steps of hosting.
  */
 export const GET: RequestHandler = ({ url, cookies }) =>
-    startAuthorization(url, cookies, "signin", {
-        scopes: hostScopes({ inbox: false }),
-        returnTo: authReturn(url),
-    })
+    startAuthorization(url, cookies, "signin", { returnTo: authReturn(url) })

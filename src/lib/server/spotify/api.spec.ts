@@ -314,37 +314,48 @@ describe("spotify api", () => {
         await expect(api.next("host")).rejects.toMatchObject({ status: 404 })
     })
 
-    it("creates a private collaborative playlist", async () => {
-        fetchMock.mockResolvedValue(json({ id: ID(7), snapshot_id: "v1" }, 201))
-        expect(await api.createPlaylist("host", "Inbox", "Add tracks")).toBe(ID(7))
-        const [url, init] = fetchMock.mock.calls[0]
-        expect(new URL(url).pathname).toBe("/v1/me/playlists")
-        expect(init.method).toBe("POST")
-        expect(JSON.parse(init.body)).toEqual({
-            name: "Inbox",
-            description: "Add tracks",
-            public: false,
-            collaborative: true,
+    it("reads a playlist's version, name and cover, and says when it cannot", async () => {
+        fetchMock.mockResolvedValueOnce(
+            json({
+                snapshot_id: "v1",
+                name: "Road trip",
+                images: [
+                    { url: "https://i.example.com/small", width: 64 },
+                    { url: "https://i.example.com/large", width: 300 },
+                ],
+            }),
+        )
+        expect(await api.playlist("host", ID(7))).toEqual({
+            snapshotId: "v1",
+            name: "Road trip",
+            coverUrl: "https://i.example.com/large",
         })
-        fetchMock.mockResolvedValue(json({ id: "../me" }, 201))
-        await expect(api.createPlaylist("host", "Inbox", "")).rejects.toThrow()
+        const url = new URL(fetchMock.mock.calls[0][0])
+        expect(url.pathname).toBe(`/v1/playlists/${ID(7)}`)
+        expect(url.searchParams.get("fields")).toBe("snapshot_id,name,images")
+        // Private, gone or Spotify's own: not readable; anything else is an error
+        for (const status of [403, 404])
+            fetchMock.mockResolvedValueOnce(json({ error: { status } }, status))
+        expect(await api.playlist("host", ID(7))).toBeNull()
+        expect(await api.playlist("host", ID(7))).toBeNull()
+        expect(await api.playlist("host", "not an id")).toBeNull()
+        fetchMock.mockResolvedValueOnce(json({ error: { status: 500 } }, 500))
+        await expect(api.playlist("host", ID(7))).rejects.toMatchObject({ status: 500 })
     })
 
-    it("reads a playlist's tracks with who added them, in pages", async () => {
+    it("reads a playlist's tracks with when they were added, in pages", async () => {
         fetchMock.mockResolvedValueOnce(
             json({
                 items: [
                     {
                         added_at: "2026-11-20T10:00:00Z",
-                        added_by: { id: "ana" },
                         item: trackJson(1),
                     },
                     // Before February 2026 the track was called `track`
-                    { added_at: null, added_by: { id: "ben" }, track: trackJson(2) },
-                    { added_at: "2026-11-20T10:00:00Z", added_by: null, item: trackJson(3) },
+                    { added_at: null, track: trackJson(2) },
+                    { added_at: "2026-11-20T10:00:00Z", item: trackJson(3) },
                     {
                         added_at: "2026-11-20T10:00:00Z",
-                        added_by: { id: "ana" },
                         item: { ...trackJson(4), is_local: true },
                     },
                     null,
@@ -358,23 +369,20 @@ describe("spotify api", () => {
             items: [
                 {
                     track: expect.objectContaining({ id: ID(1) }),
-                    addedBy: "ana",
                     addedAt: new Date("2026-11-20T10:00:00Z"),
                 },
                 {
                     track: expect.objectContaining({ id: ID(2) }),
-                    addedBy: "ben",
                     addedAt: new Date(0),
                 },
                 {
                     track: expect.objectContaining({ id: ID(3) }),
-                    addedBy: null,
                     addedAt: new Date("2026-11-20T10:00:00Z"),
                 },
             ],
             next: 100,
         })
-        fetchMock.mockResolvedValueOnce(json({ error: { status: 404 } }, 404))
+        fetchMock.mockResolvedValueOnce(json({ error: { status: 403 } }, 403))
         expect(await api.playlistItems("host", ID(7), 50)).toBeNull()
         expect(await api.playlistItems("host", "not an id")).toBeNull()
     })

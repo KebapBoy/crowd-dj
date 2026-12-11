@@ -9,12 +9,12 @@
     import { enhance } from "$app/forms"
     import { resolve } from "$app/paths"
     import AlbumPoolButton from "#lib/components/album-pool-button.svelte"
-    import InboxLinks from "#lib/components/inbox-links.svelte"
     import JoinCode from "#lib/components/join-code.svelte"
     import GuidedPage from "#lib/components/guided-page.svelte"
     import LeaveFirst from "#lib/components/leave-first.svelte"
     import Person from "#lib/components/person.svelte"
     import NowPlaying from "#lib/components/now-playing.svelte"
+    import PlaylistLink from "#lib/components/playlist-link.svelte"
     import PoolList from "#lib/components/pool-list.svelte"
     import SessionJoin from "#lib/components/session-join.svelte"
     import ShareLink from "#lib/components/share-link.svelte"
@@ -336,13 +336,12 @@
                     <section class="flex flex-col gap-3">
                         {@render heading(m.pool_heading({ count: data.pool.length }))}
                         {@render note(m.pool_intro())}
-                        {#if data.inboxInvite}
-                            <InboxLinks url={data.inboxInvite} linked={data.spotifyLinked} />
-                        {/if}
+                        <PlaylistLink playlist={data.playlist} />
                         <PoolList
                             pool={data.pool}
-                            waiting={data.poolWaiting}
+                            playlist={data.playlist}
                             {trackActions}
+                            playlistTrackActions={trackActions}
                             {albumActions}
                             browseIn={data.session.id}
                         />

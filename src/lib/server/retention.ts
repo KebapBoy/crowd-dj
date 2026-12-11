@@ -30,12 +30,12 @@ export function createRetention({
     now?: () => Date
 }) {
     const cutoff = () => now().getTime() - KEEP_MS
-    /** Something refers to the track: a pool, a wish, a play or an inbox. */
+    /** Something refers to the track: a pool, a linked playlist, a wish or a play. */
     const used = sql`(
         exists (select 1 from pool_item where pool_item.track_id = track.id)
         or exists (select 1 from wish where wish.track_id = track.id)
         or exists (select 1 from play where play.track_id = track.id)
-        or exists (select 1 from inbox_item where inbox_item.track_id = track.id)
+        or exists (select 1 from playlist_item where playlist_item.track_id = track.id)
     )`
     /** Lookups in a row that did not find a track. */
     const misses = new Map<string, number>()
@@ -46,7 +46,7 @@ export function createRetention({
     async function drop(trackId: string) {
         await db.batch([
             db.run(sql`delete from pool_item where track_id = ${trackId}`),
-            db.run(sql`delete from inbox_item where track_id = ${trackId}`),
+            db.run(sql`delete from playlist_item where track_id = ${trackId}`),
             db.run(sql`delete from wish where track_id = ${trackId} and played_at is null`),
             // What played keeps the row until the session's history goes
             db.update(track).set({ fetchedAt: now() }).where(eq(track.id, trackId)),
@@ -56,7 +56,8 @@ export function createRetention({
     return {
         /**
          * Deletes host accounts nobody signed in with for long (not while one has an open session),
-         * with their sessions and inboxes; profiles unused for long (not while they are in an open
+         * with their sessions; the names and covers of linked playlists nobody looked at for a
+         * while (the next look reads them again); profiles unused for long (not while they are in an open
          * session or host one); the wishes and plays (with their votes) of sessions that ended a while ago, then the tracks
          * nothing uses that have not been looked up for as long.
          */
@@ -69,11 +70,11 @@ export function createRetention({
                     select 1 from session s where s.host_id = a.id and s.ended_at is null
                 )`
             await db.batch([
-                // As when the host deletes the connection: no profile stays linked to it
-                db.run(sql`
-                    update profile set spotify_user_id = null, spotify_verified_until = null
-                    where spotify_user_id in (${accounts})`),
                 db.run(sql`delete from spotify_account where id in (${accounts})`),
+                // Spotify's content is not kept for long: the next look reads it again
+                db.run(sql`
+                    update playlist set name = null, cover_url = null, snapshot_id = null
+                    where coalesce(synced_at, linked_at) < ${cutoff()}`),
                 db.run(sql`
                     delete from profile
                     where coalesce(last_seen_at, created_at) < ${unused}

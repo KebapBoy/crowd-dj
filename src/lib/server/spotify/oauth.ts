@@ -8,20 +8,9 @@ const API = "https://api.spotify.com/v1"
 
 /**
  * What a host's account allows at its sign-in, since it plays the host's sessions: reading and
- * controlling its playback (`GET /me` and the catalog need no scope). It also asks for
- * `INBOX_SCOPES` once the host sets up an inbox.
+ * controlling its playback (`GET /me`, the catalog and public playlists need no scope).
  */
 export const PLAYBACK_SCOPES = ["user-read-playback-state", "user-modify-playback-state"] as const
-
-/**
- * What a host's account allows when the host sets up an inbox: creating a collaborative
- * playlist (Spotify asks for both modify scopes for that), reading its items and removing some.
- */
-export const INBOX_SCOPES = [
-    "playlist-read-private",
-    "playlist-modify-private",
-    "playlist-modify-public",
-] as const
 
 const grants = (scope: string, wanted: readonly string[]) => {
     const granted = new Set(scope.split(" "))
@@ -31,11 +20,6 @@ const grants = (scope: string, wanted: readonly string[]) => {
 /** Whether the scopes Spotify granted (space-separated) include every one of `PLAYBACK_SCOPES`. */
 export function allowsPlayback(scope: string): boolean {
     return grants(scope, PLAYBACK_SCOPES)
-}
-
-/** Whether the scopes Spotify granted (space-separated) include every one of `INBOX_SCOPES`. */
-export function allowsInbox(scope: string): boolean {
-    return grants(scope, INBOX_SCOPES)
 }
 
 export interface OAuthClient {

@@ -4,9 +4,9 @@ import {
     actionRateLimit,
     catalogRateLimit,
     codeRateLimit,
-    events,
-    inboxes,
     playing,
+    playlists,
+    poolsChanged,
     profileRateLimit,
     sessions,
 } from "./app"
@@ -16,6 +16,7 @@ import type { Charge } from "./catalog"
 import { SpotifyError } from "./spotify/oauth"
 import { m } from "#lib/paraglide/messages.js"
 import { accountName } from "#lib/playing-messages.ts"
+import { parsePlaylistId } from "#lib/spotify-links.ts"
 
 /** The open session of a link; an unknown or ended one is an error page. */
 export async function openSession(id: string) {
@@ -96,30 +97,47 @@ export function triedWrongCode(getClientAddress: () => string) {
 }
 
 /**
- * Creates the host's inbox in their Spotify account, in the visitor's language; failures turn into
- * errors with a text for them.
+ * Charges calls to Spotify that a participant causes against the limits per minute of the
+ * participant, the session, its host and the instance; false when one is used up.
  */
-export async function createInbox(hostId: string) {
-    const playlist = { name: m.inbox_playlist_name(), description: m.inbox_playlist_description() }
-    let created
-    try {
-        created = await inboxes.create(hostId, playlist)
-    } catch (caught) {
-        console.error(errorSummary(caught))
-        if (caught instanceof SpotifyError && caught.invalidGrant)
-            error(503, m.catalog_host_signin())
-        if (caught instanceof SpotifyError && caught.status === 403)
-            error(503, m.inbox_create_refused())
-        error(502, m.inbox_create_failed())
-    }
-    await hostChanged(hostId)
-    return created
+export function chargeCatalog(
+    session: { id: string; hostId: string },
+    profileId: string,
+    calls: number,
+): boolean {
+    return catalogRateLimit(
+        [`profile:${profileId}`, `session:${session.id}`, `host:${session.hostId}`, "all"],
+        calls,
+    )
 }
 
-/** The host's inbox changed: the pages of the host's open session show it. */
-export async function hostChanged(hostId: string) {
-    const session = await sessions.openOfHost(hostId)
-    if (session) events.publish(session.id)
+/**
+ * Looks at the profile's linked playlist right away while it is in an open session (the minute's
+ * round does otherwise), and tells its sessions when the pool or the playlist changed. Within the
+ * limits of calls to Spotify; left to the round when they are used up.
+ */
+export async function syncPlaylistNow(profileId: string) {
+    const current = await sessions.current(profileId)
+    if (!current || !chargeCatalog(current, profileId, 2)) return
+    if (await playlists.syncProfile(profileId)) await poolsChanged([profileId])
+}
+
+/**
+ * Links the playlist a person pasted (a link or URI) in place of the one they had, and reads it
+ * when they are in a session. False when the text is no playlist link.
+ */
+export async function linkPlaylist(profileId: string, value: unknown): Promise<boolean> {
+    const id = parsePlaylistId(value)
+    if (!id) return false
+    if (await playlists.link(profileId, id)) await poolsChanged([profileId])
+    await syncPlaylistNow(profileId)
+    return true
+}
+
+/** Unlinks the playlist; its tracks leave the pool, except those added by hand. */
+export async function unlinkPlaylist(profileId: string) {
+    await playlists.unlink(profileId)
+    await poolsChanged([profileId])
 }
 
 /**
@@ -133,13 +151,7 @@ export async function catalogCall<T>(
     call: (charge: Charge) => Promise<T>,
 ): Promise<T> {
     const charge: Charge = (calls) => {
-        const keys = [
-            `profile:${profileId}`,
-            `session:${session.id}`,
-            `host:${session.hostId}`,
-            "all",
-        ]
-        if (calls > 0 && !catalogRateLimit(keys, calls)) error(429, m.catalog_too_many())
+        if (calls > 0 && !chargeCatalog(session, profileId, calls)) error(429, m.catalog_too_many())
     }
     try {
         return await call(charge)
