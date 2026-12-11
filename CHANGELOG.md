@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-11
+
 ### Added
 
 - **Link a public Spotify playlist** on **My profile** and under **Your pool** in a session (paste its link; change or unlink it any time). Your pool then mirrors it: while you are in an open session, crowd-dj looks at the playlist every minute and, when it changed, takes in new tracks (as added when you added them in Spotify) and takes out the ones you removed, with their open wishes. The playlist's tracks show in your pool as one entry under its name and cover, with a link to Spotify, and are removed in Spotify, not in crowd-dj. Tracks you added by hand stay. The playlist has to be public: Spotify lets others read only public playlists. If Spotify refuses to show it, the page says so and the pool keeps what it had.
