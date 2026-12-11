@@ -150,7 +150,6 @@
                         aria-label={m.skip()}
                         class="size-11 sm:h-8 sm:w-auto"
                         disabled={busy}
-                        data-agent-confirm={m.agent_confirm_skip()}
                         onclick={() => skip(current.playId)}
                     >
                         <SkipForwardIcon data-icon="inline-start" />

@@ -111,7 +111,7 @@ Play, skip and resume check the player first and go to the queued track by skipp
 - **Rate limits:** calls to Spotify that participants cause are limited per minute per participant, session, host and instance, so nobody uses up the quota the hosts share; after a 429 every call waits for `Retry-After`. New profiles are limited per client address.
 - **Secrets:** stored Spotify tokens are encrypted with `APP_SECRET`; cookies hold random tokens, the database only their hashes.
 - **Data model:** `spotify_account` (hosts, encrypted tokens), `login`, `profile` (with the saved settings), `session` (anonymity, repeating tracks, skip settings, playback state), `session_member`, `track` (cache), `pool_item`, `wish`, `play`, `skip_vote`, `inbox`, `inbox_item`, `setting`. Invariants are unique indexes, and checks that races could break happen in one statement.
-- **UI and agents:** controls are ui-sdk components styled like shadcn-svelte. Through them, an assistant built into the browser (WebMCP, `agent.ts`) can act with the person's rights; steps that cannot be undone or affect others wait for the person's confirmation in the app.
+- **UI:** controls are ui-sdk components styled like shadcn-svelte.
 - **Languages:** English and German (Paraglide); the browser's language or the one picked in the app.
 
 ## Sources

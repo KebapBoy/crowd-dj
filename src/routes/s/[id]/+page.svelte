@@ -241,7 +241,6 @@
                             </AlertDialog.Cancel>
                             <Button
                                 type="submit"
-                                data-agent-confirm={m.agent_confirm_session_end()}
                                 variant="destructive"
                                 class="h-11 sm:h-8"
                                 disabled={busy}
@@ -282,7 +281,6 @@
                             <Button
                                 type="submit"
                                 variant="destructive"
-                                data-agent-confirm={m.agent_confirm_session_leave()}
                                 class="h-11 sm:h-8"
                                 disabled={busy}
                             >

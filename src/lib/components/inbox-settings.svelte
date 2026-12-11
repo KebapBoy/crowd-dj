@@ -88,9 +88,7 @@
         <Label for={fieldId}>{m.inbox_invite_label()}</Label>
         <p class="text-sm text-muted-foreground">{m.inbox_invite_steps()}</p>
         <div class="flex flex-col gap-2 sm:flex-row">
-            <!-- The invitation carries Spotify's token: an agent may fill it in, not read it -->
             <Input
-                data-agent-secret
                 id={fieldId}
                 name="invite"
                 type="url"
@@ -148,7 +146,6 @@
                         </AlertDialog.Cancel>
                         <Button
                             type="submit"
-                            data-agent-confirm={m.agent_confirm_inbox_forget()}
                             variant="destructive"
                             class="h-11 sm:h-8"
                             disabled={busy}

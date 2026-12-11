@@ -78,19 +78,10 @@
             }}
         >
             {#if needsName}
-                <NameForm
-                    invalid={invalidName}
-                    submit={m.session_join()}
-                    confirm={m.agent_confirm_session_join()}
-                />
+                <NameForm invalid={invalidName} submit={m.session_join()} />
                 <p class="text-sm text-muted-foreground">{m.join_other_device()}</p>
             {:else}
-                <Button
-                    type="submit"
-                    data-agent-confirm={m.agent_confirm_session_join()}
-                    class="h-11 w-full sm:h-8 sm:w-auto"
-                    disabled={busy}
-                >
+                <Button type="submit" class="h-11 w-full sm:h-8 sm:w-auto" disabled={busy}>
                     {left ? m.session_rejoin() : m.session_join()}
                 </Button>
             {/if}

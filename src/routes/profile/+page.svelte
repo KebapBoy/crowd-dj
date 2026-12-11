@@ -267,8 +267,7 @@
     {/if}
 
     {#if data.deviceLink}
-        <!-- The personal link is the profile's key: kept from agents in the browser -->
-        <Card.Root data-agent-hidden>
+        <Card.Root>
             <Card.Header>
                 <Card.Title><h2>{m.profile_devices_heading()}</h2></Card.Title>
                 <Card.Description>{m.profile_devices_intro()}</Card.Description>
@@ -332,7 +331,6 @@
                                     </AlertDialog.Cancel>
                                     <Button
                                         type="submit"
-                                        data-agent-confirm={m.agent_confirm_profile_delete()}
                                         variant="destructive"
                                         class="h-11 sm:h-8"
                                         disabled={busy}
@@ -378,7 +376,6 @@
                                 </AlertDialog.Cancel>
                                 <Button
                                     type="submit"
-                                    data-agent-confirm={m.agent_confirm_account_delete()}
                                     variant="destructive"
                                     class="h-11 sm:h-8"
                                     disabled={busy}

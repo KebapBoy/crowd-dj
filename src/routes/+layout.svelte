@@ -7,7 +7,6 @@
     import { resolve } from "$app/paths"
     import { page } from "$app/state"
     import favicon from "#lib/assets/favicon.svg"
-    import AgentBridge from "#lib/components/agent-bridge.svelte"
     import LocaleSwitch from "#lib/components/locale-switch.svelte"
     import RenewalBanner from "#lib/components/renewal-banner.svelte"
     import ThemeToggle from "#lib/components/theme-toggle.svelte"
@@ -32,7 +31,6 @@
 <!-- The dark class is set before the first paint by the script in app.html -->
 <ModeWatcher disableHeadScriptInjection />
 <Toaster />
-<AgentBridge />
 
 <header class="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
     <div class="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:h-12">

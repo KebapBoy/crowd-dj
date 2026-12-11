@@ -6,21 +6,18 @@
     import { m } from "#lib/paraglide/messages.js"
 
     /**
-     * The fields for a participant's name, inside a form of the page; `confirm` is the sentence a
-     * browser agent has the person confirm before submitting.
+     * The fields for a participant's name, inside a form of the page.
      */
     let {
         name = "",
         label = m.profile_name(),
         invalid = false,
         submit,
-        confirm,
     }: {
         name?: string
         label?: string
         invalid?: boolean
         submit: string
-        confirm?: string
     } = $props()
 </script>
 
@@ -39,7 +36,7 @@
             aria-describedby={invalid ? "profile-name-error" : undefined}
             class="h-11 sm:h-8"
         />
-        <Button type="submit" data-agent-confirm={confirm} class="h-11 sm:h-8">{submit}</Button>
+        <Button type="submit" class="h-11 sm:h-8">{submit}</Button>
     </div>
     {#if invalid}
         <p id="profile-name-error" class="text-sm text-destructive">

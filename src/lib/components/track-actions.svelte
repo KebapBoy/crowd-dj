@@ -50,7 +50,6 @@
             class="size-11 shrink-0 sm:size-9"
             aria-label={openWish ? m.wish_withdraw({ title }) : m.wish_track({ title })}
             aria-pressed={openWish !== null}
-            data-agent-confirm={openWish ? m.agent_confirm_wish_withdraw({ title }) : undefined}
             disabled={busy || wishReason !== null}
             focusableWhenDisabled
             ondisabledpress={() => wishReason && toast.info(wishReason)}
