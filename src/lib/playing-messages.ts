@@ -30,6 +30,8 @@ export function problemMessage(problem: PlayerProblem, account: string | null): 
                 : m.playing_problem_not_allowed({ account })
         case "busy":
             return m.playing_problem_busy()
+        case "quota":
+            return m.playing_problem_quota()
         case "failed":
             return m.playing_problem_failed()
     }

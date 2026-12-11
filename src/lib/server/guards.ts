@@ -151,7 +151,8 @@ export async function catalogCall<T>(
         // In development mode Spotify answers 403 for accounts that are not on the app's allowlist
         if (caught instanceof SpotifyError && caught.status === 403)
             error(503, m.catalog_host_refused())
-        if (caught instanceof SpotifyError && caught.status === 429) error(503, m.catalog_busy())
+        if (caught instanceof SpotifyError && caught.status === 429)
+            error(503, caught.quotaExceeded ? m.catalog_quota() : m.catalog_busy())
         error(502, m.catalog_failed())
     }
 }

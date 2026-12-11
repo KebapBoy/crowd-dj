@@ -27,7 +27,8 @@ const START_GRACE_MS = 8000
 const SEEK_TOLERANCE_MS = 4000
 
 /** Why the engine cannot play: shown to the host with what to do about it. */
-export type PlayerProblem = "no_device" | "refused" | "signin" | "not_allowed" | "busy" | "failed"
+export type PlayerProblem =
+    "no_device" | "refused" | "signin" | "not_allowed" | "busy" | "quota" | "failed"
 
 /** The playing account has not allowed crowd-dj to read and control its playback. */
 class PlaybackNotAllowed extends Error {
@@ -90,7 +91,7 @@ function problemOf(error: unknown): PlayerProblem {
     if (error.status === 404) return "no_device"
     // No Premium, a restricted device, or the account is not on the app's allowlist
     if (error.status === 403) return "refused"
-    if (error.status === 429) return "busy"
+    if (error.status === 429) return error.quotaExceeded ? "quota" : "busy"
     return "failed"
 }
 

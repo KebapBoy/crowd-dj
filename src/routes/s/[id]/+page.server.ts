@@ -125,7 +125,9 @@ async function skipFailure(
 async function playerFailure(session: Session, problem: PlayerProblem, locals: App.Locals) {
     const isHost = locals.account?.id === session.hostId
     const account = isHost ? accountName(await accounts.get(session.hostId)) : null
-    return fail(problem === "busy" ? 503 : 502, { error: problemMessage(problem, account) })
+    return fail(problem === "busy" || problem === "quota" ? 503 : 502, {
+        error: problemMessage(problem, account),
+    })
 }
 
 /** The track IDs a form sent (`track`, once or more), or null when one is not valid. */

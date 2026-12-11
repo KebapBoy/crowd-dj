@@ -25,7 +25,7 @@ These shape every decision below. Sources at the end.
 - **Playlists:** items are only returned for playlists the user owns or collaborates on.
   → crowd-dj reads only the [inbox playlists](#inbox-playlists) it created; other playlists get in by pasting their track links.
 - **Removed endpoints** (February 2026): among them batch lookups (`GET /tracks?ids=`), user profiles and playlists of others, an artist's top tracks, browse. Tracks are looked up one at a time and cached; search returns at most 10 results per request.
-- **Refresh tokens expire 6 months** after the original sign-in. **Quota is shared** by all apps of a developer account.
+- **Refresh tokens expire 6 months** after the original sign-in. **Quota is shared** by all apps of a developer account. After a 429 crowd-dj leaves Spotify alone for as long as it asks; when the quota is used up, that is until Spotify allows calls again, and the pages say so.
 - **Developer Policy:** no re-streaming to several listeners, so the music is heard only from the device that plays it; show cover art and metadata with anything that plays; every track, album and artist shown links back to Spotify, with Spotify's icon as the mark of where it comes from; artwork stays whole with slightly rounded corners, and titles and names are shown in full; no "Spotify" in the app's name.
 
 ## Roles

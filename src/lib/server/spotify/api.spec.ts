@@ -134,6 +134,54 @@ describe("spotify api", () => {
         }
     })
 
+    it("waits beyond an hour when the quota is used up", async () => {
+        vi.useFakeTimers()
+        try {
+            fetchMock.mockResolvedValueOnce(
+                new Response(JSON.stringify({ error: { status: 429, reason: "QUOTA_EXCEEDED" } }), {
+                    status: 429,
+                    headers: { "retry-after": "7200" },
+                }),
+            )
+            await expect(api.track("host", ID(1))).rejects.toMatchObject({
+                status: 429,
+                quotaExceeded: true,
+            })
+            vi.advanceTimersByTime(3601 * 1000)
+            await expect(api.search("other", "x", "track")).rejects.toMatchObject({
+                status: 429,
+                quotaExceeded: true,
+            })
+            expect(fetchMock).toHaveBeenCalledTimes(1)
+            vi.advanceTimersByTime(3600 * 1000)
+            fetchMock.mockResolvedValueOnce(json(trackJson(1)))
+            expect(await api.track("host", ID(1))).not.toBeNull()
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+
+    it("still caps a rate limit at an hour and tolerates other bodies", async () => {
+        vi.useFakeTimers()
+        try {
+            fetchMock.mockResolvedValueOnce(
+                new Response("<html>slow down</html>", {
+                    status: 429,
+                    headers: { "retry-after": "7200" },
+                }),
+            )
+            await expect(api.track("host", ID(1))).rejects.toMatchObject({
+                status: 429,
+                quotaExceeded: false,
+            })
+            vi.advanceTimersByTime(3601 * 1000)
+            fetchMock.mockResolvedValueOnce(json(trackJson(1)))
+            expect(await api.track("host", ID(1))).not.toBeNull()
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+
     it("stops paging an album at an empty page", async () => {
         fetchMock
             .mockResolvedValueOnce(

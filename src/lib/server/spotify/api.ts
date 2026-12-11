@@ -20,6 +20,20 @@ export const ALBUM_TRACKS_MAX = 100
 const TIMEOUT_MS = 10 * 1000
 /** How long to leave Spotify alone after a 429 that did not say. */
 const RETRY_AFTER_DEFAULT_S = 30
+/** The same when the quota is used up: Spotify's Retry-After can be hours. */
+const QUOTA_RETRY_AFTER_DEFAULT_S = 3600
+/** Upper bound against nonsense values of Retry-After. */
+const QUOTA_RETRY_AFTER_MAX_S = 7 * 24 * 3600
+
+/** Whether a 429 says that the quota is used up; the body is read from a clone and may be anything. */
+async function isQuotaExceeded(response: Response): Promise<boolean> {
+    try {
+        const json = (await response.clone().json()) as { error?: { reason?: unknown } } | null
+        return json?.error?.reason === "QUOTA_EXCEEDED"
+    } catch {
+        return false
+    }
+}
 
 export interface SpotifyTrack {
     id: string
@@ -197,6 +211,8 @@ export function createSpotifyApi({
      * so every call waits, whichever account it is for.
      */
     let pausedUntil = 0
+    /** Whether that pause is because the quota is used up. */
+    let pausedForQuota = false
 
     /** A request with the account's token. A 401 gets one retry with a fresh token. */
     async function request(
@@ -207,7 +223,14 @@ export function createSpotifyApi({
         retry = true,
     ): Promise<Response> {
         if (Date.now() < pausedUntil)
-            throw new SpotifyError("Spotify asked to wait (rate limit)", 429)
+            throw new SpotifyError(
+                pausedForQuota
+                    ? "Spotify asked to wait (quota used up)"
+                    : "Spotify asked to wait (rate limit)",
+                429,
+                false,
+                pausedForQuota,
+            )
         const response = await fetchFn(`${API}${path}`, {
             method,
             headers: {
@@ -222,8 +245,12 @@ export function createSpotifyApi({
             return request(method, accountId, path, body, false)
         }
         if (response.status === 429) {
-            const seconds = Number(response.headers.get("retry-after")) || RETRY_AFTER_DEFAULT_S
-            pausedUntil = Date.now() + Math.min(seconds, 3600) * 1000
+            const asked = Number(response.headers.get("retry-after")) || 0
+            pausedForQuota = await isQuotaExceeded(response)
+            const seconds = pausedForQuota
+                ? Math.min(asked || QUOTA_RETRY_AFTER_DEFAULT_S, QUOTA_RETRY_AFTER_MAX_S)
+                : Math.min(asked || RETRY_AFTER_DEFAULT_S, 3600)
+            pausedUntil = Date.now() + seconds * 1000
         }
         return response
     }
@@ -233,6 +260,8 @@ export function createSpotifyApi({
         new SpotifyError(
             `Spotify ${method} ${path.split("?")[0]} failed: ${response.status}`,
             response.status,
+            false,
+            response.status === 429 && pausedForQuota,
         )
 
     /** GET with the account's token; null for 404. */

@@ -64,6 +64,8 @@ export class SpotifyError extends Error {
         message: string,
         readonly status: number,
         readonly invalidGrant = false,
+        /** A 429 because the quota of the developer account is used up (not a short rate limit). */
+        readonly quotaExceeded = false,
     ) {
         super(message)
         this.name = "SpotifyError"
