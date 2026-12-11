@@ -87,8 +87,9 @@ The session page shows **Now playing** and **Up next**: cover, title and artists
 ## What it does not do
 
 - **No streaming to phones.** The music plays on the speaker of the playing account; Spotify's terms do not allow passing that sound on to several listeners, so crowd-dj never will.
-- **At most 5 Spotify accounts per installation.** Spotify allows a self-made app only 5 users, that is 5 accounts to host with. Participants do not count.
-- **No other playlists.** crowd-dj reads only the inbox playlists it created; Spotify does not let it read other people's playlists. To bring a whole playlist, copy its track links as described above.
+- **At most 5 Spotify accounts per installation.** Spotify allows an app on the Personal tier only 5 users, that is 5 accounts to host with. Participants do not count.
+- **No other playlists.** crowd-dj reads only the inbox playlists it created; it does not read other playlists. To bring a whole playlist, copy its track links as described above.
+- **Not for businesses.** Spotify is for personal, non-commercial use, so crowd-dj is not for playing music in bars, restaurants, shops or other businesses.
 - **Linked Spotify profiles are not checked.** Anyone can paste any profile link, and the first profile to claim it keeps it (a host signing in with that account takes it back). Someone in a host's session who claims another person's profile gets the tracks that person adds to that host's inboxes into their own pool instead. Whoever has been in a host's session and claims a profile also sees in their pool what that person added to the host's inbox and has not come into a pool yet, like the playlist's collaborators see it in Spotify.
 - **One session at a time.** A profile takes part in one session; joining another takes leaving the first.
 - **The QR scanner needs a camera and a secure page** (https). Without them, type in the code or scan with the camera app.
@@ -105,9 +106,10 @@ Ideas that may come next. No promises and no dates, but this is where crowd-dj i
 
 ## Requirements
 
-- A **Spotify app** from the [developer dashboard](https://developer.spotify.com/dashboard), owned by a Spotify Premium account. It stays in development mode, which allows at most 5 Spotify users.
+- A **Spotify app** from the [developer dashboard](https://developer.spotify.com/dashboard), owned by a Spotify Premium account. It stays on the Personal tier, which is for personal, non-commercial use and allows at most 5 Spotify users.
 - **Spotify Premium** for every account that hosts, and a place for each on the app's allowlist (5 accounts in total). The allowlist decides who may host; crowd-dj has no admin of its own.
 - A server with **Docker**, and a **reverse proxy with HTTPS** in front of it.
+- A **privacy policy and terms of use** for the people who use your installation: Spotify's terms require them, and crowd-dj does not ship them.
 
 ## Setting it up
 

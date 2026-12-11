@@ -4,7 +4,7 @@ Instructions for AI coding agents (and humans) working on this repository: rules
 
 ## Project
 
-A web app (SvelteKit, TypeScript) for a shared music queue in a room: sessions that people join by link, pools and wishes per person, and a server-side engine that plays the next track in turns through one Spotify account. Only hosts sign in with Spotify, with the account that plays their sessions, since development mode allows 5 users per app; participants have profiles per browser.
+A web app (SvelteKit, TypeScript) for a shared music queue in a room: sessions that people join by link, pools and wishes per person, and a server-side engine that plays the next track in turns through one Spotify account. Only hosts sign in with Spotify, with the account that plays their sessions, since the Personal tier allows 5 users per app; participants have profiles per browser.
 
 ## Architecture
 
@@ -114,6 +114,7 @@ Experimental: instead of the devcontainer, a [Docker Sandbox](https://docs.docke
 
 - Respect the [platform limits](docs/concept.md#spotify-platform-limits): never re-stream audio, never call removed endpoints, look tracks up one at a time and cache them, poll only while a session plays.
 - Show cover art and metadata with anything that plays (`track-card.svelte`), and with everything shown from Spotify (tracks, albums, artists, playlists) a link back as its icon (`spotify-link.svelte`, `spotify-icon.svelte`). The icon in `src/lib/assets/spotify/` comes from their brand assets and is never altered.
+- Spotify's docs for agents ([index](https://developer.spotify.com/llms.txt), [OpenAPI spec of the Personal tier](https://developer.spotify.com/reference/web-api/open-api-schema-personal.yaml)): use only the endpoints and parameters it lists, within its limits. Under the Developer Terms (IV.4) only Spotify's documentation and API descriptions may go into AI tools; never real API responses, tokens, database contents or other Spotify content.
 - Don't keep content from Spotify indefinitely: what references a track keeps it, and `retention.ts` has to know every table that does.
 - Calls that participants cause go through the rate limits; after a 429 respect `Retry-After`.
 - Never use "Spotify" in the app's name.

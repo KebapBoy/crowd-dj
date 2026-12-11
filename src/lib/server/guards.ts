@@ -148,7 +148,7 @@ export async function catalogCall<T>(
         console.error(errorSummary(caught))
         if (caught instanceof SpotifyError && caught.invalidGrant)
             error(503, m.catalog_host_signin())
-        // In development mode Spotify answers 403 for accounts that are not on the app's allowlist
+        // On the Personal tier Spotify answers 403 for accounts that are not on the app's allowlist
         if (caught instanceof SpotifyError && caught.status === 403)
             error(503, m.catalog_host_refused())
         if (caught instanceof SpotifyError && caught.status === 429)

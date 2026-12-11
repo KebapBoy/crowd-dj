@@ -475,8 +475,7 @@ export function createSpotifyApi({
 
         /**
          * A page of a playlist's items: its tracks with who added them and when (episodes and local
-         * files left out). Null when the playlist does not exist (any more). Spotify returns items only for playlists the account owns or
-         * collaborates on.
+         * files left out). Null when the playlist does not exist (any more). crowd-dj calls it only for the inbox playlists it created.
          */
         async playlistItems(
             accountId: string,

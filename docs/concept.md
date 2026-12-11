@@ -17,16 +17,16 @@ Turns are per person, never per track, so there is nothing to limit: a big pool 
 
 These shape every decision below. Sources at the end.
 
-- **Development mode is the only mode available:** at most **5 Spotify users** per app, each added by hand to the app's allowlist; extended quota is only for large registered businesses.
+- **Personal tier** (formerly development mode): for personal, non-commercial use, with the app owner (Premium) and at most **5 Spotify users** added by hand to the app's allowlist. The Business tier (formerly extended quota) is for registered businesses after verification; crowd-dj is a personal, non-commercial app and stays on the Personal tier.
   → **Only hosts sign in with Spotify**, with the account that plays. Participants never do.
 - **Playback control needs Premium** on the controlled account.
 - **Spotify's queue can only be appended to**, never reordered, cleared or edited.
   → crowd-dj keeps **its own queue** and hands Spotify only the next track, shortly before the current one ends.
-- **Playlists:** items are only returned for playlists the user owns or collaborates on.
+- **Playlists:** Spotify returns the items of playlists the account can open (public, own or collaborative ones).
   → crowd-dj reads only the [inbox playlists](#inbox-playlists) it created; other playlists get in by pasting their track links.
 - **Removed endpoints** (February 2026): among them batch lookups (`GET /tracks?ids=`), user profiles and playlists of others, an artist's top tracks, browse. Tracks are looked up one at a time and cached; search returns at most 10 results per request.
 - **Refresh tokens expire 6 months** after the original sign-in. **Quota is shared** by all apps of a developer account. After a 429 crowd-dj leaves Spotify alone for as long as it asks; when the quota is used up, that is until Spotify allows calls again, and the pages say so.
-- **Developer Policy:** no re-streaming to several listeners, so the music is heard only from the device that plays it; show cover art and metadata with anything that plays; every track, album and artist shown links back to Spotify, with Spotify's icon as the mark of where it comes from; artwork stays whole with slightly rounded corners, and titles and names are shown in full; no "Spotify" in the app's name.
+- **Developer Policy:** no re-streaming to several listeners, so the music is heard only from the device that plays it; show cover art and metadata with anything that plays; every track, album and artist shown links back to Spotify, with Spotify's icon as the mark of where it comes from; artwork stays whole with slightly rounded corners, and titles and names are shown in full; no "Spotify" in the app's name; personal, non-commercial use only, so no playback for businesses or in public (bars, shops, restaurants); no AI agents or assistants as part of the app, and no Spotify content fed into AI models.
 
 ## Roles
 
@@ -120,3 +120,6 @@ Play, skip and resume check the player first and go to the queued track by skipp
 - [February 2026 migration guide](https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide)
 - [Quota modes](https://developer.spotify.com/documentation/web-api/concepts/quota-modes)
 - [Spotify Developer Policy](https://developer.spotify.com/policy)
+- [Spotify Developer Terms](https://developer.spotify.com/terms)
+- [Access tiers](https://developer.spotify.com/personal/documentation/web-api/concepts/access-tiers)
+- [Web API changes, December 2026](https://developer.spotify.com/personal/documentation/web-api/references/changes/december-2026)
