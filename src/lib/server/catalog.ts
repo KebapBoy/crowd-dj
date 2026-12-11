@@ -3,6 +3,7 @@ import type { Database } from "./db/open"
 import { track, type Track } from "./db/schema"
 import {
     SPOTIFY_ID,
+    TRACKS_BATCH_LIMIT,
     type SpotifyAlbum,
     type SpotifyApi,
     type SearchType,
@@ -22,9 +23,6 @@ const UNKNOWN_CACHE_MS = 60 * 60 * 1000
 const UNKNOWN_CACHE_SIZE = 5000
 /** An artist's popular tracks. */
 const POPULAR_TRACKS = 10
-/** Tracks looked up at the same time when links are pasted. */
-const LOOKUP_CONCURRENCY = 3
-
 /** What pages see of a track: enough for the track card. */
 export interface TrackView {
     id: string
@@ -170,8 +168,8 @@ export function createCatalog({
         keep: save,
 
         /**
-         * The tracks with these IDs, in this order, from the cache or looked up one at a time with the
-         * account's token (there is no batch lookup). Unknown IDs are left out. Each lookup is charged.
+         * The tracks with these IDs, in this order, from the cache or looked up in batches with the
+         * account's token. Unknown IDs are left out. Each looked-up track is charged.
          */
         async tracks(accountId: string, trackIds: string[], charge = free): Promise<TrackView[]> {
             const ids = [...new Set(trackIds.filter(isSpotifyId))]
@@ -181,9 +179,9 @@ export function createCatalog({
             )
             charge(missing.length)
             const all = new Map<string, Omit<Track, "fetchedAt">>(known)
-            for (let i = 0; i < missing.length; i += LOOKUP_CONCURRENCY) {
-                const batch = missing.slice(i, i + LOOKUP_CONCURRENCY)
-                const results = await Promise.all(batch.map((id) => api.track(accountId, id)))
+            for (let i = 0; i < missing.length; i += TRACKS_BATCH_LIMIT) {
+                const batch = missing.slice(i, i + TRACKS_BATCH_LIMIT)
+                const results = await api.tracks(accountId, batch)
                 const found = results.filter((result) => result !== null)
                 // Saved batch by batch, so a failure later on does not lose what was found
                 await save(found)

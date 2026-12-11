@@ -9,7 +9,7 @@ import { createSessions } from "./sessions"
 import type { SpotifyApi, SpotifyTrack } from "./spotify/api"
 import { createWishes } from "./wishes"
 
-const ID = (n: number) => `${"t".repeat(20)}${String(n).padStart(2, "0")}`
+const ID = (n: number) => `${"t".repeat(19)}${String(n).padStart(3, "0")}`
 const spotifyTrack = (n: number): SpotifyTrack => ({
     id: ID(n),
     title: `Track ${n}`,
@@ -23,7 +23,7 @@ const spotifyTrack = (n: number): SpotifyTrack => ({
 
 let db: Database
 let now: Date
-let api: { [K in "search" | "track" | "album" | "artistAlbums"]: ReturnType<typeof vi.fn> }
+let api: { [K in "search" | "tracks" | "album" | "artistAlbums"]: ReturnType<typeof vi.fn> }
 let catalog: ReturnType<typeof createCatalog>
 
 beforeEach(async () => {
@@ -32,8 +32,8 @@ beforeEach(async () => {
     now = new Date("2026-11-20T12:00:00Z")
     api = {
         search: vi.fn(),
-        track: vi.fn(async (_account: string, id: string) =>
-            id === ID(99) ? null : spotifyTrack(Number(id.slice(-2))),
+        tracks: vi.fn(async (_account: string, ids: string[]) =>
+            ids.map((id) => (id === ID(99) ? null : spotifyTrack(Number(id.slice(-3))))),
         ),
         album: vi.fn(),
         artistAlbums: vi.fn(),
@@ -46,9 +46,18 @@ describe("catalog", () => {
         const tracks = await catalog.tracks("host", [ID(2), ID(99), ID(1), ID(2), "nonsense"])
         expect(tracks.map((track) => track.title)).toEqual(["Track 2", "Track 1"])
         expect(tracks[0].spotifyUrl).toBe(`https://open.spotify.com/track/${ID(2)}`)
-        expect(api.track).toHaveBeenCalledTimes(3)
+        expect(api.tracks).toHaveBeenCalledTimes(1)
+        expect(api.tracks).toHaveBeenCalledWith("host", [ID(2), ID(99), ID(1)])
         await catalog.tracks("host", [ID(1), ID(2)])
-        expect(api.track).toHaveBeenCalledTimes(3)
+        expect(api.tracks).toHaveBeenCalledTimes(1)
+    })
+
+    it("looks up more than 100 tracks in several requests", async () => {
+        const ids = Array.from({ length: 120 }, (_, i) => ID(i + 200))
+        const charge = vi.fn()
+        expect(await catalog.tracks("host", ids, charge)).toHaveLength(120)
+        expect(charge).toHaveBeenCalledWith(120)
+        expect(api.tracks.mock.calls.map((call) => call[1].length)).toEqual([100, 20])
     })
 
     it("charges only lookups and asks for unknown IDs only once in a while", async () => {
@@ -57,21 +66,23 @@ describe("catalog", () => {
         expect(charge).toHaveBeenLastCalledWith(2)
         await catalog.tracks("host", [ID(1), ID(99), ID(2)], charge)
         expect(charge).toHaveBeenLastCalledWith(1)
-        expect(api.track).toHaveBeenCalledTimes(3)
+        expect(api.tracks).toHaveBeenCalledTimes(2)
+        expect(api.tracks).toHaveBeenLastCalledWith("host", [ID(2)])
         now = new Date(now.getTime() + 61 * 60 * 1000)
         await catalog.tracks("host", [ID(99)], charge)
-        expect(api.track).toHaveBeenCalledTimes(4)
+        expect(api.tracks).toHaveBeenCalledTimes(3)
     })
 
     it("keeps the tracks found before a lookup failed", async () => {
-        api.track.mockImplementation(async (_account: string, id: string) => {
-            if (id === ID(5)) throw new Error("timeout")
-            return spotifyTrack(Number(id.slice(-2)))
+        api.tracks.mockImplementation(async (_account: string, ids: string[]) => {
+            if (ids.includes(ID(105))) throw new Error("timeout")
+            return ids.map((id) => spotifyTrack(Number(id.slice(-3))))
         })
-        await expect(catalog.tracks("host", [1, 2, 3, 4, 5].map(ID))).rejects.toThrow()
-        api.track.mockClear()
-        expect(await catalog.tracks("host", [1, 2, 3].map(ID))).toHaveLength(3)
-        expect(api.track).not.toHaveBeenCalled()
+        const ids = Array.from({ length: 120 }, (_, i) => ID(i + 1))
+        await expect(catalog.tracks("host", ids)).rejects.toThrow()
+        api.tracks.mockClear()
+        expect(await catalog.tracks("host", ids.slice(0, 100))).toHaveLength(100)
+        expect(api.tracks).not.toHaveBeenCalled()
     })
 
     it("reuses search results for a while and caches their tracks", async () => {
@@ -84,7 +95,7 @@ describe("catalog", () => {
         await catalog.search("host", "band", "album")
         expect(api.search).toHaveBeenCalledTimes(2)
         expect(await catalog.tracks("host", [ID(5)])).toHaveLength(1)
-        expect(api.track).not.toHaveBeenCalled()
+        expect(api.tracks).not.toHaveBeenCalled()
         now = new Date(now.getTime() + 11 * 60 * 1000)
         await catalog.search("host", "band", "track")
         expect(api.search).toHaveBeenCalledTimes(3)
@@ -168,7 +179,7 @@ describe("artist page", () => {
         expect(charge.mock.calls).toEqual([[2], [1]])
         // The tracks were cached
         expect(await catalog.tracks("host", [ID(1)])).toHaveLength(1)
-        expect(api.track).not.toHaveBeenCalled()
+        expect(api.tracks).not.toHaveBeenCalled()
         // Cached answers are free
         await catalog.artist("host", ARTIST, 'The "Band"', charge)
         expect(api.search).toHaveBeenCalledTimes(1)

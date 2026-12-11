@@ -12,10 +12,10 @@ let db: Database
 let now: Date
 let sessions: ReturnType<typeof createSessions>
 let profileId: string
-const lookup = vi.fn<(accountId: string, trackId: string) => Promise<SpotifyTrack | null>>()
+const lookup = vi.fn<(accountId: string, trackIds: string[]) => Promise<(SpotifyTrack | null)[]>>()
 
 const later = (ms: number) => (now = new Date(start.getTime() + ms))
-const retention = () => createRetention({ db, api: { track: lookup }, now: () => now })
+const retention = () => createRetention({ db, api: { tracks: lookup }, now: () => now })
 
 async function addTrack(id: string, fetchedAt = now) {
     await db
@@ -159,21 +159,26 @@ describe("looking tracks up again", () => {
         expect(lookup).not.toHaveBeenCalled()
 
         await sessions.start("host")
-        lookup.mockImplementation(async (_, id) => ({
-            // Spotify may answer with another ID for the same track
-            id: "other",
-            title: `new ${id}`,
-            artists: ["A"],
-            album: "B",
-            albumId: null,
-            artistIds: [],
-            coverUrl: null,
-            durationMs: 1000,
-        }))
+        lookup.mockImplementation(async (_, trackIds) =>
+            trackIds.map((id) => ({
+                // Spotify may answer with another ID for the same track
+                id: "other",
+                title: `new ${id}`,
+                artists: ["A"],
+                album: "B",
+                albumId: null,
+                artistIds: [],
+                coverUrl: null,
+                durationMs: 1000,
+            })),
+        )
         await current.refresh()
-        expect(lookup).toHaveBeenCalledTimes(REFRESH_PER_ROUND)
+        // One request for the whole round
+        expect(lookup).toHaveBeenCalledTimes(1)
+        expect(lookup.mock.calls[0][1]).toHaveLength(REFRESH_PER_ROUND)
         await current.refresh()
-        expect(lookup).toHaveBeenCalledTimes(ids.length)
+        expect(lookup).toHaveBeenCalledTimes(2)
+        expect(lookup.mock.calls[1][1]).toHaveLength(2)
         expect(await tracks()).toEqual([...ids.map((id) => `new ${id}`), "unused"])
     })
 
@@ -181,7 +186,7 @@ describe("looking tracks up again", () => {
         await pooled("gone")
         later(KEEP_MS + 1000)
         const { id } = await sessions.start("host")
-        lookup.mockResolvedValue(null)
+        lookup.mockImplementation(async (_, trackIds) => trackIds.map(() => null))
         const current = retention()
         for (let miss = 1; miss < TRACK_MISSES; miss++) expect(await current.refresh()).toEqual([])
         expect(await db.select().from(poolItem)).toHaveLength(1)

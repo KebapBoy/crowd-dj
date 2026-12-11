@@ -13,7 +13,7 @@ export const REFRESH_PER_ROUND = 5
 /** Lookups in a row that must not find a track before it counts as gone from Spotify. */
 export const TRACK_MISSES = 3
 
-export type RetentionApi = Pick<SpotifyApi, "track">
+export type RetentionApi = Pick<SpotifyApi, "tracks">
 
 /**
  * Spotify's terms do not allow keeping their content indefinitely, and what is displayed should be
@@ -109,9 +109,14 @@ export function createRetention({
                 order by fetched_at limit ${REFRESH_PER_ROUND}`)
             const { hostId } = open[turn++ % open.length]
             let gone = false
-            for (const { id } of stale) {
-                // A failure (a rate limit, a sign-in) ends the round
-                const found = await api.track(hostId, id)
+            if (stale.length === 0) return []
+            // One request for the round; a failure (a rate limit, a sign-in) ends it
+            const results = await api.tracks(
+                hostId,
+                stale.map((row) => row.id),
+            )
+            for (const [index, { id }] of stale.entries()) {
+                const found = results[index]
                 if (found) {
                     misses.delete(id)
                     // Under the ID it is known by here, even when Spotify answers with another

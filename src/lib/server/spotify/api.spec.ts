@@ -78,22 +78,50 @@ describe("spotify api", () => {
     })
 
     it("retries once with a fresh token after a 401", async () => {
-        fetchMock.mockResolvedValueOnce(json({}, 401)).mockResolvedValueOnce(json(trackJson(1)))
-        expect((await api.track("host", ID(1)))?.title).toBe("Track 1")
+        fetchMock
+            .mockResolvedValueOnce(json({}, 401))
+            .mockResolvedValueOnce(json({ tracks: [trackJson(1)] }))
+        expect((await api.tracks("host", [ID(1)]))[0]?.title).toBe("Track 1")
         expect(tokens.invalidateAccessToken).toHaveBeenCalledWith("host")
         expect(fetchMock).toHaveBeenCalledTimes(2)
     })
 
     it("treats unknown and malformed IDs as not found and other failures as errors", async () => {
         fetchMock.mockResolvedValueOnce(json({}, 404))
-        expect(await api.track("host", ID(1))).toBeNull()
-        expect(await api.track("host", "../me")).toBeNull()
+        expect(await api.tracks("host", [ID(1)])).toEqual([null])
+        expect(await api.tracks("host", ["../me"])).toEqual([null])
         expect(fetchMock).toHaveBeenCalledTimes(1)
         // An account that is not on the app's allowlist
         fetchMock.mockResolvedValueOnce(json({}, 403))
-        await expect(api.track("host", ID(1))).rejects.toMatchObject({ status: 403 })
+        await expect(api.tracks("host", [ID(1)])).rejects.toMatchObject({ status: 403 })
         fetchMock.mockResolvedValueOnce(json({}, 429))
-        await expect(api.track("host", ID(1))).rejects.toMatchObject({ status: 429 })
+        await expect(api.tracks("host", [ID(1)])).rejects.toMatchObject({ status: 429 })
+    })
+
+    it("looks tracks up in one request, one slot per ID, null where Spotify has none", async () => {
+        fetchMock.mockResolvedValueOnce(
+            json({
+                tracks: [trackJson(1), null, { ...trackJson(3), is_local: true }, trackJson(4)],
+            }),
+        )
+        const found = await api.tracks("host", [ID(1), ID(2), ID(3), "nonsense", ID(4)])
+        expect(found.map((item) => item?.title ?? null)).toEqual([
+            "Track 1",
+            null,
+            null,
+            null,
+            "Track 4",
+        ])
+        expect(fetchMock).toHaveBeenCalledTimes(1)
+        expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get("ids")).toBe(
+            [ID(1), ID(2), ID(3), ID(4)].join(","),
+        )
+        await expect(
+            api.tracks(
+                "host",
+                Array.from({ length: 101 }, (_, i) => ID(i)),
+            ),
+        ).rejects.toThrow()
     })
 
     it("pages through the tracks of a long album", async () => {
@@ -123,12 +151,12 @@ describe("spotify api", () => {
             fetchMock.mockResolvedValueOnce(
                 new Response("{}", { status: 429, headers: { "retry-after": "5" } }),
             )
-            await expect(api.track("host", ID(1))).rejects.toMatchObject({ status: 429 })
+            await expect(api.tracks("host", [ID(1)])).rejects.toMatchObject({ status: 429 })
             await expect(api.search("other", "x", "track")).rejects.toMatchObject({ status: 429 })
             expect(fetchMock).toHaveBeenCalledTimes(1)
             vi.advanceTimersByTime(5000)
-            fetchMock.mockResolvedValueOnce(json(trackJson(1)))
-            expect(await api.track("host", ID(1))).not.toBeNull()
+            fetchMock.mockResolvedValueOnce(json({ tracks: [trackJson(1)] }))
+            expect((await api.tracks("host", [ID(1)]))[0]).not.toBeNull()
         } finally {
             vi.useRealTimers()
         }
@@ -143,7 +171,7 @@ describe("spotify api", () => {
                     headers: { "retry-after": "7200" },
                 }),
             )
-            await expect(api.track("host", ID(1))).rejects.toMatchObject({
+            await expect(api.tracks("host", [ID(1)])).rejects.toMatchObject({
                 status: 429,
                 quotaExceeded: true,
             })
@@ -154,8 +182,8 @@ describe("spotify api", () => {
             })
             expect(fetchMock).toHaveBeenCalledTimes(1)
             vi.advanceTimersByTime(3600 * 1000)
-            fetchMock.mockResolvedValueOnce(json(trackJson(1)))
-            expect(await api.track("host", ID(1))).not.toBeNull()
+            fetchMock.mockResolvedValueOnce(json({ tracks: [trackJson(1)] }))
+            expect((await api.tracks("host", [ID(1)]))[0]).not.toBeNull()
         } finally {
             vi.useRealTimers()
         }
@@ -170,13 +198,13 @@ describe("spotify api", () => {
                     headers: { "retry-after": "7200" },
                 }),
             )
-            await expect(api.track("host", ID(1))).rejects.toMatchObject({
+            await expect(api.tracks("host", [ID(1)])).rejects.toMatchObject({
                 status: 429,
                 quotaExceeded: false,
             })
             vi.advanceTimersByTime(3601 * 1000)
-            fetchMock.mockResolvedValueOnce(json(trackJson(1)))
-            expect(await api.track("host", ID(1))).not.toBeNull()
+            fetchMock.mockResolvedValueOnce(json({ tracks: [trackJson(1)] }))
+            expect((await api.tracks("host", [ID(1)]))[0]).not.toBeNull()
         } finally {
             vi.useRealTimers()
         }
@@ -344,7 +372,7 @@ describe("spotify api", () => {
                     addedAt: new Date("2026-11-20T10:00:00Z"),
                 },
             ],
-            next: 50,
+            next: 100,
         })
         fetchMock.mockResolvedValueOnce(json({ error: { status: 404 } }, 404))
         expect(await api.playlistItems("host", ID(7), 50)).toBeNull()

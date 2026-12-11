@@ -1,5 +1,5 @@
 /**
- * The parts of Spotify's Web API crowd-dj uses: the catalog (search, tracks, albums and an artist's
+ * The parts of Spotify's Web API crowd-dj uses: the catalog (search, tracks in batches, albums and an artist's
  * albums) and the player (state, devices, play, queue, skip). Pure HTTP with the token of a
  * connected account; caching is the job of `catalog.ts`, deciding what plays that of `engine.ts`.
  */
@@ -152,8 +152,11 @@ export interface PlaylistEntry {
     addedAt: Date
 }
 
-/** Items of a playlist come in pages of at most 50. */
-export const PLAYLIST_ITEMS_LIMIT = 50
+/** Items of a playlist come in pages of at most 100. */
+export const PLAYLIST_ITEMS_LIMIT = 100
+
+/** Tracks looked up per request: the most Spotify allows. */
+export const TRACKS_BATCH_LIMIT = 100
 
 /** Spotify IDs are 22 characters of base 62. */
 export const SPOTIFY_ID = /^[0-9A-Za-z]{22}$/
@@ -319,9 +322,23 @@ export function createSpotifyApi({
             }
         },
 
-        async track(accountId: string, trackId: string): Promise<SpotifyTrack | null> {
-            if (!SPOTIFY_ID.test(trackId)) return null
-            return toTrack(await get<TrackJson>(accountId, `/tracks/${trackId}`))
+        /**
+         * Several tracks in one request (at most `TRACKS_BATCH_LIMIT`), one slot per ID in this order:
+         * null for an invalid ID or a track Spotify does not have (or that is not playable here).
+         */
+        async tracks(accountId: string, trackIds: string[]): Promise<(SpotifyTrack | null)[]> {
+            if (trackIds.length > TRACKS_BATCH_LIMIT) throw new Error("Too many track IDs")
+            const valid = trackIds.filter((id) => SPOTIFY_ID.test(id))
+            if (valid.length === 0) return trackIds.map(() => null)
+            const json = await get<{ tracks?: (TrackJson | null)[] }>(
+                accountId,
+                `/tracks?ids=${valid.join(",")}`,
+            )
+            const answers = json?.tracks ?? []
+            let next = 0
+            return trackIds.map((id) =>
+                SPOTIFY_ID.test(id) ? toTrack(answers[next++] ?? null) : null,
+            )
         },
 
         /** An album with its tracks (up to 100). */
