@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `ws`, which the database client brings along, is updated to 8.23.0 against a high-severity denial-of-service advisory (GHSA-37g9-w4hg-h9qr).
 - When the Spotify quota of the installation is used up, crowd-dj waits as long as Spotify asks (it can be hours) instead of trying again after an hour at most, and the session and the search say so instead of "Spotify is busy".
 
 ## [1.0.1] - 2026-12-07
