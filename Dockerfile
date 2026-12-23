@@ -1,7 +1,7 @@
 # crowd-dj as a container (see README, "Setting it up"). Stage "dev" is the devcontainer, the last
 # stage "app" the image that runs the app (the default target). Mount a volume at /data for the
 # database.
-FROM node:26.13.1-trixie-slim AS base
+FROM node:26.15.1-trixie-slim AS base
 ENV NPM_CONFIG_UPDATE_NOTIFIER=false NPM_CONFIG_FUND=false
 
 # The production build: adapter-node bundles the devDependencies into build/; the dependencies (the

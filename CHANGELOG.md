@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- The image runs on Node 26.15.1, which fixes a critical vulnerability in `JSON.parse` that could let a request run code (CVE-2026-143945).
+
 ## [2.0.1] - 2026-12-11
 
 ### Security

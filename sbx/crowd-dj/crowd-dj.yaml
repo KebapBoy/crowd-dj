@@ -8,8 +8,8 @@ description: Node 26 and npm for crowd-dj, the version of its Dockerfile.
 sourceUrl: https://github.com/KebapBoy/crowd-dj
 
 kind: mixin
-version: "1.0.1"
-provides: ["node@26.13.1"]
+version: "1.0.2"
+provides: ["node@26.15.1"]
 
 capabilities:
     - type: com.docker.sandbox/agent-context@1
